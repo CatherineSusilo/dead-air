@@ -10,7 +10,7 @@
     "sleeve": {"file": "img_sleeve.jpg"}
   },
   "heroes": {
-    "recorder": {"lods": ["recorder_4000.glb", "recorder_1500.glb", "recorder_600.glb", "recorder_300.glb", "recorder_150.glb", "recorder_100.glb"], "rotX": -1.5708, "signals": [0.083, 0, -0.008]},
+    "recorder": {"lods": ["recorder_4000.glb", "recorder_1500.glb", "recorder_600.glb", "recorder_300.glb", "recorder_150.glb", "recorder_100.glb"], "rotX": -1.5708, "signals": [0.083, 0, -0.017]},
     "flatcap": {"lods": ["flatcap_4000.glb", "flatcap_1500.glb", "flatcap_600.glb", "flatcap_300.glb", "flatcap_150.glb", "flatcap_100.glb"], "eras": {"a8": "flatcap_a8.jpg", "a11": "flatcap_a11.jpg", "a14": "flatcap_a14.jpg"}},
     "mug": {"lods": ["mug_4000.glb", "mug_1500.glb", "mug_600.glb", "mug_300.glb", "mug_150.glb", "mug_100.glb"], "eras": {"a8": "mug_a8.jpg", "a11": "mug_a11.jpg", "a14": "mug_a14.jpg"}},
     "cardigan": {"lods": ["cardigan_4000.glb", "cardigan_1500.glb", "cardigan_600.glb", "cardigan_300.glb", "cardigan_150.glb", "cardigan_100.glb"], "eras": {"a8": "cardigan_a8.jpg", "a11": "cardigan_a11.jpg", "a14": "cardigan_a14.jpg"}, "scale": 0.62},

@@ -7,11 +7,10 @@ have one recorder, one blank tape and seven hours. First person, one living
 room, 8 PM to 3 AM, seven endings. Low-poly, PS1-era, built with Three.js and
 the Web Audio API.
 
-> **Audio is still placeholder.** Every sound is synthesized in the browser
-> (voices are wordless murmurs with captions). The twelve hero objects, the
-> figure at the door and the pictures in the room are made with Meshy; the
-> furniture is still simple shapes. The lullaby melody and the memory-shelf text
-> are drafts for the team to replace.
+> **Work in progress.** Voices, sound effects and lullaby mixes are made with
+> ElevenLabs; the twelve hero objects, the figure at the door and the pictures
+> in the room are made with Meshy. The furniture is still simple shapes, and the
+> lullaby melody and memory-shelf text are drafts.
 
 Content note: dementia, a parent's illness, grief and family conflict.
 
@@ -50,59 +49,32 @@ replays the endings without replaying the evening.
 
 ## Look
 
-The reference is the PSX-horror look of *Mouthwashing*: chunky low-poly forms
-with saturated, painted textures and photographic grain, strong coloured light,
-and captions as a coloured italic name over a large line. It is a reference for
-feel only; none of that game's art is in this repository.
+PSX grunge: hard colour banding, crushed blacks, rust shadows, olive middles,
+hot cream lamps and stained walls, after reference screenshots (one of them
+*Mouthwashing*). They are references for feel only; none of their art is in this
+repository. The picture pass is `src/postfx/horror.js` (400 lines high), the
+stains are `grime()` in `src/scene/kit.js`. The age-eight and age-fourteen memories stay bright.
+The furniture
+is still much simpler than in the references.
 
-The captions, object textures and wall pictures follow it. The furniture and
-the lighting are still darker and flatter than the reference.
+## Audio (ElevenLabs, by a teammate)
 
-## ElevenLabs: the audio task (owned by a teammate)
-
-No audio has been generated yet. The full list of voices, lines, sound effects
-and prompts is in `docs/audio-cue-sheet.md`.
+In the repository: 43 voice files, 37 sound effects and 7 music files, listed in
+`public/audio/manifest.json` with prompts in `docs/audio-log.json`. Anything not
+listed keeps its synthesized stand-in. The cue sheet is
+`docs/audio-cue-sheet.md`.
 
 **Rules**
 
-- Generate shipping audio on a **paid plan**: the free tier requires attribution
-  and its music counts as non-commercial. Save the terms page the same day.
+- Shipping audio comes from a **paid plan** (the free tier requires attribution
+  and its music counts as non-commercial). Confirm this and save the terms page.
 - **Voice Design only.** Nobody is cloned and nobody's microphone audio is sent
-  to ElevenLabs. Keep all voices in one accent family.
-- The cast is 9 designed voices. The free tier has fewer saved-voice slots.
-- If Voice Design refuses a child, use a youthful adult voice with short lines,
-  or have a teammate read them.
-- Dad never gets garbled words, slurred comedy or aggression; use `[pause]`.
+  to ElevenLabs.
+- Dad never gets garbled words, slurred comedy or aggression.
 - Nothing is generated while the game runs. API keys go in `.env.local` only.
 
-**What to make**
-
-| what | amount | goes in |
-|---|---|---|
-| spoken lines (Eleven v4; Text to Dialogue for the two-person tapes) | 42 lines, about 2,300 characters | `public/audio/voice/<id>.mp3` |
-| `name_syllable`: one vowel cut from the earliest take | 1 | `public/audio/voice/` |
-| sound effects | 37, about 112 s | `public/audio/sfx/<id>.mp3` |
-| lullaby arrangement (Eleven Music, stems), one mix per wear stage | 6 | `public/audio/music/lullaby_stage1` to `6` |
-
-Record voices dry: the game adds the phone, monitor and through-the-wall
-filtering. Do not generate the 17 kHz whine; it is code. Write the real 25-note
-melody into `src/story/lullaby.js` before making music.
-
-**Hooking files up.** List what you added in `public/audio/manifest.json`. A bare
-id means `.mp3`; otherwise give the file name. Anything not listed keeps its
-synthesized stand-in.
-
-```json
-{ "voice": ["isthatyou", "mine"], "sfx": ["needle"], "music": ["lullaby_stage1.opus"] }
-```
-
-Also keep a record of prompt, voice and date for each file (for example
-`docs/audio-assets.json`) for the tool-award proof. Opus support depends on the
-browser, so check Safari.
-
-**No file slot yet:** the single hummed phrases, piano notes and music-box teeth
-are played from the note list in `src/audio/song.js`. If the team picks recorded
-humming, that needs a small code change. Captions do not use alignment files.
+**Hooking files up.** A bare id in the manifest means `.mp3`; otherwise give the
+file name. Opus support depends on the browser, so check Safari.
 
 ## Meshy status
 
@@ -121,20 +93,25 @@ Known flaws:
 
 - The game draws its own clock dial over the model's painted hands, and seven
   pill lids over a tray that came out with six compartments.
-- The tape recorder's cassette window has no reels.
+- The tape recorder's reels and red light are drawn by the game on the model.
+- The record player model has its own fixed arm, so the game's moving arm is
+  hidden while the model is loaded; only the disc turns.
+- The old man appears only as the shape behind the glass. When the story opens
+  his door the doorway is empty: the `father` slot in `src/scene/people.js` has
+  no model yet.
 - Some memory textures also changed an object's base colour (the mug, the clock
   and the record player most), because the prompts did not name it.
 - The rug's pattern warps at its lowest detail levels.
 - The checklist and pill labels are still drawn by the game, which keeps their
   wording exact.
-- The browser loads every detail level at start (the built site is about 4.8 MB),
+- The browser loads every detail level at start (the built site is about 13 MB with audio),
   and load time on a real connection is untested.
 
 ## Adding real assets
 
 Nothing is generated while the game runs; assets are committed files.
 
-- Audio: see the ElevenLabs section above (`npm run cue-sheet` rewrites the sheet).
+- Audio: see the Audio section above (`npm run cue-sheet` rewrites the sheet).
 - Models and pictures: `docs/meshy-plan.md`, then `public/models/manifest.json`.
 - API keys go in `.env.local`, never in `src/` or `public/`.
 

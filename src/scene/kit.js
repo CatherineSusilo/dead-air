@@ -52,7 +52,23 @@ export function group(x, y, z, ...kids) {
   return g;
 }
 
-export function grainTex(base, { size = 64, n = 300, repeat = [1, 1], stripes = 0, stripe = 'rgba(0,0,0,.12)' } = {}) {
+// Damp, rust and old smoke: soft patches that the PS1 pass breaks into bands.
+export function grime(g, w, h, n = 14, { size = w, strength = 1 } = {}) {
+  const tones = ['60,22,12', '28,34,12', '12,8,10', '96,48,18'];
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * w, y = Math.random() * h, r = (0.06 + Math.random() * 0.2) * size;
+    const c = tones[i % tones.length];
+    const fade = g.createRadialGradient(x, y, 0, x, y, r);
+    fade.addColorStop(0, `rgba(${c},${(0.2 + Math.random() * 0.25) * strength})`);
+    fade.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = fade;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+    g.fillStyle = `rgba(${c},${0.35 * strength})`;
+    for (let k = 0; k < 14; k++) g.fillRect((x + (Math.random() - 0.5) * r) | 0, (y + (Math.random() - 0.5) * r * 1.6) | 0, 1, 1 + ((Math.random() * 3) | 0));
+  }
+}
+
+export function grainTex(base, { size = 64, n = 300, repeat = [1, 1], stripes = 0, stripe = 'rgba(0,0,0,.12)', dirt = 7 } = {}) {
   return canvasTex(size, (g, s) => {
     g.fillStyle = base;
     g.fillRect(0, 0, s, s);
@@ -62,6 +78,7 @@ export function grainTex(base, { size = 64, n = 300, repeat = [1, 1], stripes = 
     }
     g.fillStyle = stripe;
     for (let i = 0; i < stripes; i++) g.fillRect((i * s) / stripes, 0, s / stripes / 3, s);
+    grime(g, s, s, dirt);
   }, { repeat });
 }
 

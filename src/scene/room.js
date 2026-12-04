@@ -1,7 +1,7 @@
 // One living room, 8 PM to 3 AM. North (-z) is the piano, west (-x) is the hall
 // to his door, east is the mantel and Mum's sideboard, south is the sofa.
 import * as THREE from 'three';
-import { M, box, cyl, plane, group, grainTex, drawnTex, psxify } from './kit.js';
+import { M, box, cyl, plane, group, grainTex, grime, drawnTex, psxify } from './kit.js';
 import { makeCrtScreen } from './textures.js';
 import { buildHeroes } from './props.js';
 import { makeSilhouette } from './silhouette.js';
@@ -266,11 +266,24 @@ export function buildRoom(scene) {
     for (const p of Object.values(pictures)) p.mesh.visible = p.ready === true && (!p.eras || p.eras.includes(era));
   };
   const dress = (name, img) => {
-    const tex = new THREE.Texture(img);
+    // wallpaper: a whole wall's worth, mirrored 4 by 2 so the seams hide.
+    // Tonight's is stained, painted across it once so no stain repeats; the one
+    // he put up when you were eight is not.
+    let source = img;
+    if (name.startsWith('paper')) {
+      const s = img.width;
+      source = Object.assign(document.createElement('canvas'), { width: s * 4, height: s * 2 });
+      const g = source.getContext('2d');
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+        g.setTransform(i % 2 ? -1 : 1, 0, 0, j % 2 ? -1 : 1, (i + (i % 2)) * s, (j + (j % 2)) * s);
+        g.drawImage(img, 0, 0, s, s);
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      if (name === 'paper_now') grime(g, source.width, source.height, 70, { size: s * 0.9, strength: 0.7 });
+    }
+    const tex = new THREE.Texture(source);
     Object.assign(tex, { colorSpace: THREE.SRGBColorSpace, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, needsUpdate: true });
     if (name.startsWith('paper')) {
-      tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
-      tex.repeat.set(4, 2);
       papers[name] = tex;
     } else if (pictures[name]) {
       pictures[name].mesh.material.map = tex;

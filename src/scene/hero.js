@@ -122,7 +122,8 @@ export class Heroes {
         eras: Object.fromEntries(Object.entries(spec.eras ?? {}).map(([k, f]) => [k, fitted.get(f)])),
       };
       const signals = holder.userData.signals ?? [];
-      const keeps = (mesh) => signals.some((s) => s === mesh || s.getObjectById(mesh.id));
+      const fixed = holder.userData.fixed ?? []; // kept too, but placed by the game
+      const keeps = (mesh) => [...signals, ...fixed].some((s) => s === mesh || s.getObjectById(mesh.id));
       this.parts[id].forEach((m) => { m.visible = keeps(m); });
       for (const s of signals) {
         if (spec.signals) s.position.add(new THREE.Vector3(...spec.signals));

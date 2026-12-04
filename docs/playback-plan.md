@@ -27,7 +27,8 @@ checkboxes as work lands.
 - [ ] M7 assets
   - [x] Meshy proof: tape recorder at two detail levels, logged in `assets.json`
   - [x] Meshy bulk run: objects, detail ladder, era textures, door figure, pictures (`docs/meshy-plan.md`)
-  - [ ] ElevenLabs voices, SFX and music: a teammate's task (README)
+  - [x] ElevenLabs voices, SFX and music, by a teammate (`docs/audio-log.json`)
+  - [ ] Father model for the open-door scenes (`src/scene/people.js`)
 
 ## Wear budget (tuned so every gate is reachable)
 Needle drop +3, recording +6, first tape play +3, replay +7, music box winding
@@ -37,7 +38,6 @@ the fork near 18; a replay-heavy run near 45.
 ## Placeholders to replace
 - Lullaby melody (`src/story/lullaby.js`): the team writes the real one.
 - Memory-shelf glimpse text (`src/story/shelf.js`): drafted, needs team review.
-- All voice, SFX and music: synthesized in code until files exist (`docs/audio-cue-sheet.md`).
 - Furniture: simple shapes (the twelve hero objects are Meshy models).
 - Dementia support line in credits: team to choose and check.
 - Closing credits roll: not built; the endings finish on their cards.

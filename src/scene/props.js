@@ -118,7 +118,8 @@ export function buildHeroes() {
     rec, box(0.035, 0.012, 0.03, M(0x4d5157), -0.035, 0.085, 0.07), box(0.035, 0.012, 0.03, M(0x4d5157), 0.01, 0.085, 0.07));
   H.recorder.userData.rec = rec;
   H.recorder.userData.spools = spools;
-  H.recorder.userData.signals = [rec, ...spools];
+  H.recorder.userData.signals = [rec];
+  H.recorder.userData.fixed = spools;       // they sit in the model's cassette window
 
   const disc = group(-0.04, 0.115, 0, cyl(0.15, 0.15, 0.008, M(0x0c0c0c), 0, 0, 0, 20), cyl(0.04, 0.04, 0.011, brass, 0, 0, 0, 12), box(0.05, 0.012, 0.008, cream, 0.08, 0, 0));
   const plid = box(0.46, 0.3, 0.015, M(0x4a2e18), 0, 0.24, -0.2);

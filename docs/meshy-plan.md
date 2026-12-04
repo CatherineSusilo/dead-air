@@ -95,4 +95,5 @@ Raw downloads go in `meshy_output/` (not committed).
 `lods` runs from richest to poorest; the game steps down it as Wear rises. An
 era entry may be a colour map or a whole GLB. Also available per object: `rotY`,
 `scale`, `stretch` and `signalScale`. The built site went from 732 KB with
-stand-ins to about 4.8 MB; the browser loads every detail level at start.
+stand-ins to about 4.8 MB (13 MB once the audio arrived); the browser loads
+every detail level at start.
