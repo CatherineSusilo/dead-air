@@ -1,0 +1,852 @@
+[
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/needle.mp3",
+    "sec": 2,
+    "prompt": "vinyl record needle dropping onto a spinning record, soft thump then gentle surface crackle"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/clunk.mp3",
+    "sec": 1,
+    "prompt": "single heavy tape recorder record button pressed, mechanical clunk, close"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/tapeStop.mp3",
+    "sec": 1,
+    "prompt": "cassette tape player stop button click, motor winding down"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/erase.mp3",
+    "sec": 2,
+    "prompt": "magnetic tape erasing, short rising whirr and hiss that cuts out"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/taps.mp3",
+    "sec": 2,
+    "prompt": "two slow soft knuckle taps on a wooden interior door, quiet house at night"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/shuffle.mp3",
+    "sec": 5,
+    "prompt": "elderly person in soft slippers walking slowly on a wooden floor, even gentle shuffle with pauses"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/wallSlide.mp3",
+    "sec": 4,
+    "prompt": "dry hand sliding slowly along textured wallpaper, quiet room"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/pacing.mp3",
+    "sec": 5,
+    "prompt": "restless uneven pacing in a small room, stops and starts, one creaking floorboard"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/thud.mp3",
+    "sec": 1.5,
+    "prompt": "soft muffled body weight settling onto carpet heard through a wall, gentle, not violent"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/kettle.mp3",
+    "sec": 6,
+    "prompt": "kitchen kettle beginning to boil, a teaspoon stirring in a ceramic cup, faint radio in next room"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/funeral.mp3",
+    "sec": 8,
+    "prompt": "quiet murmuring relatives in a cold hallway after a funeral, one soft cough, teacup on saucer, indistinct words"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/clockTick.mp3",
+    "sec": 6,
+    "prompt": "old mantel clock ticking loudly in a completely silent living room"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/friends.mp3",
+    "sec": 6,
+    "prompt": "group of teenagers laughing in the next room with a television on, muffled through a wall"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/fridge.mp3",
+    "sec": 6,
+    "prompt": "kitchen refrigerator humming steadily, close, nothing else"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/boxWind.mp3",
+    "sec": 3,
+    "prompt": "winding the key of a small old music box, four metallic ratchet turns"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/batteryClick.mp3",
+    "sec": 0.7,
+    "prompt": "tiny plastic hearing aid battery door clicking shut, very close"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/curtains.mp3",
+    "sec": 2.5,
+    "prompt": "heavy curtains being drawn closed along a metal rail"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/lamp.mp3",
+    "sec": 0.6,
+    "prompt": "old table lamp switch clicking on, single click"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/switchOff.mp3",
+    "sec": 0.6,
+    "prompt": "wall light switch clicking off, single click"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/cloth.mp3",
+    "sec": 2,
+    "prompt": "large cotton dust cloth being thrown over furniture and settling softly"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/radioOff.mp3",
+    "sec": 1,
+    "prompt": "old radio dial turned down to a dead click"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/lid.mp3",
+    "sec": 1.5,
+    "prompt": "plastic weekly pill organiser lid clicking open and shut, small tablets rattling"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/buzzer.mp3",
+    "sec": 1,
+    "prompt": "harsh cheap intercom buzzer, short, close"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/dialTone.mp3",
+    "sec": 3,
+    "prompt": "old landline telephone dial tone, steady"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/dialling.mp3",
+    "sec": 3,
+    "prompt": "rotary telephone dialling several digits"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/deadNumber.mp3",
+    "sec": 2,
+    "prompt": "three rising telephone tones of a number not in service, then silence"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/receiver.mp3",
+    "sec": 1,
+    "prompt": "heavy corded telephone receiver set down gently on its cradle"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/porch.mp3",
+    "sec": 6,
+    "prompt": "two people in sturdy shoes walking up a short concrete path and three porch steps at night, quiet street"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/knock.mp3",
+    "sec": 2,
+    "prompt": "three polite knocks on a wooden front door"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/vanDoor.mp3",
+    "sec": 3,
+    "prompt": "van sliding side door opening then closing, quiet street at night"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/engine.mp3",
+    "sec": 8,
+    "prompt": "small van engine idling then pulling away and fading down a quiet residential street"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/birds.mp3",
+    "sec": 8,
+    "prompt": "very first sparse birdsong at dawn, distant, quiet suburb"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/razor.mp3",
+    "sec": 1,
+    "prompt": "razor blade cutting magnetic tape, short sharp click and soft tape scrub"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/drawer.mp3",
+    "sec": 1.5,
+    "prompt": "wooden sideboard drawer opening, small objects shifting"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/marker.mp3",
+    "sec": 0.6,
+    "prompt": "whiteboard marker cap clicking off"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/reversed.mp3",
+    "sec": 2,
+    "prompt": "reversed unintelligible soft human murmur, tape played backwards, gentle"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/creak.mp3",
+    "sec": 2,
+    "prompt": "old interior wooden door easing open slowly, soft creak"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "kid11",
+    "desc": "A small tired child trying to be brave"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "teen14",
+    "desc": "Embarrassed and sharp, not cruel"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "you",
+    "desc": "Adult, warm and tired, gender-neutral"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "dana",
+    "desc": "Forties, professional and kind, calm night-shift voice"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "kid8",
+    "desc": "A bright shy child"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs music_v2_5",
+    "file": "previews/music/lullaby_inst.mp3",
+    "prompt": "An old family lullaby recorded on a worn cassette. 3/4 waltz at 66 bpm. A small music box plays a simple five-note melody, joined by soft felt piano and a warm low pad. Tape hiss and wow, no drums, no vocals, gentle and sad, the sound of a house at night."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs music_v2_5",
+    "file": "previews/music/lullaby_hum.mp3",
+    "prompt": "An elderly man softly humming a simple lullaby through a cheap baby monitor speaker, close and warm and a little hoarse. 3/4 waltz at 66 bpm, one slow five-note phrase that repeats with pauses between tries. No instruments, no words, tape hiss, intimate and tired."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "dad",
+    "desc": "Late seventies, soft, slightly hoarse, warm, slow, sometimes amused at himself"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "dad40",
+    "desc": "About forty, warm baritone, playful, tender at bedtime"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "dad65",
+    "desc": "Mid-sixties, steady and slightly formal"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "mum",
+    "desc": "Mid-thirties, warm, wry, teasing"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "kid8",
+    "desc": "A bright shy child"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "kid11",
+    "desc": "A small tired child trying to be brave"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "teen14",
+    "desc": "Embarrassed and sharp, not cruel"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "you",
+    "desc": "Adult, warm and tired, gender-neutral"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "dana",
+    "desc": "Forties, professional and kind, calm night-shift voice"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs music_v2_5",
+    "file": "previews/music/hum_tired.mp3",
+    "prompt": "An elderly man humming a lullaby very slowly and tiredly through a cheap baby monitor speaker, 3/4 waltz at 56 bpm, long pauses between short phrases, a little hoarse and warm. No instruments, no words, tape hiss, intimate."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs music_v2_5",
+    "file": "previews/music/hum_bright.mp3",
+    "prompt": "An elderly man humming a gentle lullaby through a cheap baby monitor speaker, 3/4 waltz at 66 bpm, steady five-note phrases, warm and a little frail. No instruments, no words, soft tape hiss."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs music_v2_5",
+    "file": "previews/music/hum_with_inst.mp3",
+    "prompt": "An elderly man softly humming a simple lullaby while a small music box and soft felt piano play the same five-note melody quietly beneath him, 3/4 waltz at 66 bpm, warm low pad, tape hiss and wow, gentle and sad, like a family recording."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs music_v2_5",
+    "file": "previews/music/box_only.mp3",
+    "prompt": "A small music box alone playing a simple five-note lullaby melody, 3/4 waltz at 60 bpm, delicate and slightly out of tune, recorded on a worn cassette with hiss, no other instruments, sparse and sad."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "dad",
+    "voice_id": "Ze8bOb3b3Tl4s6KzJd1D"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "dad40",
+    "voice_id": "XVEcMx0VqT3kWQZF4YPm"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "dad65",
+    "voice_id": "Q6rS8Rf0AniZFmr4nZIA"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "mum",
+    "voice_id": "GAzcZPAPhJtjVoNOzYT1"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "kid8",
+    "voice_id": "12dfiJLxsDbXyHhly95b"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "kid11",
+    "voice_id": "RsbQfDmpoIfPGjKBfM4O"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "teen14",
+    "voice_id": "li0b9ANwv0e3j5p55Tn1"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "you",
+    "voice_id": "L0ArdZKN4qeVDbjm2iQM"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "dana",
+    "voice_id": "y41Y9lrcJWDdstaPCGGT"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "dad",
+    "desc": "Late seventies, soft, slightly hoarse, warm, slow, sometimes amused at himself"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "dad40",
+    "desc": "About forty, warm baritone, playful, tender at bedtime"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "dad65",
+    "desc": "Mid-sixties, steady and slightly formal"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "kid8",
+    "desc": "A bright shy child"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice/design",
+    "id": "kid11",
+    "desc": "A small tired child trying to be brave"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "dad",
+    "voice_id": "4nKOG7cBqgQuCruXNBwt"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "dad40",
+    "voice_id": "cYgIByGLfyJtGafSEkwj"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "dad65",
+    "voice_id": "aDtgKRM1XzHLYmNmA1rN"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_msg.mp3",
+    "voice": "dana",
+    "tts": "Hi, it's Dana from Elm Court, just confirming we'll be with you around nine tomorrow. No need to have everything packed, we can sort the rest together. And if he's unsettled tonight, that's normal. You're doing fine. The night line is on the sticker by the phone."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/his_msg.mp3",
+    "voice": "dad65",
+    "tts": "Hello, you've reached this number."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/mum_msg.mp3",
+    "voice": "mum",
+    "tts": "You've reached us. [laughs] Is it recording? We're out, or ignoring you. Leave something nice."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a8_right.mp3",
+    "voice": "dad40",
+    "tts": "Right. Five notes. Just five. Watch my hand."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a8_now.mp3",
+    "voice": "dad40",
+    "tts": "Now you."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "kid8",
+    "voice_id": "35I5rrk1tHe4YbnhCNvZ"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs text-to-voice create",
+    "id": "kid11",
+    "voice_id": "eumI0ZLLUlFV2p2V8vHW"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a8_like.mp3",
+    "voice": "kid8",
+    "tts": "Like this? That's wrong."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a8_yours.mp3",
+    "voice": "dad40",
+    "tts": "[laughs softly] It's not wrong. It's yours. Your mum's tune, your five notes."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a8_mum.mp3",
+    "voice": "mum",
+    "tts": "Is that the same five notes again? I can hear it from here."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a8_rest.mp3",
+    "voice": "kid8",
+    "tts": "Dad? Will you sing the rest?"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a8_later.mp3",
+    "voice": "dad40",
+    "tts": "Not tonight. [pause] There's a second verse. It's for later."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/box_teeth.mp3",
+    "voice": "mum",
+    "tts": "Twenty-five little teeth. One for every note. Your dad picked them out himself, if you can believe it. He sat up one whole evening with a tuning fork."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/box_where.mp3",
+    "voice": "kid8",
+    "tts": "Where's the rest?"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/box_keeps.mp3",
+    "voice": "mum",
+    "tts": "That's your dad's. He keeps it."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/isthatyou.mp3",
+    "voice": "dad",
+    "tts": "Is that you, love? [pause] Ruth? [pause] No. No. [laughs quietly] You've got her hands, though."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/mine.mp3",
+    "voice": "dad",
+    "tts": "You're the... [long pause] You're mine. [warmly] That I know."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/lid.mp3",
+    "voice": "dad",
+    "tts": "Did you put the... [pause] the thing on. The, for the tea. The lid. [pause] Never mind. [warmly] Never mind."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_cant.mp3",
+    "voice": "dad40",
+    "tts": "[quietly] I can't. [voice breaking] I can't get through it."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_try.mp3",
+    "voice": "kid11",
+    "tts": "Try again."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_please.mp3",
+    "voice": "kid11",
+    "tts": "Please."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_alright.mp3",
+    "voice": "dad40",
+    "tts": "[shaky exhale] ...Alright."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/rug.mp3",
+    "voice": "you",
+    "tts": "[tired] I'll fix the rug tomorrow. Note to self. Rug."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/down.mp3",
+    "voice": "dad",
+    "tts": "[surprised, calm] Oh. [pause] Oh, I'm down. [small laugh] Well."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/teen.mp3",
+    "voice": "teen14",
+    "tts": "[sighs] Dad. Can you not? Just, stop. Please."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a14_love.mp3",
+    "voice": "dad40",
+    "tts": "[gently] Alright, love."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a14_alright.mp3",
+    "voice": "dad40",
+    "tts": "[quietly] Alright."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/second.mp3",
+    "voice": "dad",
+    "tts": "Second verse. [pause] You never let me get to the second verse."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/startled.mp3",
+    "voice": "dad",
+    "tts": "Who's that? Who's there? [breathes] Turn it down, love. It's... [pause] it's loud."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/echo.mp3",
+    "voice": "teen14",
+    "tts": "Can you not? Just, stop. Please."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/ruth.mp3",
+    "voice": "dad",
+    "tts": "[relieved, tender] Ruth. [pause] There you are."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/here.mp3",
+    "voice": "you",
+    "tts": "...Here."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/alright_now.mp3",
+    "voice": "dad",
+    "tts": "[very quietly] Alright, love."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/verse2a.mp3",
+    "voice": "dad",
+    "tts": "[sings softly] Leave the door a little open, leave the lamp a little low."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/verse2b.mp3",
+    "voice": "dad",
+    "tts": "[sings softly] If you wake and can't find me, hum, and I will know."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/sorry.mp3",
+    "voice": "you",
+    "tts": "[quietly] I'm sorry, Dad."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/singit.mp3",
+    "voice": "you",
+    "tts": "[softly] Sing it."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/finishit.mp3",
+    "voice": "you",
+    "tts": "[steadily] Finish it."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_pickup.mp3",
+    "voice": "dana",
+    "tts": "Elm Court, night line. It's Dana."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_who.mp3",
+    "voice": "dana",
+    "tts": "Hi. Is it him, or is it you?"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_honest.mp3",
+    "voice": "dana",
+    "tts": "That's honest. Okay. What do you need? I can talk you through the next hour. Or I can come now."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_advice.mp3",
+    "voice": "dana",
+    "tts": "Keep the lights low and the radio off. Sit near the door if he knows your voice. You don't have to say anything clever."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_come.mp3",
+    "voice": "dana",
+    "tts": "Of course. We'll come now. Don't worry about packing."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_door.mp3",
+    "voice": "dana",
+    "tts": "Hello, love. It's Dana. We've come to keep you company."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/name_syllable.mp3",
+    "voice": "dad",
+    "tts": "[softly] Ah."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage2.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "lowpass=f=8500,tremolo=f=0.8:d=0.15"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage3.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "lowpass=f=5200,tremolo=f=0.8:d=0.35,volume=0.9"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage4.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "lowpass=f=3400,tremolo=f=0.7:d=0.55,volume=0.8"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage5.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "lowpass=f=1900,tremolo=f=0.6:d=0.75,volume=0.65"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage6.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "lowpass=f=750,tremolo=f=0.5:d=0.9,volume=0.45"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3 (music draft)",
+    "file": "previews/music/hum_dad.mp3",
+    "voice": "dad",
+    "tts": "[hums softly] Mmm. [hums a slow, gentle lullaby in three-quarter time] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm-mm-mm. [pause] [hums the same phrase again, a little slower and more tired] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm-mm-mm."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3 (music draft)",
+    "file": "previews/music/hum_dad40.mp3",
+    "voice": "dad40",
+    "tts": "[hums a gentle lullaby, warm and low, in three-quarter time] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm-mm-mm. [pause] [hums it once more, softer] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm-mm-mm."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "elevenlabs tts eleven_v3 (music draft)",
+    "file": "previews/music/sing_dad.mp3",
+    "voice": "dad",
+    "tts": "[sings softly, slowly] Leave the door a little open, leave the lamp a little low. [pause] [sings even softer] If you wake and can't find me, hum, and I will know."
+  }
+]

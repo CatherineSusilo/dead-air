@@ -5,3 +5,9 @@ dist/
 
 # Meshy MCP default download folder
 meshy_output/
+.DS_Store
+
+previews/
+# Generated trailer renders (too large for git)
+dead-air-trailer*.mp4
+trailer-audio.webm

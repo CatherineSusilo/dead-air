@@ -70,6 +70,9 @@ export const LINES = {
   singit: L('you', 'Sing it.', { tts: '[softly] Sing it.' }),
   finishit: L('you', 'Finish it.', { tts: '[steadily] Finish it.' }),
 
+  // the name in the static: one faint syllable, played with `quiet` so no caption
+  name_syllable: L('dad', 'Ah.', { fx: 'monitor', tts: '[softly, almost inaudible] Ah.' }),
+
   // the landline
   dana_pickup: L('dana', "Elm Court, night line. It's Dana.", { fx: 'phone' }),
   dana_who: L('dana', 'Hi. Is it him, or is it you?', { fx: 'phone' }),

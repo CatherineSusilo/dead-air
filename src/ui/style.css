@@ -60,6 +60,8 @@ button[aria-pressed="true"] { border-color: var(--accent); background: #2b2416; 
 #narration p + p { margin-top: .8em; }
 #narration p.snd { font-style: italic; color: var(--dim); }
 #narration .row { margin-top: 12px; justify-content: flex-end; }
+#narration .hold { margin-top: 12px; height: 2px; background: var(--line); }
+#narration .holdbar { display: block; height: 100%; width: 0; background: var(--dim); transition-property: width; transition-timing-function: linear; }
 #choices { display: flex; flex-direction: column; gap: 6px; }
 #choices button { text-align: left; font-size: calc(15px * var(--scale)); }
 #choices button small { display: block; color: var(--dim); font-family: Georgia, serif; font-style: italic; margin-top: 2px; }

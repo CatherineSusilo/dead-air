@@ -90,13 +90,16 @@ export function buildHeroes() {
   H.musicbox.userData.signals = [comb];
 
   const rec = box(0.026, 0.012, 0.026, M(0x9b2b20, { emissive: 0x000000 }), -0.08, 0.085, 0.07);
+  const spools = [cyl(0.024, 0.024, 0.006, M(0x77797d), -0.03, 0.084, -0.02), cyl(0.024, 0.024, 0.006, M(0x77797d), 0.07, 0.084, -0.02)];
+  for (const sp of spools) { sp.rotation.order = 'YXZ'; sp.rotation.x = 0; const spoke = box(0.006, 0.008, 0.04, M(0x4d5157), 0, 0.006, 0); sp.add(spoke); }
   H.recorder = group(0, 0, 0,
     box(0.3, 0.075, 0.19, dark, 0, 0.038, 0),
     box(0.18, 0.006, 0.08, M(0x0d0e0f), 0.02, 0.078, -0.02),
-    cyl(0.024, 0.024, 0.006, M(0x77797d), -0.03, 0.084, -0.02), cyl(0.024, 0.024, 0.006, M(0x77797d), 0.07, 0.084, -0.02),
+    ...spools,
     rec, box(0.035, 0.012, 0.03, M(0x4d5157), -0.035, 0.085, 0.07), box(0.035, 0.012, 0.03, M(0x4d5157), 0.01, 0.085, 0.07));
   H.recorder.userData.rec = rec;
-  H.recorder.userData.signals = [rec];
+  H.recorder.userData.spools = spools;
+  H.recorder.userData.signals = [rec, ...spools];
 
   const disc = group(-0.04, 0.115, 0, cyl(0.15, 0.15, 0.008, M(0x0c0c0c), 0, 0, 0, 20), cyl(0.04, 0.04, 0.011, brass, 0, 0, 0, 12), box(0.05, 0.012, 0.008, cream, 0.08, 0, 0));
   const plid = box(0.46, 0.3, 0.015, M(0x4a2e18), 0, 0.24, -0.2);

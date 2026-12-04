@@ -25,12 +25,12 @@ amb.onDeadAir = () => ui.sound('three seconds of dead air: no fridge, no clock, 
 
 // the title screen only credits what this build actually ships
 const manifest = audio.loadManifest();
-Promise.all([manifest, world.heroes.load()]).then(() => {
+Promise.all([manifest, world.heroes.load(), world.people.load()]).then(() => {
   const audioFiles = Object.values(audio.manifest).some((list) => list.length);
-  const models = world.heroes.loaded > 0;
+  const models = world.heroes.loaded > 0 || world.people.loaded > 0;
   $('#title .credit').textContent = [
     audioFiles ? 'All voices are AI-designed and fictional. Nobody is cloned. Voices, sound and music made with ElevenLabs.' : 'Placeholder build: every sound is synthesized in your browser, and no voices have been recorded yet.',
-    !models ? 'Objects are stand-in shapes.' : world.heroes.loaded < 12 ? 'Some 3D objects are made with Meshy; the rest are stand-in shapes.' : '3D assets made with Meshy.',
+    !models ? 'Objects are stand-in shapes.' : world.heroes.loaded + world.people.loaded < 16 ? 'Some 3D assets are made with Meshy; the rest are stand-in shapes.' : '3D assets made with Meshy.',
     'Nothing is generated while you play.',
   ].join(' ');
 });

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { buildRoom, HALL, ROOM } from './room.js';
 import { Heroes } from './hero.js';
+import { People } from './people.js';
 import { setupPostFX } from '../postfx/horror.js';
 import { snapUniform, M } from './kit.js';
 import { hhmm } from '../game/state.js';
@@ -44,6 +45,8 @@ export class World {
 
     this.r = buildRoom(scene);
     this.heroes = new Heroes(this.r.heroes);
+    this.people = new People(scene);
+    this.people._hall = this.r.hallBody;
     this.postfx = setupPostFX(renderer, scene, camera);
 
     this.pos = new THREE.Vector3(...HOME.pos);
@@ -55,7 +58,7 @@ export class World {
     this.view = {         // presentation flags the story flips
       clockRunning: false, pose: 'sit', turnedAway: false, aidsDrawerOpen: false,
       curtainsClosed: false, lampOn: false, mainOff: false, tvCovered: false, radioOff: false,
-      recording: false, spinning: false, dawn: false,
+      recording: false, spinning: false, dawn: false, doorOpen: false,
     };
     this._clockExtra = 0;
     this._pick = null;
@@ -328,9 +331,17 @@ export class World {
     r.curtains[0].position.x = present && v.curtainsClosed ? -0.14 : -0.5;
     r.curtains[1].position.x = present && v.curtainsClosed ? 0.14 : 0.5;
     r.curtains.forEach((c) => { c.scale.x = present && v.curtainsClosed ? 1.35 : 1; });
-    r.drawer.position.x = ROOM.W / 2 - 0.55 - (v.aidsDrawerOpen ? 0.22 : 0);
-    if (v.spinning && !still) r.heroes.recordplayer.userData.disc.rotation.y -= dt * 3.4;
-    r.heroes.recorder.userData.rec.material.emissive.setHex(v.recording ? 0xff3a28 : 0x000000);
+    r.drawer.position.x = r.drawer.userData.closedX - (v.aidsDrawerOpen ? 0.22 : 0);
+    // his door eases open when the story opens it
+    this._doorK = (this._doorK ?? 0) + ((v.doorOpen ? 1 : 0) - (this._doorK ?? 0)) * (still ? 1 : 1 - Math.exp(-dt * 2.2));
+    r.leaf.rotation.y = -1.55 * this._doorK;
+    r.underLight.visible = this._doorK < 0.5;
+    const rp = r.heroes.recordplayer.userData;
+    if (v.spinning && !still) rp.disc.rotation.y -= dt * 3.4;
+    rp.arm.rotation.y += ((v.spinning ? -0.45 : 0.62) - rp.arm.rotation.y) * (still ? 1 : 1 - Math.exp(-dt * 2));
+    const rec = r.heroes.recorder.userData;
+    rec.rec.material.emissive.setHex(v.recording ? 0xff3a28 : 0x000000);
+    if (v.recording && !still) for (const sp of rec.spools ?? []) sp.rotation.y += dt * 2.4;
     r.redLight.visible = !present || Math.sin(t * 4) > -0.2 || still;
 
     // the monitor's visual twin on the object itself
@@ -351,6 +362,7 @@ export class World {
     this.spill.geometry.setDrawRange(0, Math.floor(this.spill.geometry.index.count * this.spillAmount / 18) * 18);
 
     this._updateMarkers(t);
+    this.people.update(dt, { doorOpen: this._doorK > 0.4 });
     this.postfx.setTime(still ? 0 : t);
   }
 

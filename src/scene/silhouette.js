@@ -6,14 +6,14 @@ import { drawnTex } from './kit.js';
 const W = 48;
 const H = 64;
 
-function figure(g, pose, sway) {
+function figure(g, pose, sway, breath = 0) {
   const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   const poly = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
   const x = 24 + sway;
-  if (pose === 'sit' || pose === 'rock') { dot(x, 36, 7); poly([[x - 13, 64], [x - 9, 44], [x + 9, 44], [x + 13, 64]]); }
-  if (pose === 'stand') { dot(x, 18, 7); poly([[x - 11, 64], [x - 10, 26], [x + 10, 26], [x + 11, 64]]); }
+  if (pose === 'sit' || pose === 'rock') { dot(x, 36 - breath * 0.4, 7); poly([[x - 13, 64], [x - 9 - breath, 44], [x + 9 + breath, 44], [x + 13, 64]]); }
+  if (pose === 'stand') { dot(x, 18 - breath * 0.4, 7); poly([[x - 11, 64], [x - 10 - breath, 26], [x + 10 + breath, 26], [x + 11, 64]]); }
   if (pose === 'reach') { dot(x - 2, 19, 7); poly([[x - 13, 64], [x - 12, 27], [x + 8, 27], [x + 9, 64]]); poly([[x + 6, 29], [x + 18, 44], [x + 16, 48], [x + 3, 36]]); }
-  if (pose === 'close') { dot(x, 21, 12); poly([[x - 22, 64], [x - 17, 33], [x + 17, 33], [x + 22, 64]]); }
+  if (pose === 'close') { dot(x, 21 - breath * 0.5, 12); poly([[x - 22, 64], [x - 17 - breath, 33], [x + 17 + breath, 33], [x + 22, 64]]); }
   if (pose === 'away') { dot(x + 5, 36, 6); poly([[x - 5, 64], [x - 2, 44], [x + 12, 44], [x + 15, 64]]); }
 }
 
@@ -29,10 +29,11 @@ export function makeSilhouette() {
     g.fillRect(0, 0, W, H);
     g.filter = 'blur(2px)';
     const sway = (p) => (p === 'rock' ? Math.sin(state.t * 1.3) * 3 : Math.sin(state.t * 0.6) * 0.6);
+    const breath = Math.sin(state.t * 0.85) * 0.7;
     for (const [p, a] of [[state.prev, 1 - state.mix], [state.pose, state.mix]]) {
       if (p === 'none' || a <= 0.01) continue;
       g.fillStyle = `rgba(39,50,58,${a * 0.92})`;
-      figure(g, p, sway(p));
+      figure(g, p, sway(p), breath);
     }
     g.filter = 'none';
     for (let i = 0; i < 160; i++) {

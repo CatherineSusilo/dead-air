@@ -30,7 +30,7 @@ export async function fork(g) {
   g.world.home();
   g.world.view.pose = 'close';
   g.stamp('Choose where to stand.', 1, 0);
-  await g.narrate('The room offers you three places to stand.', 'You can go back to the deck, where the red light is, where the work was. You can put everything down and go to the door, where he is. Or you can go to the phone, where there are people whose job this is.', 'None of them is the right one. All of them are somewhere a person might stand at one in the morning.');
+  await g.narrate('The room offers three places to stand: the deck, where the work was. The door, where he is. Or the phone.', 'None of them is the right one.');
   const c = await g.choose([
     { id: 'deck', label: 'The Deck', small: 'Arm the recorder and keep archiving.' },
     { id: 'door', label: 'The Door', small: 'Put the recorder down. Go to the piano and to his door.' },
@@ -43,7 +43,7 @@ export async function fork(g) {
   else {
     s.route = 'B';
     g.world.focus('piano');
-    await g.narrate('You put the recorder down on the lid of the piano, its red light dark. It is surprisingly heavy to put down.', 'The whine has a direction now. It is coming from the sideboard.');
+    await g.narrate('You put the recorder down on the lid of the piano. It is heavier to put down than to carry.', 'The whine has a direction now. The sideboard drawer.');
   }
   result ??= await room(g);
   g.free = false;
@@ -57,13 +57,13 @@ async function room(g) {
     if (s.vanTriggered || s.calledVan) return vanResult(g);
     if (s.clock >= hhmm(2) && s.clock < hhmm(2, 50) && !s.plays.check && !s.bin) {
       s.plays.check = 1;
-      await g.narrate('At two the house wants its second check, and you give it: ear to the glass, a listening that is half habit now.', 'The Bin tape is in your pocket. You could play it to him. You could keep it, and listen alone, so that only you hear. Or you could put it back in the bin, where you put it the first time.');
+      await g.narrate('At two the house wants its second check.', 'The Bin tape is in your pocket. Play it to him, keep it, or put it back in the bin.');
     }
     if (s.clock >= hhmm(2, 50) && !s.plays.last) {
       s.plays.last = 1;
       await g.narrate(
-        s.checklist === 'honest' ? 'You wrote the word yes, and then, in the margin, because there is a margin: he hums.' : s.checklist === 'flatter' ? 'You ticked the boxes the way you would want them ticked, and put the pencil down on its string.' : 'The checklist still hangs from its string.',
-        'It is ten to three. On the other side of the door, he hums the first phrase, and waits. His door, or the piano. What do you do?',
+        s.checklist === 'honest' ? 'You wrote yes, and in the margin: he hums.' : s.checklist === 'flatter' ? 'You ticked the boxes the way you would want them ticked.' : 'The checklist still hangs from its string.',
+        'Ten to three. On the other side of the door he hums, and waits.',
       );
     }
     g.world.home();
@@ -98,7 +98,7 @@ async function round(g, key, sound, apply) {
   const s = g.s;
   if (!s.plays.round) {
     s.plays.round = 1;
-    await g.narrate("The thing Dana's sheet calls the Care Round, which you have been doing without knowing it was a round: the curtains drawn against the street, the warm lamp on and the main light off, the dust cloth over the television, the radio turned down to a dead click. And the pills, and the form.", 'It is a quiet that has to be built, like a fire.');
+    await g.narrate('The Care Round: curtains drawn, warm lamp on, main light off, cloth over the television, radio down to a click. The pills, and the form.', 'A quiet that has to be built, like a fire.');
     g.world.focus(key === 'mainOff' ? 'mainswitch' : key === 'cloth' ? 'tv' : key);
   }
   if (sound) await g.sound(sound, {}, 1.2);
@@ -127,13 +127,13 @@ const ACTIONS = {
   async checklist(g) {
     g.s.checklist = await checklistPanel(g);
     g.advance(5);
-    await g.narrate(g.s.checklist === 'honest' ? 'You write the word yes, and then, in the margin, because there is a margin: he hums.' : 'You tick the boxes the way you would want them ticked, and put the pencil down on its string.');
+    await g.narrate(g.s.checklist === 'honest' ? 'You write yes, and in the margin: he hums.' : 'You tick the boxes the way you would want them ticked.');
     finishRound(g);
   },
 
   async sofa(g) {
     g.world.focus('sofa');
-    await g.narrate('You sit and do nothing at all. The monitor breathes. It is not wasted time; he can hear that nobody is hurrying.');
+    await g.narrate('You sit and do nothing at all. He can hear that nobody is hurrying.');
     g.agitate(-6);
     g.advance(8);
   },
@@ -152,7 +152,7 @@ const ACTIONS = {
     await g.say('echo', { pan: -0.2 });
     if (!g.s.plays.echo) {
       g.s.plays.echo = 1;
-      await g.narrate("Three seconds later, from the monitor's speaker, in a voice that is yours and fourteen. You do not know how it got onto the speaker.");
+      await g.narrate('Three seconds later, from the speaker, in a voice that is yours and fourteen.');
     }
   },
 
@@ -164,7 +164,8 @@ const ACTIONS = {
     await g.sound('drawer', { pan: 0.7 });
     if (g.amb.whineLevel === 1) {
       g.amb.whineLevel = 0.8;
-      await g.narrate('The drawer with the string and the spare keys. In a flat tin lined with felt, his hearing aids. Both of them are switched on. They have been singing at the dead air for months.', 'You turn them off, and the whine drops by a hair. It does not stop. The cells are almost dead, and a dying cell is what makes them sing. There is a card of new ones under the string.');
+      g.ui.sound('the whine drops a hair, and does not stop', 4);
+      await g.narrate('His hearing aids in a felt tin, both still on. They have been singing at the dead air for months.', 'You turn them off. New ones wait under the string.');
     }
     const c = await g.choose([
       { id: 'fit', label: 'Fit the new batteries', small: 'Two tiny clicks.' },
@@ -176,7 +177,8 @@ const ACTIONS = {
       s.aids = true;
       g.amb.endWhine();
       g.advance(10);
-      await g.narrate('The whine stops. It does not fade. It stops, as a glass stops ringing when you wet your finger, and the room is suddenly larger around you. You hear the clock properly, the fridge, the dry tick of the radiator, your own breath.', 'It will not mend anything. It is only that he has not heard the room properly for a long time, and he will be listening for you tonight.');
+      g.ui.sound('the whine does not fade. It stops', 4);
+      await g.narrate('The room is suddenly larger around you. He has not heard it properly for a long time. Tonight he will be listening for you.');
     }
     g.world.view.aidsDrawerOpen = false;
   },
@@ -186,7 +188,7 @@ const ACTIONS = {
     g.world.focus('door');
     if (!s.plays.hall) {
       s.plays.hall = 1;
-      await g.narrate('The hall is longer than it should be. It always is, at night, when he is not calm. You walk it anyway, and it gets shorter the closer you stay to the door.');
+      await g.narrate('The hall is longer than it should be. It always is, when he is not calm. It gets shorter the closer you stay.');
     }
     const c = await g.modal('HIS DOOR', [s.agitation >= 70 ? 'Behind it, a stop-start pace, and the board that gives.' : 'Behind it, he hums the first phrase, and waits.'], [
       { id: 'tap', label: 'Tap twice, softly' },
@@ -210,9 +212,12 @@ const ACTIONS = {
     }
     if (c === 'aids') {
       s.plays.aidsGiven = 1;
+      g.world.view.doorOpen = true;
       await g.sound('creak', { pan: -0.7 });
       await goneToHim(g);
-      await g.narrate('You open the door an inch, set the aids on the table inside, and shut it again. A moment later, through the wood, a small sound you have not heard in a year: a man putting something in his ear, and breathing out.');
+      await g.narrate('You set the aids on the table inside and shut the door.');
+      g.ui.sound('through the wood: something going into his ear, and a breath out', 4);
+      g.world.view.doorOpen = false;
       g.agitate(-8);
       g.advance(6);
     }
@@ -264,17 +269,17 @@ const ACTIONS = {
       await g.say('teen', { pan: -0.8 });
       await g.sleep(3);
       await g.say('alright_now', { pan: -0.7 });
-      await g.narrate('Not a confession, because you cannot make one on a tape. A fact he has a right to know you know. Then the silence, and from him a small sound that might have been "Alright, love."');
+      await g.narrate('Not a confession — a fact he has a right to know you know.');
       g.advance(10);
     } else if (c === 'alone') {
       s.bin = 'alone';
       await g.sound('clunk', { gain: 0.5 }, 0.5);
-      await g.narrate('You listen to it with the headphones on, so that only you hear. It is not any quieter that way.');
+      await g.narrate('You listen on headphones, so only you hear. It is not quieter that way.');
       g.agitate(6);
       g.advance(8);
     } else if (c === 'thrown') {
       s.bin = 'thrown';
-      await g.narrate('You put it back in the bin, where you put it the first time. You stand there looking at the lid.');
+      await g.narrate('You put it back in the bin, where you put it the first time.');
       g.advance(3);
     } else if (c === 'arm') {
       return deck(g);
@@ -301,23 +306,26 @@ async function openDoor(g, { greeting }) {
     s.mumPlayed = true;
     await g.say('mum_msg', { pan: 0.2 });
     if (s.answers < 3) {
-      await g.narrate('You have given him too few answers tonight. He hears her voice, and he does not believe that anyone is at the door.');
+      await g.narrate('Too few answers given tonight. He hears her voice and does not believe anyone is there.');
       return conclude(g, 'door', { tried: true });
     }
   }
   const ruth = s.answers >= 3 && (greeting || s.bin === 'tohim');
   if (!ruth) {
+    g.world.view.doorOpen = true;
     await g.sound('creak', { pan: -0.6 });
-    await g.narrate('You open the door an inch without knowing what you will say. It is dark in there, and warm, and he does not know yet that it is you.');
+    await g.narrate('You open the door an inch. It is dark in there, and warm, and he does not know yet that it is you.');
+    g.world.view.doorOpen = false;
     return conclude(g, 'door', { tried: s.answers >= 3 || greeting });
   }
-  await g.narrate('Behind the door, quiet. Then the soft sound of a body getting up.');
-  await g.sound('shuffle', { pan: -0.8 }, 3);
+  await g.sound('shuffle', { pan: -0.8, caption: false }, 3);
+  g.ui.sound('behind the door, quiet. Then a body getting up', 3);
+  g.world.view.doorOpen = true;
   await g.sound('creak', { pan: -0.6 });
   g.world.view.pose = 'close';
-  await g.narrate('You open the door. The lamp is behind him, and for a moment all of him that you can see is the way he is standing. It is relief. You have waited all night for it.');
+  await g.narrate('You open the door. The lamp is behind him; all of him you can see is the way he is standing. It is relief.');
   await g.say('ruth', { pan: -0.5 });
-  await g.narrate('You could tell him. You could say it is you. You could say your name, which he has not said all night and will not say now. You hold his hands. Her hands, he said. They are warm.');
+  await g.narrate('You could say your name. He has not said it all night, and will not say it now. You hold his hands. Her hands, he said.');
   const c = await g.choose([
     { id: 'here', label: '"...Here."' },
     { id: 'me', label: 'Gently say it is you' },
@@ -326,7 +334,7 @@ async function openDoor(g, { greeting }) {
     s.answeredRuth = true;
     await g.say('here');
   } else {
-    await g.narrate('You tell him, gently, that it is you. He takes his hands back, politely, to think about it. The door stays open.');
+    await g.narrate('You tell him, gently, that it is you. He takes his hands back, politely, to think about it.');
   }
   return conclude(g, 'door');
 }
@@ -342,12 +350,12 @@ async function lastScene(g) {
   await g.sleep(len);
   await g.narrate(
     'You sit at the piano and wait, and he hums.',
-    'First verse, three phrases. You answer. Fourth, fifth, and you answer.',
-    s.answers < 6 ? 'You are not sure of the notes. He waits for you a bar longer than he should.' : 'Your hands know them now.',
+    'First verse, three phrases. You answer. Fourth, fifth — you answer.',
+    s.answers < 6 ? 'You are not sure of the notes. He waits a bar longer than he should.' : 'Your hands know them now.',
   );
   if (s.answers < 6) await g.sleep(3);
   await g.sleep(g.amb.callPhrase(5));
-  await g.narrate("The sixth phrase is the last of it. He hums it, very quietly, and the monitor's light is a thin green line, and under your right hand, where the recorder sits on the lid, the red button is exactly where your thumb falls.", 'You could have all of this. You could keep it.');
+  await g.narrate('The sixth phrase is the last of it. Under your right hand, on the lid, the red button sits exactly where your thumb falls.', 'You could keep all of this.');
   const c = await g.choose([
     { id: 'rec', label: 'Press REC' },
     { id: 'dark', label: 'Leave the red light dark' },
@@ -371,7 +379,7 @@ async function deck(g) {
   g.world.focus('recorder');
   g.ui.objective('The deck.');
   if (first) {
-    await g.narrate('You choose the machine. Of course you do. It has never once asked you to say anything.');
+    await g.narrate('You choose the machine. It has never once asked you to say anything.');
     await g.choose([{ id: 'rec', label: 'Press REC' }]);
   }
   s.rec = true;
@@ -382,13 +390,13 @@ async function deck(g) {
   if (first) {
     s.route = 'A';
     g.advance(5);
-    await g.narrate("You press REC again and hold the monitor's speaker against the microphone like a shell against an ear. A tape is a polite way of waiting. You have a lot of patience tonight.", 'Each minute takes something. The reverb in the room shrinks. The warm pad that sat under his song in the record is gone, and the bass is following.');
+    await g.narrate('You hold the speaker to the microphone like a shell to an ear. A tape is a polite way of waiting.', 'Each minute takes something. The room shrinks.');
   }
   const leave = async () => {
     s.rec = false;
     g.world.view.recording = false;
     await g.sound('tapeStop', {}, 0.6);
-    await g.narrate('You stop the tape. The red light goes out. The room is still there.');
+    await g.narrate('You stop the tape. The red light goes out.');
     s.route = 'B';
     return null;
   };
@@ -396,7 +404,7 @@ async function deck(g) {
   // only so much tape: more room means another message
   if (s.erased.length < 2 && !s.plays.askedErase) {
     s.plays.askedErase = 1;
-    await g.narrate('There is only so much tape. If you want to keep going, there is only one place to find more: the machine, and what is still on it.');
+    await g.narrate('Only so much tape. More room lives in the machine, in what is still on it.');
     g.world.focus('machine');
     const left = Object.entries(MESSAGES).filter(([id]) => !s.erased.includes(id));
     const c = await g.choose([
@@ -427,11 +435,15 @@ async function deck(g) {
   if (s.vanTriggered) return vanResult(g);
   if (s.clock < hhmm(2, 10)) { s.clock = hhmm(2, 10); g.advance(0); }
   if (s.vanTriggered) return vanResult(g);
+  if (!s.round.cloth) {
+    g.ui.sound('the static has started to carry a syllable. A half-sound, almost a name', 6);
+    g.say('name_syllable', { pan: 0.6, gain: 0.5, quiet: true });
+  }
   await g.narrate(
     'The middle of the night is a long hall.',
-    'On the mantel, the family photograph has changed. You are fairly sure it has. The faces have gone smooth, like pebbles.',
-    s.round.cloth ? 'The television is under its cloth. The syllable in the static does not care.' : "The television's static has started to carry a syllable in it, a half-sound, almost a name.",
-    'You find a loop of brown tape in your lap that you did not unspool. You replay his hum to check that it is still there. Each time it is a little less him. You are saving him so thoroughly that you are wearing him away.',
+    'On the mantel, the family photograph has changed. The faces have gone smooth, like pebbles.',
+    s.round.cloth && 'The television is under its cloth. The syllable in the static does not care.',
+    'A loop of brown tape in your lap that you did not unspool. You are saving him so thoroughly that you are wearing him away.',
   );
   for (;;) {
     if (s.vanTriggered) return vanResult(g);
@@ -471,10 +483,10 @@ async function phone(g) {
     s.plays.phone = 1;
     s.route ??= 'C';
     await g.narrate(
-      'The corded phone sits where it has always sat, on the little table under the coats, and the receiver weighs more than it should. Dial tone, a low flat note that sounds like a held breath.',
-      noNumber ? 'The sticker by the phone says NIGHT LINE and nothing else. The number was in the message you erased, and the sticker has peeled where the number used to be.' : "The sticker by the phone says NIGHT LINE, and a number in Dana's round writing.",
-      "Beside the phone, in pencil on the wallpaper, there is a second number. It is Mum's, from the years before mobile phones.",
-      s.advised && 'Dana has already told you to keep the lights low and the radio off, and to sit near the door. You are not doing that. You are standing at a phone.',
+      'The receiver weighs more than it should.',
+      noNumber ? 'The sticker says NIGHT LINE and nothing else. The number was in the message you erased.' : "The sticker says NIGHT LINE, and a number in Dana's writing.",
+      "Beside it, in pencil on the wallpaper, Mum's old number.",
+      s.advised && 'Dana told you to keep the lights low and sit near the door. You are standing at a phone.',
     );
   }
   for (;;) {
@@ -495,11 +507,11 @@ async function phone(g) {
       await g.sound('dialling', { pan: 0.3 }, 2);
       await g.sound('deadNumber', { pan: 0.3 }, 1.8);
       if (s.erased.includes('mum')) {
-        await g.narrate('No greeting follows. You erased that, and the machine has nothing to give you. You put the receiver down very softly, as if it could hear.');
+        await g.narrate('No greeting follows. You erased that. You put the receiver down very softly, as if it could hear.');
       } else {
-        await g.narrate('Then, from somewhere that is not the phone, from the machine on the sideboard, a click, and her voice.');
+        await g.narrate('Then, from the machine on the sideboard, a click — and her voice.');
         await g.say('mum_msg', { pan: 0.6 });
-        await g.narrate('You listen all the way to the end. You say nothing at the beep, and put the receiver down.');
+        await g.narrate('You listen to the end, say nothing at the beep, and put the receiver down.');
       }
       g.advance(6);
     }
@@ -530,14 +542,14 @@ async function nightLine(g) {
     g.agitate(-25);
     g.advance(8);
     s.route = 'B';
-    await g.narrate('You write it on the back of your hand. The room is quieter by the time you put the receiver down. It is the kind of quiet that costs nothing, which is the best kind.');
+    await g.narrate('You write it on the back of your hand. The quiet that costs nothing.');
     return null;
   }
   await g.say('dana_come', { pan: 0.3 });
   s.calledVan = true;
   s.vanTriggered = true;
   s.route = 'C';
-  await g.narrate('She tells you forty minutes. She says it as if forty minutes were a small thing. You put the receiver down very carefully, as if it might wake something.');
+  await g.narrate('Forty minutes, she says, as if it were a small thing. You put the receiver down very carefully.');
   await g.sound('receiver', { pan: 0.3 }, 0.6);
   g.ui.objective('Forty minutes.');
   const wait = await g.choose([
@@ -566,8 +578,9 @@ async function letItRun(g) {
   s.route = 'C';
   await g.sound('receiver', { pan: 0.3 }, 0.6);
   g.world.focus('monitor');
-  g.amb.callPhrase(0, { gain: 0.2 });
-  await g.narrate('You put the receiver down and let the night run.', 'It runs. The monitor hisses. The hum comes, five notes, and the wait, and five notes again, a little louder each time, a little less patient. The whine builds under it.');
+  const len = g.amb.callPhrase(0, { gain: 0.2 });
+  g.ui.sound('the hum comes: five notes and a wait, a little louder, a little less patient. The whine builds under it', len + 3);
+  await g.narrate('You put the receiver down and let the night run.');
   if (s.clock < hhmm(1, 40)) { s.clock = hhmm(1, 40); g.ui.clock('1:40 AM'); }
   await g.choose([{ id: 'callout', label: 'Press CALL OUT', small: 'You cannot stand it.' }]);
   await g.sound('buzzer', {}, 1);
@@ -575,7 +588,6 @@ async function letItRun(g) {
   await g.say('startled', { pan: -0.7 });
   await g.sleep(3);
   await g.say('echo', { pan: -0.1 });
-  await g.narrate('You do not know how it got onto the speaker. You do not stop to ask. In the hall behind you a stop-start pace begins, back and forth, a floorboard complaining where it always has.');
   await g.sound('pacing', { pan: -0.8 }, 3);
   addAgitation(s, 30);   // nobody goes to him while it runs
   s.clock = Math.max(s.clock, hhmm(2));
@@ -583,10 +595,10 @@ async function letItRun(g) {
   // the van still answers only to the handoff's rules
   if (!checkVan(s)) {
     s.route = 'B';
-    await g.narrate('You wait it out. The house you made quiet holds. By two the pacing slows, and the hum comes back, five notes, and the wait.');
+    await g.narrate('You wait it out. By two the pacing slows, and the hum comes back.');
     return null;
   }
-  await g.narrate('At two, he pulls the cord on the pendant alarm by his bed, the one Elm Court gave him. You hear the click of it through the monitor. Somewhere, a line lights up.');
+  await g.narrate('At two, he pulls the pendant alarm by his bed. You hear the click of it through the monitor. Somewhere, a line lights up.');
   await g.choose([{ id: 'wait', label: 'Wait' }]);
   return vanResult(g, 'calling');
 }

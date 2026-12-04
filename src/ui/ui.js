@@ -34,8 +34,7 @@ export class UI {
         if (b && !b.disabled) b.click();
       }
       if (e.key === ' ' || e.key === 'Enter') {
-        const next = this.narration.querySelector('button');
-        if (next && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); next.click(); }
+        if (this._narrateSkip && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); this._narrateSkip(); }
       }
     });
   }
@@ -67,17 +66,35 @@ export class UI {
     setTimeout(() => p.remove(), Math.max(2500, seconds * 1000));
   }
 
-  // story prose. strings starting "~ " are sound lines. resolves on continue.
-  narrate(paragraphs, { next = 'Continue' } = {}) {
+  // story prose. strings starting "~ " are sound lines. moves on by itself
+  // once a reader has had time; a click, tap, space or enter skips ahead.
+  narrate(paragraphs, { hold } = {}) {
     return new Promise((res) => {
-      const done = () => { this.narration.replaceChildren(); res(); };
+      const text = paragraphs.filter(Boolean).join(' ');
+      const secs = hold ?? Math.min(11, Math.max(2.2, 1.4 + text.length * 0.042));
+      const mine = {};
+      this._narrateToken = mine;
+      const bar = el('i', { className: 'holdbar' });
       this.narration.replaceChildren(
         ...paragraphs.filter(Boolean).map((t) => (t.startsWith('~ ')
           ? el('p', { className: 'snd', textContent: t.slice(2) })
           : el('p', { textContent: t }))),
-        el('div', { className: 'row' }, btn(next, done)),
+        el('div', { className: 'hold' }, bar),
       );
       this.narration.scrollTop = 0;
+      bar.style.transitionDuration = `${secs}s`;
+      requestAnimationFrame(() => { bar.style.width = '100%'; });
+      const done = () => {
+        if (this._narrateToken !== mine) return;
+        this._narrateToken = null;
+        this._narrateSkip = null;
+        this.narration.onclick = null;
+        this.narration.replaceChildren();
+        res();
+      };
+      this._narrateSkip = done;
+      this.narration.onclick = done;
+      setTimeout(() => done(), secs * 1000 * (FAST ? 0.04 : 1));
     });
   }
 

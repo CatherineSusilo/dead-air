@@ -5,6 +5,7 @@ import { cue } from '../audio/sfx.js';
 import { line, stopVoice } from '../audio/voice.js';
 import { sleep, btn, el } from '../ui/ui.js';
 import { SHELF } from '../story/shelf.js';
+import { CUES } from '../story/cues.js';
 
 export const CHECKPOINT = 'playback_fork';
 
@@ -96,29 +97,36 @@ export class Director {
     this.ui.objective(label);
   }
 
-  // a memory: brighter or colder light at a child's eye height
-  async flashback(era, { enter, back, spot }, scene) {
+  // a memory: brighter or colder light at a child's eye height. You hear the
+  // place first — a sound, a voice — and only then does the picture come.
+  async flashback(era, { enter, back, spot, cue: enterCue, backCue }, scene) {
     stopVoice();
     this.world.cancelPick(null);
-    await this.ui.veil(true, enter);
     this.ui.hush();
-    this.amb.present = false;
     this.ui.objective('');
+    await this.ui.veil(true, '');
+    this.amb.present = false;
+    // under the black: the sound of the memory before it is shown
+    if (enterCue) await this.sound(enterCue, { caption: false }, Math.min(3.4, CUES[enterCue].sec * 0.75));
+    this.ui.veilEl.querySelector('p').textContent = enter;
     const clock = this.ui.hud.querySelector('#clock');
     clock.textContent = 'A LONG TIME AGO';
     if (era === 'fall') clock.textContent = 'A TUESDAY';
     this.world.setEra(era);
     this.world.goTo(spot, true);
-    await sleep(1.6);
+    await sleep(1.5);
     await this.ui.veil(false);
     await scene();
-    await this.ui.veil(true, back);
+    await this.ui.veil(true, '');
     this.ui.hush();
     this.amb.present = true;
+    // and back: tonight's sound returns before the room does
+    if (backCue) await this.sound(backCue, { caption: false }, Math.min(2.4, CUES[backCue].sec * 0.6));
+    this.ui.veilEl.querySelector('p').textContent = back;
     this.world.setEra('now');
     this.world.home(true);
     this._clock();
-    await sleep(1.2);
+    await sleep(1.4);
     await this.ui.veil(false);
   }
 

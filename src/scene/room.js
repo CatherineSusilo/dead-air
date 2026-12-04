@@ -105,7 +105,7 @@ export function buildRoom(scene) {
   piano.add(box(0.7, 0.06, 0.28, woodD, 0, 0.47, 0.75), box(0.05, 0.44, 0.05, woodD, -0.3, 0.22, 0.75), box(0.05, 0.44, 0.05, woodD, 0.3, 0.22, 0.75));
   thing('piano', 'The piano', piano, { spot: { pos: [0, 1.35, -1.3], look: [0, 0.9, -2.6] } });
 
-  const monitor = group(-0.55, 1.27, -2.66);
+  const monitor = group(-0.55, 1.272, -2.66);
   const led = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.005), new THREE.MeshBasicMaterial({ color: 0x4fbf7a }));
   led.position.set(0.05, 0.13, 0.058);
   const bars = [];
@@ -158,7 +158,7 @@ export function buildRoom(scene) {
     box(0.04, 0.6, 0.9, black, hx - 0.23, 0.32, -0.9),
     box(0.36, 0.07, 2.1, woodD, hx - 0.18, 1.16, -0.9),
   );
-  const onMantel = (node, z, ry = -Math.PI / 2) => { node.position.set(hx - 0.19, 1.195, z); node.rotation.y = ry; return node; };
+  const onMantel = (node, z, ry = -Math.PI / 2) => { node.position.set(hx - 0.19, 1.197, z); node.rotation.y = ry; return node; };
   const mantelSpot = (z) => ({ pos: [1.55, 1.5, z], look: [2.85, 1.3, z] });
   thing('clock', 'The mantel clock', onMantel(heroes.clock, -0.9), { hit: { size: [0.32, 0.42, 0.2] }, spot: mantelSpot(-0.9) });
   thing('musicbox', "Mum's music box", onMantel(heroes.musicbox, -1.55), { hit: { size: [0.44, 0.36, 0.28] }, spot: mantelSpot(-1.55) });
@@ -167,13 +167,14 @@ export function buildRoom(scene) {
   // ---------- sideboard: record player, answering machine, drawer ----------
   const sideboard = group(hx - 0.28, 0, 1.2, box(0.5, 0.74, 1.5, wood, 0, 0.37, 0), box(0.54, 0.035, 1.56, woodD, 0, 0.757, 0));
   root.add(sideboard);
-  const drawer = group(hx - 0.55, 0.56, 0.8, box(0.05, 0.18, 0.56, woodD, 0, 0, 0), box(0.04, 0.025, 0.12, brass, -0.035, 0, 0));
+  const drawer = group(hx - 0.505, 0.56, 0.8, box(0.05, 0.18, 0.56, woodD, 0, 0, 0), box(0.04, 0.025, 0.12, brass, -0.035, 0, 0));
+  drawer.userData.closedX = hx - 0.505;
   thing('drawer', 'The sideboard drawer', drawer, { hit: { size: [0.12, 0.24, 0.6], at: [0, 0, 0] }, spot: { pos: [1.45, 1.2, 0.75], look: [2.6, 0.3, 0.8] } });
-  heroes.recordplayer.position.set(hx - 0.28, 0.775, 0.85);
+  heroes.recordplayer.position.set(hx - 0.28, 0.777, 0.85);
   heroes.recordplayer.rotation.y = -Math.PI / 2;
   thing('recordplayer', "Mum's record player", heroes.recordplayer, { hit: { size: [0.5, 0.4, 0.42] }, spot: { pos: [1.7, 1.55, 0.85], look: [2.75, 0.85, 0.85] } });
 
-  const machine = group(hx - 0.3, 0.775, 1.65);
+  const machine = group(hx - 0.3, 0.777, 1.65);
   const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), new THREE.MeshBasicMaterial({ color: 0xc2392b }));
   redLight.position.set(-0.07, 0.1, 0.1);
   machine.add(box(0.24, 0.07, 0.34, M(0xa9a79d), 0, 0.035, 0), box(0.14, 0.012, 0.14, black, -0.02, 0.075, -0.05), redLight, box(0.1, 0.012, 0.09, cream, 0.01, 0.075, 0.1));
@@ -191,16 +192,16 @@ export function buildRoom(scene) {
   const sofa = group(-0.55, 0, hz - 0.55, box(1.8, 0.34, 0.72, fabric, 0, 0.23, 0), box(1.8, 0.55, 0.2, fabric, 0, 0.62, 0.3), box(0.18, 0.52, 0.72, fabric, -0.98, 0.34, 0), box(0.18, 0.52, 0.72, fabric, 0.98, 0.34, 0));
   const phones = group(0.65, 0.43, 0, new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 12, Math.PI), black), cyl(0.035, 0.035, 0.04, black, -0.09, 0, 0), cyl(0.035, 0.035, 0.04, black, 0.09, 0, 0));
   sofa.add(phones);
-  thing('sofa', 'The sofa', sofa, { spot: { pos: [-0.4, 1.15, 2.1], look: [-0.4, 0.9, 0] } });
+  thing('sofa', 'The sofa', sofa, { spot: { pos: [-0.4, 1.12, 2.38], look: [-0.4, 0.8, 0] } });
 
   const table = group(-0.25, 0, 1.15, box(1.15, 0.05, 0.55, wood, 0, 0.44, 0));
   for (const [x, z] of [[-0.52, -0.22], [0.52, -0.22], [-0.52, 0.22], [0.52, 0.22]]) table.add(box(0.05, 0.42, 0.05, woodD, x, 0.21, z));
   root.add(table);
-  heroes.recorder.position.set(-0.55, 0.465, 1.15);
+  heroes.recorder.position.set(-0.55, 0.467, 1.15);
   thing('recorder', 'The recorder', heroes.recorder, { hit: { size: [0.36, 0.2, 0.26] }, spot: { pos: [-0.5, 1.25, 1.85], look: [-0.55, 0.5, 1.1] } });
-  heroes.pills.position.set(0.05, 0.465, 1.22);
+  heroes.pills.position.set(0.05, 0.467, 1.22);
   thing('pills', 'The pill organiser', heroes.pills, { hit: { size: [0.38, 0.14, 0.14] }, spot: { pos: [0.1, 1.2, 1.9], look: [0.1, 0.46, 1.15] } });
-  const checklist = group(0.15, 0.466, 0.99, box(0.2, 0.01, 0.26, M(0x8a6a44), 0, 0.005, 0), box(0.17, 0.004, 0.22, ivory, 0, 0.012, 0.01), box(0.07, 0.012, 0.025, metal, 0, 0.016, -0.1));
+  const checklist = group(0.15, 0.467, 0.99, box(0.2, 0.01, 0.26, M(0x8a6a44), 0, 0.005, 0), box(0.17, 0.004, 0.22, ivory, 0, 0.013, 0.01), box(0.07, 0.012, 0.025, metal, 0, 0.017, -0.1));
   checklist.rotation.y = 0.3;
   thing('checklist', 'The care-home checklist', checklist, { hit: { size: [0.22, 0.12, 0.28] }, spot: { pos: [0.2, 1.2, 1.75], look: [0.15, 0.46, 0.98] } });
 
@@ -224,13 +225,13 @@ export function buildRoom(scene) {
   root.add(counter);
   const kdrawer = group(-hx + 0.6, 0.68, 1.75, box(0.04, 0.2, 0.6, M(0x7f8a7c), 0, 0, 0), box(0.03, 0.025, 0.14, metal, 0.03, 0, 0));
   thing('kitchendrawer', 'The kitchen drawer', kdrawer, { hit: { size: [0.12, 0.26, 0.64], at: [0, 0, 0] }, spot: { pos: [-1.5, 1.35, 1.75], look: [-2.45, 0.68, 1.75] } });
-  const kettle = group(-hx + 0.3, 0.9, 1.5, cyl(0.07, 0.09, 0.18, metal, 0, 0.09, 0), box(0.02, 0.12, 0.05, black, 0.1, 0.1, 0));
+  const kettle = group(-hx + 0.3, 0.902, 1.5, cyl(0.07, 0.09, 0.18, metal, 0, 0.09, 0), box(0.02, 0.12, 0.05, black, 0.1, 0.1, 0));
   root.add(kettle);
 
   // ---------- memory-only dressing ----------
   const dust = group(0, 0, 0);
   const sheet = M(0xb9bcc0);
-  dust.add(box(1.9, 0.78, 0.86, sheet, -0.55, 0.39, hz - 0.55), box(0.86, 1.1, 0.7, sheet, -2.2, 0.55, -2.45), box(0.55, 0.55, 0.55, M(0x8a7050), 0.9, 0.28, -0.2), box(0.45, 0.4, 0.45, M(0x8a7050), 1.0, 0.76, -0.15, 0.4));
+  dust.add(box(2.2, 0.96, 0.92, sheet, -0.55, 0.48, hz - 0.52), box(0.86, 1.1, 0.7, sheet, -2.2, 0.55, -2.45), box(0.55, 0.55, 0.55, M(0x8a7050), 0.9, 0.28, -0.2), box(0.45, 0.4, 0.45, M(0x8a7050), 1.0, 0.76, -0.15, 0.4));
   dust.visible = false;
   root.add(dust);
 

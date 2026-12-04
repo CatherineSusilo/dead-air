@@ -42,11 +42,11 @@ const SCENES = {
     g.world.view.recording = true;
     g.world.view.pose = 'away';
     g.world.focus('recorder');
-    await g.narrate('You keep the red light on.', 'It is so easy. It asks for nothing. Hours of tape wind from one spool onto the other, and by three o\'clock you hold a reel full of him, in the sense that a drawer is full of a person\'s keys.');
+    await g.narrate('You keep the red light on.', 'By three you hold a reel full of him, in the sense that a drawer is full of a person\'s keys.');
     g.s.wear = Math.max(g.s.wear, 90);
     await g.sound('clunk', {}, 0.6);
     await g.sleep(g.amb.callPhrase(0, { upTo: 3 }) * 0.6);
-    await g.narrate('You play it back. Mostly it is hiss. Somewhere inside the hiss there might be a hum. The pad is long gone. The bass is gone. The bright mix you tuned out of Mum\'s record at eight o\'clock is a thing you could describe to someone, and nothing more.', 'The one clear voice on the tape is your own. Fourteen years old, embarrassed, perfect, because you never once replayed it and so it never wore:');
+    await g.narrate('You play it back. Mostly it is hiss. The pad is gone, the bass is gone, the bright mix is a thing you could describe and nothing more.', 'The one clear voice on the tape is your own. Fourteen, embarrassed, perfect — never replayed, so it never wore:');
     quiet(g);
     await g.say('teen', { pan: 0 });
     g.amb.present = false;
@@ -54,7 +54,7 @@ const SCENES = {
     g.ui.sound('the room tone falls away, cut, not faded: three seconds of dead air', 3);
     await g.sleep(3.4);
     if (audio.ctx) playArrangement({ stage: 6 });
-    await g.narrate('You will carry the tape to the van at nine and give it to Dana, and tell her he is all on there. She will be kind about it. She will hold it carefully, the way you hold something that is being asked to be a person.');
+    await g.narrate('At nine you will give the tape to Dana and tell her he is all on there. She will hold it the way you hold something that is being asked to be a person.');
   },
 
   async edit(g) {
@@ -64,8 +64,8 @@ const SCENES = {
     await g.sound('razor', {}, 0.8);
     if (audio.ctx) { playArrangement({ stage: 1, level: 0.9 }); }
     g.ui.sound('a whole lullaby with no wrong note, and one slow breath at each join', 10);
-    await g.narrate('You press play.', 'It is perfect. Five notes, five notes, four, four, four, a whole lullaby with no wrong note. He never sang it like that, not once. It is better than he was.');
-    await g.narrate('The tell is in the room tone, and only if you listen for it. Every fragment carries the same breath at its join: one slow breath, taken three times, three seams.', 'Behind the door he is asleep. He has been asleep since two. You have made something he did not make, and you have it in your hand, and he is a few feet away, humming in his sleep, and you are not listening.');
+    await g.narrate('You press play.', 'It is perfect. A whole lullaby with no wrong note. He never sang it like that, not once.');
+    await g.narrate('The tell is the same breath repeated at each join.', 'Behind the door he is asleep, humming in his sleep, a few feet away. You are not listening.');
   },
 
   async nothing(g) {
@@ -74,10 +74,10 @@ const SCENES = {
     g.world.focus('door');
     g.world.view.pose = 'none';
     g.world.view.recording = false;
+    g.ui.sound('the monitor hiss ducks away. Under it, quiet and slow, the sound of him asleep', 6);
     await g.narrate(
-      s.roundDone ? 'You finish the Round. The pills are in their lids. The checklist hangs from its string. You sit down on the floor outside his door with your back against it, and you wait.' : 'The list is not finished. You sit down on the floor outside his door with your back against it anyway, and you wait.',
-      '~ the monitor hiss ducks away to nothing. Under it, quiet and slow, through the nose, the sound of him asleep',
-      'It is a good sound. It has no song in it. It is only a person breathing in a room.',
+      s.roundDone ? 'You finish the Round. You sit on the floor outside his door, your back against it, and wait.' : 'The list is not finished. You sit outside his door anyway, and wait.',
+      'It is a good sound. Only a person breathing in a room.',
     );
     g.amb.monitorOn = false;
     g.world.view.dawn = true;
@@ -85,8 +85,8 @@ const SCENES = {
     g.time(6, 40);
     await g.sound('birds', { pan: 0.6 }, 4);
     await g.narrate(
-      s.door !== null ? 'You opened the door late. The dawn comes anyway, with the first sparse birds, one and then another, as if they were checking.' : 'You do not open the door. The dawn comes anyway, with the first sparse birds, one and then another, as if they were checking.',
-      'You did nothing wrong tonight, and you did nothing right. You are not sure which of those is the worse thing to be able to say.',
+      s.door !== null ? 'You opened the door late. The dawn comes anyway, with the first sparse birds.' : 'You do not open the door. The dawn comes anyway, with the first sparse birds.',
+      'You did nothing wrong tonight, and nothing right. You are not sure which is worse to be able to say.',
       s.wound < 4 && 'On the mantel the music box still has most of its teeth.',
     );
   },
@@ -94,14 +94,14 @@ const SCENES = {
   async wrong(g) {
     quiet(g);
     g.world.focus('door');
-    await g.narrate('He begins to hum. You hum with him, the first phrase, then the second, and somewhere in the third you are one semitone flat, and you do not fix it. You never fix it. It is the sweetest sound in the house.');
+    await g.narrate('He begins to hum. You hum with him, and in the third phrase you are a semitone flat, and you do not fix it. You never fix it.');
     if (audio.ctx) {
       let t = playPhrase(0, { gain: 0.15 });
       t += playPhrase(1, { at: t + 0.3, gain: 0.15 }) + 0.3;
       t += playPhrase(2, { at: t + 0.3, gain: 0.15, flatAt: 2 }) + 0.3;
       await g.sleep(t);
     }
-    await g.narrate('The kindness costs you your own name, and you pay it without being asked.');
+    await g.narrate('The kindness costs you your name, and you pay it without being asked.');
     if (audio.ctx) tone(audio.song, { freq: 146.8 * Math.pow(2, -1 / 12), type: 'triangle', dur: 20, gain: 0.05, attack: 2 });
     g.ui.sound('one note held a semitone flat, looping under the credits', 8);
   },
@@ -110,13 +110,14 @@ const SCENES = {
     g.world.view.recording = true;
     quiet(g);
     g.world.focus('recorder');
-    await g.narrate('It is a small, dry, mechanical sound, a tiny door shutting in a quiet room, and it carries. The aids are in. The whine is gone. The room is open to the smallest sound, and the click goes right through it and into his ear.', 'He stops. Mid-bar, on the fifth note, as if someone had put a hand across his mouth.');
+    await g.sound('batteryClick', {}, 0.7);
+    await g.narrate('The aids are in, the whine is gone, the room is open to the smallest sound.', 'He stops. Mid-bar, on the fifth note.');
     g.silence();
     await g.sleep(3.2);
-    await g.narrate('The room is silent. You feel your thumb on the button as a thing that is not yours.', 'Then, after a moment, in a voice that has not lost any of its warmth, he goes on. He finishes the song anyway. He does not mind. He never minds.');
+    await g.narrate('Silence. Your thumb on the button feels like a thing that is not yours.', 'Then he goes on, in a voice that has lost none of its warmth. He finishes the song anyway. He never minds.');
     g.ui.sound('the last phrase comes through the monitor, whole', 5);
     await g.sleep(g.amb.callPhrase(5, { gain: 0.2 }));
-    await g.narrate('You listen to it with your thumb still on the red button and understand what you have done, and what you have not.', 'At nine, in the credits, the tape plays. You hear the whole first verse, and the whole second, and a hole where the last bar should be. Then the credits play the missing bar, live, from the other side of the wall: the part you could not keep because you were keeping it.', 'You got both. You learn which one stopped him.');
+    await g.narrate('You listen with your thumb still on the red button.', 'The tape kept the whole song except one bar — the bar the click cost. The bar you could not keep because you were keeping it.', 'You got both. You learn which one stopped him.');
     g.world.heroes.mend(keepsake(g));
   },
 
@@ -126,7 +127,7 @@ const SCENES = {
     g.world.view.pose = 'close';
     g.world.view.recording = false;
     g.world.focus('piano');
-    await g.narrate('The deck is dark. Every answer is done. The bin tape has played, through the wall, into his room, in a voice that was yours. And then the silence, and then, from him, a small sound that might have been "Alright, love."', 'You do not know if he remembers it. You have decided that does not matter.', 'There is a thing to say. Three of them are in your hands, and you can pick one.');
+    await g.narrate('The deck is dark. Every answer is done. The bin tape played, through the wall, in a voice that was yours.', 'You do not know if he remembers it. You have decided it does not matter.', 'There is a thing to say. You can pick one.');
     const c = await g.choose([
       { id: 'sorry', label: '"I\'m sorry, Dad."', small: 'Quietly.' },
       { id: 'singit', label: '"Sing it."', small: 'Softly.' },
@@ -136,7 +137,7 @@ const SCENES = {
     await g.say(c);
     g.ui.sound('for a long time there is nothing in the monitor but hiss', 4);
     await g.sleep(4);
-    await g.narrate('Then, through the door and through the wall, not hummed but sung, in a voice that has not been used for years and has not forgotten how to be used, a voice rusted but whole:', s.wound > 0 ? 'He begins on the note the music box has lost. You hear it in the first line, the same note that was the first dead tooth on the comb, and he sings it.' : 'The music box on the mantel is whole, still, and it plays the first verse under him with its small bright teeth, and waits for him to go on.');
+    await g.narrate('Then, through the door, not hummed but sung, in a voice unused for years and not forgotten:', s.wound > 0 ? 'He begins on the note the music box has lost.' : 'The music box, still whole, plays the first verse under him and waits for him to go on.');
     if (s.wound === 0) playBox(g);
     await g.say('verse2a', { pan: -0.6 });
     await keysPanel(g, 3, { intro: 'Answer him on the piano. Your hands know the phrase.', canLeave: false });
@@ -147,7 +148,7 @@ const SCENES = {
     await g.sleep(3);
     await g.narrate('You say the last word with him. It is not much of a voice. It is enough.', 'Through the door the song ends, and neither of you stops it before it is done.');
     g.world.heroes.mend(keepsake(g));
-    await g.narrate('This is what the hum meant all night. It was not "save me" or "remember me". It was a man in the next room saying: I am here. Are you?', 'The tape counter on the deck stays at zero. The whine is gone. The room is large and warm and dark, and he is humming again, very quietly, to himself, the first five notes.');
+    await g.narrate('This is what the hum meant all night. Not "save me". Not "remember me". A man in the next room saying: I am here. Are you?', 'The tape counter stays at zero. The whine is gone. He is humming again, very quietly, the first five notes.');
     await g.choose([{ id: 'hum', label: 'Hum them back' }]);
     if (audio.ctx) await g.sleep(playPhrase(0, { gain: 0.12, low: false }));
   },
@@ -165,23 +166,24 @@ const SCENES = {
     g.ui.veilEl.querySelector('p').textContent = '';
     await g.sound('porch', { pan: 0.4 }, 5);
     await g.sound('knock', { pan: 0.4 }, 2.5);
-    await g.narrate('You let them in. You hear a low voice, the one that has been kind to you on the phone all week, at the door of his room.');
+    await g.narrate('You let them in. A low voice, the kind one from the phone all week, at the door of his room.');
     await g.say('dana_door', { pan: -0.4 });
     if (style === 'humming') {
+      g.world.view.doorOpen = true;
       await g.sound('shuffle', { pan: -0.5 }, 3);
       if (audio.ctx) { g.ui.sound('he comes out slowly, and he is humming: the first phrase, from the hall', 5); await g.sleep(playPhrase(0, { gain: 0.2 })); }
-      await g.narrate("The team's steps slow to match his. Nobody hurries him. They walk the length of the hall at his pace, and the hum goes with them, out through the front door and down the three steps.");
+      await g.narrate('Their steps slow to match his. Nobody hurries him. The hum goes with them out the front door and down the three steps.');
     } else if (style === 'calling') {
       await g.sound('pacing', { pan: -0.4 }, 4);
       await g.narrate('Then his steps come toward your door, and stop.');
       await g.sound('taps', { pan: 0 }, 2);
       g.ui.sound('a word, faint, muffled, drawn out, that could be a name', 4);
       await g.sleep(3);
-      await g.narrate('You are at the deck with the headphones on. You hear all of it through the headphones, a moment late.');
+      await g.narrate('You are at the deck with the headphones on. You hear all of it a moment late.');
     } else {
       await g.sound('pacing', { pan: -0.6 }, 4);
       await g.sound('wallSlide', { pan: -0.6 }, 3);
-      await g.narrate('He stops at the threshold. You can hear him standing there. He does not hum. He does not say anything. Dana says his name, only that, once, in the voice she keeps for it, and after a long moment the steps go on. Out through the front door, down the three steps.');
+      await g.narrate('He stops at the threshold. He does not hum. Dana says his name, once, in the voice she keeps for it. Then the steps go on, out and down.');
     }
     await g.sound('vanDoor', { pan: 0.5 }, 2.5);
     await g.sound('engine', { pan: 0.5 }, 6);
