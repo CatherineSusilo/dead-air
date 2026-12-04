@@ -1,4 +1,4 @@
-// Shared constants + tiny event bus.
+// Shared constants.
 
 export const PALETTE = {
   concrete: 0x4a4a42,
@@ -62,9 +62,5 @@ export const SOURCES = {
   trash:  { bearing: -52, label: 'TRASH CAN',     world: [-1.7, 0.35, -1.3] },
 };
 
-// Simple pub/sub so modules stay decoupled.
-export const bus = {
-  _m: new Map(),
-  on(ev, fn) { (this._m.get(ev) ?? this._m.set(ev, []).get(ev)).push(fn); },
-  emit(ev, ...a) { (this._m.get(ev) || []).forEach((f) => f(...a)); },
-};
+// The event bus lives in core/ now; re-exported for existing imports.
+export { bus } from './core/bus.js';

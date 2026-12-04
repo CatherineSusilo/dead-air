@@ -2,3 +2,11 @@ node_modules/
 dist/
 # Local secrets written by `elevenlabs onboard`
 /.env.local
+.env*
+.DS_Store
+meshy_output/
+previews/
+dead-air*.zip
+dead-air-trailer*.mp4
+trailer-audio.webm
+test-results/

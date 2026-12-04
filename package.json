@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "voice": "node --env-file=.env.local scripts/gen-voice.mjs"
+    "test": "node --test \"test/*.test.js\"",
+    "voice": "node --env-file-if-exists=.env.local scripts/gen-voice.mjs"
   },
   "dependencies": {
     "@elevenlabs/elevenlabs-js": "^2.78.0",
