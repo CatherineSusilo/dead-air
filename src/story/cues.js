@@ -1,0 +1,45 @@
+// Sound cues. `caption` is the visual twin shown on screen; `prompt` and `sec`
+// are what an ElevenLabs Sound Effects take should be generated from. Until a
+// file exists, audio/sfx.js synthesizes the cue.
+
+const C = (caption, prompt, sec) => ({ caption, prompt, sec });
+
+export const CUES = {
+  needle: C('a needle lands with a soft thump', 'vinyl record needle dropping onto a spinning record, soft thump then gentle surface crackle', 2),
+  clunk: C('the red button clunks', 'single heavy tape recorder record button pressed, mechanical clunk, close', 1),
+  tapeStop: C('the tape clicks off', 'cassette tape player stop button click, motor winding down', 1),
+  erase: C('the tape wipes to nothing', 'magnetic tape erasing, short rising whirr and hiss that cuts out', 2),
+  taps: C('two soft taps', 'two slow soft knuckle taps on a wooden interior door, quiet house at night', 2),
+  shuffle: C('slippers on a wooden floor, an even shuffle', 'elderly person in soft slippers walking slowly on a wooden floor, even gentle shuffle with pauses', 5),
+  wallSlide: C('a hand sliding slowly along wallpaper', 'dry hand sliding slowly along textured wallpaper, quiet room', 4),
+  pacing: C('restless pacing, a floorboard creaking', 'restless uneven pacing in a small room, stops and starts, one creaking floorboard', 5),
+  thud: C('a soft thud from another room', 'soft muffled body weight settling onto carpet heard through a wall, gentle, not violent', 1.5),
+  kettle: C('a kettle starting to boil, a spoon in a cup', 'kitchen kettle beginning to boil, a teaspoon stirring in a ceramic cup, faint radio in next room', 6),
+  funeral: C('low murmurs, a cough, a teacup on a saucer', 'quiet murmuring relatives in a cold hallway after a funeral, one soft cough, teacup on saucer, indistinct words', 8),
+  clockTick: C('a mantel clock ticking in a silent room', 'old mantel clock ticking loudly in a completely silent living room', 6),
+  friends: C('teenagers laughing behind a wall', 'group of teenagers laughing in the next room with a television on, muffled through a wall', 6),
+  fridge: C('a fridge, steady, close', 'kitchen refrigerator humming steadily, close, nothing else', 6),
+  boxWind: C('a small key turning, metal on metal', 'winding the key of a small old music box, four metallic ratchet turns', 3),
+  batteryClick: C('a small plastic click', 'tiny plastic hearing aid battery door clicking shut, very close', 0.7),
+  curtains: C('heavy curtains drawn along a rail', 'heavy curtains being drawn closed along a metal rail', 2.5),
+  lamp: C('a lamp switch', 'old table lamp switch clicking on, single click', 0.6),
+  switchOff: C('the main light clicks off', 'wall light switch clicking off, single click', 0.6),
+  cloth: C('a dust cloth settling', 'large cotton dust cloth being thrown over furniture and settling softly', 2),
+  radioOff: C('a radio clicks off', 'old radio dial turned down to a dead click', 1),
+  lid: C('a pill organiser lid clicks', 'plastic weekly pill organiser lid clicking open and shut, small tablets rattling', 1.5),
+  buzzer: C('a cheap intercom buzzer, loud', 'harsh cheap intercom buzzer, short, close', 1),
+  dialTone: C('dial tone, a low flat note', 'old landline telephone dial tone, steady', 3),
+  dialling: C('the dial turns', 'rotary telephone dialling several digits', 3),
+  deadNumber: C('three rising notes, then silence', 'three rising telephone tones of a number not in service, then silence', 2),
+  receiver: C('the receiver goes down', 'heavy corded telephone receiver set down gently on its cradle', 1),
+  porch: C('two pairs of shoes on a short path, three steps up', 'two people in sturdy shoes walking up a short concrete path and three porch steps at night, quiet street', 6),
+  knock: C('three polite knocks on the front door', 'three polite knocks on a wooden front door', 2),
+  vanDoor: C("a van's side door slides open, and shuts", 'van sliding side door opening then closing, quiet street at night', 3),
+  engine: C('an engine pulls away, fading down a quiet street', 'small van engine idling then pulling away and fading down a quiet residential street', 8),
+  birds: C('first birds at dawn, distant, sparse', 'very first sparse birdsong at dawn, distant, quiet suburb', 8),
+  razor: C('a razor through tape, a click, a soft scrub', 'razor blade cutting magnetic tape, short sharp click and soft tape scrub', 1),
+  drawer: C('the drawer slides open', 'wooden sideboard drawer opening, small objects shifting', 1.5),
+  marker: C('a marker cap clicks', 'whiteboard marker cap clicking off', 0.6),
+  reversed: C('a reversed murmur under your foot', 'reversed unintelligible soft human murmur, tape played backwards, gentle', 2),
+  creak: C('a door eases open', 'old interior wooden door easing open slowly, soft creak', 2),
+};

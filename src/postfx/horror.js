@@ -4,17 +4,22 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-// PS1-flavored horror pass: chunky pixels, film grain, chromatic aberration,
-// scanlines, vignette, and a glitch uniform for scare moments.
+// The PS1 grunge pass: hard colour banding that digs deeper as the tape wears,
+// crushed blacks, rust shadows, olive middles and hot cream lamps, plus grain,
+// scanlines, vignette, and a colour grade for each memory.
+export const LINES = 400; // vertical resolution of the picture
 
-const HorrorShader = {
+const Shader = {
   uniforms: {
     tDiffuse: { value: null },
     time: { value: 0 },
-    grain: { value: 0.055 },
-    aberr: { value: 0.0028 },
-    glitch: { value: 0 },
-    px: { value: new THREE.Vector2(384, 240) },
+    wear: { value: 0 },
+    grain: { value: 0.035 },
+    scan: { value: 0.1 },
+    tint: { value: new THREE.Vector3(1, 1, 1) },
+    sat: { value: 1 },
+    gain: { value: 1 },
+    px: { value: new THREE.Vector2(640, LINES) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -25,55 +30,59 @@ const HorrorShader = {
   `,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
-    uniform float time, grain, aberr, glitch;
+    uniform float time, wear, grain, scan, sat, gain;
+    uniform vec3 tint;
     uniform vec2 px;
     varying vec2 vUv;
 
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+
+    float bayer(vec2 p) {
+      vec2 a = mod(floor(p), 4.0);
+      float v = 0.0;
+      vec2 hi = floor(a / 2.0), lo = mod(a, 2.0);
+      v = 4.0 * mod(2.0 * lo.x + 3.0 * lo.y, 4.0) + mod(2.0 * hi.x + 3.0 * hi.y, 4.0);
+      return v / 16.0 - 0.5;
     }
 
     void main() {
-      // pixel grid
-      vec2 uv = floor(vUv * px) / px;
-
-      // glitch: horizontal band shear
-      if (glitch > 0.02) {
-        float band = floor(uv.y * 24.0);
-        float n = hash(vec2(band, floor(time * 18.0)));
-        if (n > 1.0 - glitch * 0.5) {
-          uv.x += (hash(vec2(band, time)) - 0.5) * 0.12 * glitch;
-        }
-      }
-
-      // slight barrel distortion
+      vec2 cell = floor(vUv * px);
+      vec2 uv = (cell + 0.5) / px;
       vec2 cc = uv - 0.5;
       float r2 = dot(cc, cc);
-      uv = uv + cc * r2 * 0.1;
-
-      // chromatic aberration, worsens with glitch
-      float ab = aberr * (1.0 + glitch * 5.0);
-      vec2 dir = cc * ab * 4.0;
+      float ab = 0.0012 + wear * 0.000025;
       vec3 col;
-      col.r = texture2D(tDiffuse, uv + dir).r;
+      col.r = texture2D(tDiffuse, uv + cc * ab * 4.0).r;
       col.g = texture2D(tDiffuse, uv).g;
-      col.b = texture2D(tDiffuse, uv - dir).b;
+      col.b = texture2D(tDiffuse, uv - cc * ab * 4.0).b;
 
-      // scanlines
-      col *= 0.88 + 0.12 * sin(uv.y * px.y * 3.14159 * 2.0);
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      col = mix(vec3(lum), col, sat) * tint * gain;
 
-      // film grain
-      float g = hash(uv * 1000.0 + fract(time) * 100.0) - 0.5;
-      col += g * grain * (1.0 + glitch);
-
-      // vignette
-      float vig = smoothstep(0.62, 0.18, r2);
-      col *= mix(0.6, 1.05, vig);
-
-      // green-ish grade, lifted blacks a touch
-      col = pow(col, vec3(1.05, 1.0, 1.1));
-      col.g *= 1.04;
-
+      // grade and quantise in display space so the bands survive the dark
+      vec3 disp = pow(max(col, 0.0), vec3(0.4545));
+      disp *= mix(0.4, 1.06, smoothstep(0.62, 0.08, r2));
+      // lift the room so small things read, then crush what was already black
+      disp = 1.0 - exp(-disp * 1.75);
+      disp = clamp((disp - 0.095) * 1.22, 0.0, 1.0);
+      disp = mix(disp, disp * disp * (3.0 - 2.0 * disp), 0.4);
+      float l = dot(disp, vec3(0.299, 0.587, 0.114));
+      vec3 tone = mix(vec3(1.2, 0.82, 0.8), vec3(1.02, 1.0, 0.8), smoothstep(0.1, 0.4, l));
+      tone = mix(tone, vec3(1.1, 1.02, 0.86), smoothstep(0.55, 0.9, l));
+      // the cold memories keep their own colour
+      tone = mix(vec3(1.0), tone, smoothstep(0.55, 0.9, sat));
+      disp = max(mix(vec3(l), disp, 1.16) * tone, 0.0);
+      // band the brightness, not each channel, so pale surfaces don't turn to
+      // pink and green stripes; a worn tape lets the channels drift apart
+      float worn = clamp(wear / 100.0, 0.0, 1.0);
+      float levels = mix(16.0, 7.0, worn);
+      float v = max(max(disp.r, disp.g), max(disp.b, 0.001));
+      vec3 even = disp * (floor(v * levels + 0.5 + bayer(cell) * 0.3) / levels) / v;
+      vec3 split = floor(disp * levels + 0.5 + bayer(cell) * 0.3) / levels;
+      disp = mix(even, split, worn);
+      disp += (hash(uv * 900.0 + fract(time)) - 0.5) * (grain + wear * 0.0005) * smoothstep(0.0, 0.12, l);
+      disp *= 1.0 - scan * (0.5 + 0.5 * sin(vUv.y * px.y * 6.28318));
+      col = pow(max(disp, 0.0), vec3(2.2));
       gl_FragColor = vec4(col, 1.0);
     }
   `,
@@ -82,13 +91,16 @@ const HorrorShader = {
 export function setupPostFX(renderer, scene, camera) {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const pass = new ShaderPass(HorrorShader);
+  const pass = new ShaderPass(Shader);
   composer.addPass(pass);
   composer.addPass(new OutputPass());
+  const u = pass.uniforms;
   return {
     composer,
-    setTime(t) { pass.uniforms.time.value = t; },
-    setGlitch(v) { pass.uniforms.glitch.value = v; },
-    resize(w, h) { composer.setSize(w, h); },
+    setTime(t) { u.time.value = t; },
+    setWear(w) { u.wear.value = w; },
+    grade({ tint = [1, 1, 1], sat = 1, gain = 1 } = {}) { u.tint.value.fromArray(tint); u.sat.value = sat; u.gain.value = gain; },
+    calm(on) { u.grain.value = on ? 0.012 : 0.035; u.scan.value = on ? 0.04 : 0.1; },
+    resize(w, h) { composer.setSize(w, h); u.px.value.set(Math.round((LINES * w) / h), LINES); },
   };
 }

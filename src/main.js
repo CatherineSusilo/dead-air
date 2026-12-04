@@ -1,273 +1,173 @@
-import * as THREE from 'three';
-import { bus, TUNER } from './config.js';
+import { UI, el, btn } from './ui/ui.js';
+import { World } from './scene/world.js';
+import { Director, CHECKPOINT } from './game/director.js';
+import { Ambience } from './audio/ambience.js';
 import { audio } from './audio/engine.js';
-import { radio } from './audio/radio.js';
-import { startAmbience } from './audio/sfx.js';
-import { buildRoom } from './scene/room.js';
-import { buildLighting } from './scene/lighting.js';
-import { buildDust } from './scene/dust.js';
-import { makeHandheld } from './scene/handheld.js';
-import { setupPostFX } from './postfx/horror.js';
-import { HUD } from './ui/hud.js';
-import { Tuner } from './equipment/tuner.js';
-import { DirectionalMic } from './equipment/mic.js';
-import { Recorder } from './equipment/recorder.js';
-import { Director } from './game/director.js';
+import { onCaption } from './audio/sfx.js';
+import { onLine } from './audio/voice.js';
+import { SHELF } from './story/shelf.js';
+import { createState, restore, hhmm } from './game/state.js';
+import { opening, tune, locate, record, play, found as foundTape } from './game/night.js';
+import { fork } from './game/free.js';
+import { runEnding, ENDINGS, found } from './game/endings.js';
 
-const TRAILER = new URLSearchParams(location.search).has('trailer');
+const $ = (sel) => document.querySelector(sel);
+const SETTINGS = 'playback_settings';
 
-// ---------- renderer / scene ----------
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(1);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-document.body.appendChild(renderer.domElement);
+const ui = new UI();
+const world = new World($('#stage'), ui);
+const amb = new Ambience();
+let g = new Director({ world, ui, amb });
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x030304);
-scene.fog = new THREE.FogExp2(0x030304, 0.06);
+onCaption((text, sec) => ui.sound(text, sec));
+onLine((who, text, dur) => ui.caption(who, text, dur));
+amb.onDeadAir = () => ui.sound('three seconds of dead air: no fridge, no clock, no road, nothing', 4);
 
-const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 30);
-camera.position.set(0.1, 1.32, 1.55);
-camera.rotation.order = 'YXZ';
-camera.lookAt(0.3, 0.95, -2.15);
-const baseYaw = camera.rotation.y;
-const basePitch = camera.rotation.x;
-let yawOff = 0, pitchOff = 0;
+// the title screen only credits what this build actually ships
+const manifest = audio.loadManifest();
+Promise.all([manifest, world.heroes.load(), world.people.load()]).then(() => {
+  const audioFiles = Object.values(audio.manifest).some((list) => list.length);
+  const models = world.heroes.loaded > 0 || world.people.loaded > 0;
+  $('#title .credit').textContent = [
+    audioFiles ? 'All voices are AI-designed and fictional. Nobody is cloned. Voices, sound and music made with ElevenLabs.' : 'Placeholder build: every sound is synthesized in your browser, and no voices have been recorded yet.',
+    !models ? 'Objects are stand-in shapes.' : world.heroes.loaded < 12 ? 'Some 3D objects are made with Meshy; the rest are stand-in shapes.' : world.people.loaded ? '3D objects, characters, the figure at the door and the pictures made with Meshy.' : '3D objects, the figure at the door and the pictures made with Meshy.',
+    'Nothing is generated while you play.',
+  ].join(' ');
+});
 
-// ---------- world ----------
-const { refs, interactables, hotspots } = buildRoom(scene);
-const lighting = buildLighting(scene);
-const dust = buildDust(scene);
-const postfx = setupPostFX(renderer, scene, camera);
-
-const hud = new HUD();
-scene.add(camera);
-const handheld = makeHandheld(camera);
-hud.attachDevice(handheld);
-const tuner = new Tuner(refs, hud);
-const mic = new DirectionalMic(refs, hud);
-const recorder = new Recorder(refs, hud);
-
-let director = null;
-let ambience = null;
-let running = false;
-let over = false;
-
-// Debug/testing handle — also the trailer's control surface (src/trailer.js).
-window.__da = {
-  get director() { return director; },
-  tuner, mic, recorder, refs, handheld, hud, lighting, postfx, camera, radio, audio, bus,
-  startGame,
-  setLook(yaw, pitch) { yawOff = yaw; pitchOff = pitch; },
-  pokeUse() { lastUse = clock.elapsedTime; },
-  forceConsole: false,
-  trailer: TRAILER,
-};
-
-// ---------- input ----------
-const keys = new Set();
-let dragTarget = null;
-
-const PROMPTS = {
-  tuner: '<b>TUNER</b> — drag dial or [A]/[D]',
-  mic: '<b>MIC</b> — drag or [Q]/[E]',
-  recorder: '<b>RECORDER</b> — [R] rec · [P] play',
-  radio: '<b>RADIO</b> — [T] transmit',
-  door: '<b>DOOR</b> — sealed. sub-level access only',
-  doorArmed: '<b>DOOR</b> — the wheel turns. open it? [CLICK]',
-  trash: '<b>TRASH CAN</b> — something is hissing in there. [F] or click to take it',
-};
-
-const ray = new THREE.Raycaster();
-const center = new THREE.Vector2(0, 0);
-const hitList = [
-  interactables.tuner, interactables.mic, interactables.recorder,
-  interactables.radio, interactables.door, interactables.trash,
-];
-let hoverType = null;
-let lastUse = -10;      // last time the player touched the equipment
-const CONSOLE_TYPES = new Set(['tuner', 'radio', 'recorder', 'mic']);
-
-function typeOf(obj) {
-  let o = obj;
-  while (o) { if (o.userData.type) return o.userData.type; o = o.parent; }
-  return null;
+// ---------- settings ----------
+const settings = (() => {
+  const base = { gentle: false, still: matchMedia('(prefers-reduced-motion: reduce)').matches, big: false };
+  try { return Object.assign(base, JSON.parse(localStorage.getItem(SETTINGS))); } catch { return base; }
+})();
+const LABELS = { gentle: 'Gentle mode', still: 'Reduce motion', big: 'Large captions' };
+function applySettings() {
+  world.settings.gentle = settings.gentle;
+  world.settings.still = settings.still;
+  world.postfx.calm(settings.gentle);
+  document.body.classList.toggle('big', settings.big);
+  for (const b of document.querySelectorAll('button[data-setting]')) b.setAttribute('aria-pressed', String(settings[b.dataset.setting]));
 }
+function toggles() {
+  return Object.entries(LABELS).map(([key, label]) => {
+    const b = btn(label, () => {
+      settings[key] = !settings[key];
+      try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch { /* private window */ }
+      applySettings();
+    });
+    b.dataset.setting = key;
+    return b;
+  });
+}
+$('#title .settings').append(...toggles());
+const menu = el('div', { id: 'menu', hidden: true }, ...toggles());
+$('#hud').append(menu);
+$('#menu-btn').onclick = () => { menu.hidden = !menu.hidden; };
+applySettings();
 
-addEventListener('keydown', (e) => {
-  if (!running || over) return;
-  const k = e.key.toLowerCase();
-  keys.add(k);
-  if ('adqerpt f'.includes(k)) lastUse = clock.elapsedTime;
-  if (k === 'r') recorder.toggleRecord();
-  if (k === 'p') recorder.playLast();
-  if (k === ' ') { e.preventDefault(); recorder.stopPlayback(); recorder.stopRecord(); }
-  if (k === 't') bus.emit('transmit');
-  if (k === 'f') {
-    if (hoverType === 'trash') director?.pickupTape();
-    else if (hoverType === 'door' && director?.doorArmed) director?.openDoor();
-  }
-});
-addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+// ---------- title ----------
+const picked = new Set();
+$('#shelf div').append(...SHELF.map((item) => {
+  const b = btn(item.label, () => {
+    if (picked.has(item.id)) picked.delete(item.id);
+    else if (picked.size < 3) picked.add(item.id);
+    b.setAttribute('aria-pressed', String(picked.has(item.id)));
+    $('#begin').disabled = picked.size !== 3;
+  });
+  b.dataset.id = item.id;
+  b.setAttribute('aria-pressed', 'false');
+  return b;
+}));
 
-renderer.domElement.addEventListener('mousedown', (e) => {
-  if (!running || over) return;
-  if (document.pointerLockElement !== renderer.domElement) {
-    renderer.domElement.requestPointerLock();
-    return;
-  }
-  ray.setFromCamera(center, camera);
-  const hit = ray.intersectObjects(hitList, true)[0];
-  const t = hit && typeOf(hit.object);
-  if (t === 'tuner' || t === 'mic') dragTarget = t;
-  else if (t === 'trash') director?.pickupTape();
-  else if (t === 'door' && director?.doorArmed) director?.openDoor();
-});
-addEventListener('mouseup', () => { dragTarget = null; });
-addEventListener('mousemove', (e) => {
-  if (!running || over || document.pointerLockElement !== renderer.domElement) return;
-  if (dragTarget === 'tuner') {
-    tuner.setFreq(tuner.freq + e.movementX * 0.045);
-  } else if (dragTarget === 'mic') {
-    mic.azimuth += e.movementX * 0.3;
-  } else {
-    yawOff = THREE.MathUtils.clamp(yawOff - e.movementX * 0.0016, -1.15, 1.15);
-    pitchOff = THREE.MathUtils.clamp(pitchOff - e.movementY * 0.0016, -0.5, 0.42);
-  }
-});
+const saved = () => { try { return restore(localStorage.getItem(CHECKPOINT)); } catch { return null; } };
+$('#resume').hidden = !saved();
+const ids = found();
+$('#found').textContent = ids.length ? `Found ${ids.length} of 7: ${ids.map((id) => ENDINGS[id]?.name).filter(Boolean).join(', ')}` : '';
 
-// ---------- start / end ----------
-function startGame() {
-  document.getElementById('start-screen').classList.add('hidden');
+let running = false;
+async function wake() {
+  if (running) return false;
+  running = true;
   audio.start();
   audio.resume();
-  ambience = startAmbience();
-  tuner.power(true);
-  tuner._syncVisual();
-  director = new Director({ hud, tuner, mic, recorder, refs, lighting, postfx, ambience, camera });
-  running = true;
-  if (!TRAILER) {
-    renderer.domElement.requestPointerLock();
-    setTimeout(() => director.start(), 1500);
+  await manifest;
+  amb.start();
+  $('#title').hidden = true;
+  ui.show();
+  return true;
+}
+
+// put the house back the way it was at some saved moment
+function reset(state) {
+  ui.clearAll();
+  ui.veil(false);
+  document.body.classList.remove('van');
+  $('#ending').hidden = true;
+  world.heroes.unmend();
+  amb._dead = state.wear >= 84;
+  amb.monitorOn = true;
+  world._clockExtra = 0;
+  world.spillAmount = 0;
+  g.free = false;
+  g = new Director({ world, ui, amb });
+  g.s = state;
+  g.dress();
+  window.__da.g = g;
+}
+
+async function fromFork() {
+  for (;;) {
+    const result = await fork(g);
+    const next = await runEnding(g, result);
+    const back = next === 'fork' && saved();
+    if (!back) { location.reload(); return; }
+    reset(back);
   }
 }
-document.getElementById('begin-btn').addEventListener('click', startGame);
 
-document.getElementById('restart-btn').addEventListener('click', () => location.reload());
+$('#begin').onclick = async () => {
+  if (!(await wake())) return;
+  g.s.shelf = [...picked];
+  g.dress();
+  amb.whineLevel = 1;
+  ui.clock('8:04 PM');
+  world.setEra('now', true);
+  for (const beat of [opening, tune, locate, record, play, foundTape]) await beat(g);
+  await fromFork();
+};
 
-bus.on('gameover', (kind) => {
-  over = true;
-  document.exitPointerLock?.();
-  if (TRAILER) return; // trailer.js owns the outro
-  const end = document.getElementById('end-screen');
-  const txt = document.getElementById('end-text');
-  if (kind === 'survived') {
-    txt.textContent = '06:00 — SHIFT COMPLETE. YOU STOPPED LISTENING.';
-  } else if (kind === 'door') {
-    txt.textContent = 'SIGNAL LOST';
-    end.classList.add('loss');
-  } else if (kind === 'timeout') {
-    txt.textContent = 'IT FOUND YOU.';
-    end.classList.add('loss');
-  } else {
-    txt.textContent = 'IT HEARD YOU.';
-  }
-  end.classList.add('show');
-  requestAnimationFrame(() => end.classList.add('visible'));
-});
+$('#resume').onclick = async () => {
+  const state = saved();
+  if (!state || !(await wake())) return;
+  reset(state);
+  await fromFork();
+};
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  postfx.resize(innerWidth, innerHeight);
-});
-
-// ---------- loop ----------
-const clock = new THREE.Clock();
-let crt2Mode = 'noise';
-
-function tick() {
-  requestAnimationFrame(tick);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.elapsedTime;
-
-  if (running) {
-    // held keys
-    if (keys.has('a') || keys.has('arrowleft')) tuner.nudge(-1, dt, keys.has('shift'));
-    if (keys.has('d') || keys.has('arrowright')) tuner.nudge(1, dt, keys.has('shift'));
-    if (keys.has('q')) mic.rotate(-1, dt);
-    if (keys.has('e')) mic.rotate(1, dt);
-
-    // camera look + shake + idle sway
-    const sh = director ? director.shake : 0;
-    camera.rotation.y = baseYaw + yawOff + Math.sin(t * 0.5) * 0.004 + (Math.random() - 0.5) * 0.05 * sh;
-    camera.rotation.x = basePitch + pitchOff + Math.sin(t * 0.7) * 0.003 + (Math.random() - 0.5) * 0.04 * sh;
-
-    const probe = radio.update(dt);
-    hud.setSignal(probe ? probe.clarity : 0);
-    if (probe?.changed && probe.signal) director?.onLock(probe.signal, probe.clarity);
-
-    mic.update();
-    recorder.update(dt);
-    director?.update(dt, probe);
-
-    // hover prompt + hotspot highlight + lean-in
-    if (!over) {
-      ray.setFromCamera(center, camera);
-      const hit = ray.intersectObjects(hitList, true)[0];
-      hoverType = hit && hit.distance < 4.2 ? typeOf(hit.object) : null;
-      if (hoverType === 'trash' && director?._flags.gotTape) hoverType = null;
-      let promptKey = hoverType;
-      if (hoverType === 'door' && director?.doorArmed) promptKey = 'doorArmed';
-      if (hoverType === 'trash' && director?._flags.gotTape) promptKey = null;
-      hud.prompt(promptKey ? PROMPTS[promptKey] : null);
-
-      // the console pops up to your face while you're working it
-      const wantConsole =
-        CONSOLE_TYPES.has(hoverType) || !!dragTarget ||
-        (t - lastUse < 2.5) || director?.beat === 'tasks' ||
-        window.__da?.forceConsole;
-      hud.showConsole(wantConsole);
-
-      // pulse the physical part you can grab
-      for (const [type, mats] of Object.entries(hotspots)) {
-        const on = type === hoverType;
-        for (const m of mats) {
-          const k = on ? 0.14 + Math.sin(t * 7) * 0.07 : 0;
-          m.emissive.setRGB(k * 0.55, k, k * 0.5);
-        }
-      }
-
-      // lean in toward whatever you're about to use
-      const targetFov = dragTarget ? 46 : hoverType ? 53 : 58;
-      camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 7);
-      if (Math.abs(camera.fov - targetFov) > 0.01) camera.updateProjectionMatrix();
-    } else {
-      hud.prompt(null);
-    }
-
-    // CRT screens: monitor1 = tuner waveform when locked else noise
-    refs.crtScreens[0].setMode(probe && probe.clarity > 0.6 ? 'sine' : 'noise');
-    for (const s of refs.crtScreens) s.update();
-
-    lighting.update(dt);
-    dust.update(t);
-    handheld.update(dt, t);
-    postfx.setTime(t);
-  }
-
-  postfx.composer.render();
+// ---------- the loop ----------
+let last = performance.now();
+let t = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  t += dt;
+  g.update(dt);
+  amb.update(dt, g.s);
+  if (running) ui.meter(amb.meter);
+  world.update(dt, t, g.s, amb);
+  world.render();
+  requestAnimationFrame(frame);
 }
-tick();
+requestAnimationFrame(frame);
 
-// Trailer mode (?trailer): hide the start screen instantly and hand control
-// to the cinematic timeline, which drives the real game systems and records.
-if (TRAILER) {
-  const s = document.getElementById('start-screen');
-  s.classList.add('hidden');
-  s.style.display = 'none';
-  import('./trailer.js').then((m) => m.runTrailer());
-}
+// a way in for testing: jump straight to 1 AM with a given night behind you
+window.__da = {
+  g,
+  world,
+  amb,
+  async fork(overrides = {}) {
+    const state = Object.assign(createState(), { clock: hhmm(1), wear: 21, reframed: true, shelf: ['flatcap', 'mug', 'photo'], erased: ['dana'], blame: 'rug', waited: 3 }, overrides);
+    if (!(await wake())) return;
+    reset(state);
+    fromFork();
+  },
+};

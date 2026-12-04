@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Bakes the figure at the glass from the rigged Meshy model's motion clips
+     into a small sprite sheet, so the game ships a picture instead of a rig.
+     Put sit/rock/stand/reach.glb in meshy_output/sil/, run `npm run dev`, open
+     /scripts/bake-silhouette.html and save the image as
+     public/models/figure.png. -->
+<body style="margin:0;background:#9ab">
+<script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+
+const W = 48, H = 64, FRAMES = 12, UP = 4;
+// row per pose: which clip, camera angle round the figure (0 = facing us),
+// and how much of the figure's height fills the pane
+const ROWS = [
+  { pose: 'sit', clip: 'sit', turn: 0, zoom: 1 },
+  { pose: 'rock', clip: 'rock', turn: -35, zoom: 1 },
+  { pose: 'stand', clip: 'stand', turn: 0, zoom: 1 },
+  { pose: 'reach', clip: 'reach', turn: 65, zoom: 1 },
+  { pose: 'close', clip: 'stand', turn: 0, zoom: 1.7 },
+  { pose: 'away', clip: 'sit', turn: 140, zoom: 1 },
+];
+const TALL = 1.95; // metres shown by one pane at zoom 1
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(W * UP, H * UP);
+renderer.setClearColor(0x000000, 0);
+const sheet = document.createElement('canvas');
+sheet.width = W * FRAMES;
+sheet.height = H * ROWS.length;
+sheet.id = 'sheet';
+sheet.style.width = `${sheet.width * 2}px`;
+const g = sheet.getContext('2d');
+const loader = new GLTFLoader();
+const cache = {};
+
+for (const [row, r] of ROWS.entries()) {
+  const gltf = (cache[r.clip] ??= await loader.loadAsync(`/meshy_output/sil/${r.clip}.glb`));
+  const model = gltf.scene;
+  const black = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
+  const bones = [];
+  model.traverse((c) => { if (c.isMesh) { c.material = black; c.frustumCulled = false; } if (c.isBone) bones.push(c); });
+  const scene = new THREE.Scene();
+  scene.add(model);
+  const mixer = new THREE.AnimationMixer(model);
+  const clip = gltf.animations[0];
+  mixer.clipAction(clip).play();
+  const pose = (i) => { mixer.setTime((clip.duration * i) / FRAMES); model.updateMatrixWorld(true); };
+  // centre on where the body is across the whole clip; stand it on the floor
+  const box = new THREE.Box3();
+  const p = new THREE.Vector3();
+  for (let i = 0; i < FRAMES; i++) { pose(i); for (const b of bones) box.expandByPoint(b.getWorldPosition(p)); }
+  const mid = box.getCenter(new THREE.Vector3());
+  const tall = TALL / r.zoom;
+  const top = r.zoom > 1 ? box.max.y + 0.3 : box.min.y + TALL;
+  const half = tall / 2;
+  const cam = new THREE.OrthographicCamera(-half * W / H, half * W / H, half, -half, 0.01, 100);
+  const a = (r.turn * Math.PI) / 180;
+  const cy = top - half;
+  cam.position.set(mid.x + Math.sin(a) * 8, cy, mid.z + Math.cos(a) * 8);
+  cam.lookAt(mid.x, cy, mid.z);
+  for (let i = 0; i < FRAMES; i++) {
+    pose(i);
+    renderer.render(scene, cam);
+    g.drawImage(renderer.domElement, i * W, row * H, W, H);
+  }
+  mixer.stopAllAction();
+}
+document.body.append(sheet);
+window.done = { frames: FRAMES, rows: ROWS.map((r) => r.pose), data: sheet.toDataURL('image/png') };
+</script>

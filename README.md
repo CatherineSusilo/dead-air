@@ -1,86 +1,124 @@
-# DEAD AIR
+# DEAD AIR: PLAYBACK
 
-*The more you listen, the closer it gets.*
+*SAVE HIM.*
 
-A browser-based 3D psychological horror game. You're a night-shift sound
-technician alone in an underground recording room with three tools — a
-frequency tuner, a directional microphone, and a tape recorder. Station
-Control gives you six tasks. Something in the facility counts every
-sound you make.
+A browser game about one night: the last one your father sleeps at home. You
+have one recorder, one blank tape and seven hours. First person, one living
+room, 8 PM to 3 AM, seven endings. Low-poly, PS1-era, built with Three.js and
+the Web Audio API.
 
-Low-poly, PS1-era, analog-industrial aesthetic. Built with Three.js and
-the Web Audio API — the entire soundscape is synthesized or generated,
-there are no engine assets.
+> **Work in progress.** Voices, sound effects and lullaby mixes are made with
+> ElevenLabs; the twelve hero objects, the figure at the door and the pictures
+> in the room are made with Meshy. The furniture is still simple shapes, and the
+> lullaby melody and memory-shelf text are drafts.
+
+Content note: dementia, a parent's illness, grief and family conflict.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev
-# open http://localhost:5173 — click BEGIN SHIFT
+npm run dev          # http://localhost:5173
+npm test             # the ending rules
+npm run build        # static site in dist/, runs from any folder
 ```
 
-Production build:
+## Playing
 
-```bash
-npm run build && npm run preview
-```
+Headphones recommended. Click things in the room, or the matching buttons on
+the right. Drag or use the arrow keys to look. Number keys pick choices; at the
+piano, `A S D F G H J K L` are the keys. Settings: gentle mode, reduce motion,
+large captions. Every sound has a written line on screen.
 
-## How to play
+Reaching 1 AM saves a checkpoint, so "Return to the fork" on the title screen
+replays the endings without replaying the evening.
 
-| Input | Action |
-|-------|--------|
-| Mouse | look around · hover equipment to raise the console · drag dials |
-| `A` / `D` | tune the radio down / up |
-| `Q` / `E` | rotate the directional mic |
-| `R` | record / stop recording |
-| `P` | play tape |
-| `F` or click | interact — grab the tape in the trash, turn the door wheel |
-| `T` | transmit (very loud. it hears it.) |
+## Layout
 
-### The six tasks
+| path | what is there |
+|---|---|
+| `src/game/state.js` | save state, Wear, Agitation and the ending rules (pure, tested) |
+| `src/game/night.js` | 8:04 PM to 12:58 AM: tasks one to five and the four memories |
+| `src/game/free.js` | the fork: the deck, the door, the phone |
+| `src/game/endings.js` | the seven endings and the near-miss scene |
+| `src/game/panels.js` | needle tuning, Answer Keys, door taps, Splice Bench, pills, checklist |
+| `src/story/` | dialogue, sound cues, lullaby notes, memory shelf |
+| `src/scene/`, `src/postfx/` | the room, hero objects, memory eras, the PS1 pass |
+| `src/audio/` | synthesized stand-ins and the file manifest |
+| `scripts/` | cue sheet, and the steps that make Meshy output small enough to ship |
 
-1. Tune the radio to **87.4 MHz** (hold `D` — line the needle onto the red tick)
-2. Aim the mic at the noise (`Q`/`E` — the meter peaks when you're close)
-3. Record a tape (`R` for at least 2 seconds)
-4. Play it back (`P` — listen for what's underneath)
-5. Recover and play the tape in the trash can
-6. **Stay silent. Do not touch anything.**
+## Look
 
-Each task is timed. Run out and the scratching in the walls reaches you.
+PSX grunge: hard colour banding, crushed blacks, rust shadows, olive middles,
+hot cream lamps and stained walls, after reference screenshots (one of them
+*Mouthwashing*). They are references for feel only; none of their art is in this
+repository. The picture pass is `src/postfx/horror.js` (400 lines high), the
+stains are `grime()` in `src/scene/kit.js`. The age-eight and age-fourteen memories stay bright.
+The furniture
+is still much simpler than in the references.
 
-### Ways to die
+## Audio (ElevenLabs, by a teammate)
 
-- Miss a task deadline — it comes through the door
-- Open the door when the voice tells you to — `SIGNAL LOST`
-- Leave the radio locked on a loud signal too long — it hears the carrier
+In the repository: 43 voice files, 37 sound effects and 7 music files, listed in
+`public/audio/manifest.json` with prompts in `docs/audio-log.json`. Anything not
+listed keeps its synthesized stand-in. The cue sheet is
+`docs/audio-cue-sheet.md`.
 
-### How to win
+**Rules**
 
-Complete all six tasks, then make **zero noise** during the final moment.
-*"Please stop making noise"* is literal — stay silent and you make it to
-`06:00 — SHIFT COMPLETE`.
+- Shipping audio comes from a **paid plan** (the free tier requires attribution
+  and its music counts as non-commercial). Confirm this and save the terms page.
+- **Voice Design only.** Nobody is cloned and nobody's microphone audio is sent
+  to ElevenLabs.
+- Dad never gets garbled words, slurred comedy or aggression.
+- Nothing is generated while the game runs. API keys go in `.env.local` only.
 
-## Tech
+**Hooking files up.** A bare id in the manifest means `.mp3`; otherwise give the
+file name. Opus support depends on the browser, so check Safari.
 
-- **Three.js** — procedural low-poly room, equipment, entity; no models
-- **Web Audio API** — static, radio processing, formant voices, spatialized
-  emitters, convolution reverb, countdown claw-taps, door bursts
-- **ElevenLabs** — real voice lines (`public/voice/`) and sound effects
-  (`public/sfx/`) generated at build time via `@elevenlabs/elevenlabs-js`
-- **Vite** — dev server + bundler
+## Meshy status
 
-### Regenerating audio
+The planned run is done: 810 of the 900 approved credits. Every task, with its
+prompt and id, is in `docs/assets.json`; screenshots are in `docs/proof/`.
 
-The committed `.mp3` files mean the game works without an API key —
-synth fallbacks cover anything missing. To regenerate with real voices:
+- Twelve hero objects, each at six detail levels (about 4,000 down to 100
+  triangles) that step down as Wear rises.
+- Age 8, 11 and 14 textures for the eight objects seen in memories.
+- The figure at the door: a rigged model with four motions, baked into a 27 KB
+  sprite sheet so no rig ships.
+- Seven pictures: family photograph, two wallpapers, a child's drawing, two
+  posters and a record sleeve.
 
-```bash
-npx -y @elevenlabs/cli@latest onboard init   # stores key in .env.local
-npm run voice                                 # writes public/voice + public/sfx
-```
+Known flaws:
 
-## Debug
+- The game draws its own clock dial over the model's painted hands, and seven
+  pill lids over a tray that came out with six compartments.
+- The tape recorder's reels and red light are drawn by the game on the model.
+- The record player model has its own fixed arm, so the game's moving arm is
+  hidden while the model is loaded; only the disc turns.
+- The old man appears only as the shape behind the glass. When the story opens
+  his door the doorway is empty: the `father` slot in `src/scene/people.js` has
+  no model yet.
+- Some memory textures also changed an object's base colour (the mug, the clock
+  and the record player most), because the prompts did not name it.
+- The rug's pattern warps at its lowest detail levels.
+- The checklist and pill labels are still drawn by the game, which keeps their
+  wording exact.
+- The browser loads every detail level at start (the built site is about 13 MB with audio),
+  and load time on a real connection is untested.
 
-`window.__da` exposes the director, tuner, mic, recorder, refs, HUD and
-audio engine for poking at game state from the console.
+## Adding real assets
+
+Nothing is generated while the game runs; assets are committed files.
+
+- Audio: see the Audio section above (`npm run cue-sheet` rewrites the sheet).
+- Models and pictures: `docs/meshy-plan.md`, then `public/models/manifest.json`.
+- Raw Meshy sources: `meshy_output/` (git-ignored, added by hand): the
+  full-detail models `*_4000.glb`, the rigged old man and his motions in `sil/`
+  and the source pictures in `img/`.
+- API keys go in `.env.local`, never in `src/` or `public/`.
+
+## Testing a late night
+
+In the browser console, `__da.fork({ answers: 4, aids: true })` jumps to 1 AM
+with that night behind you. Add `?fast` to the URL to shorten the waits.

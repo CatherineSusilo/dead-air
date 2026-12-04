@@ -2,3 +2,12 @@ node_modules/
 dist/
 # Local secrets written by `elevenlabs onboard`
 /.env.local
+
+# Meshy MCP default download folder
+meshy_output/
+.DS_Store
+
+previews/
+# Generated trailer renders (too large for git)
+dead-air-trailer*.mp4
+trailer-audio.webm
