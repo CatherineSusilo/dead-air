@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0;background:#8a8f96">
+<script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+
+// contact sheet: one row per file; front (+Z), right side, top, three-quarter
+const files = new URLSearchParams(location.search).get('files').split(',');
+const W = 280, H = 220;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W * 4, H * files.length);
+document.body.append(r.domElement);
+r.setScissorTest(true);
+r.setClearColor(0x8a8f96);
+const loader = new GLTFLoader();
+for (const [row, file] of files.entries()) {
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+  sun.position.set(2, 3, 4);
+  scene.add(sun);
+  const model = (await loader.loadAsync(file)).scene;
+  model.traverse((c) => { if (!c.isMesh) return; const map = c.material.map; c.material = map ? new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }) : new THREE.MeshNormalMaterial({ flatShading: true, side: THREE.DoubleSide }); });
+  const bb = new THREE.Box3().setFromObject(model);
+  const size = bb.getSize(new THREE.Vector3());
+  model.position.sub(bb.getCenter(new THREE.Vector3()));
+  scene.add(model);
+  const half = Math.max(size.x, size.y, size.z) * 0.62;
+  [[0, 0, 1], [1, 0, 0], [0, 1, 0.001], [0.8, 0.7, 1]].forEach((d, i) => {
+    const cam = new THREE.OrthographicCamera(-half * W / H, half * W / H, half, -half, 0.01, 100);
+    cam.position.set(...d).normalize().multiplyScalar(5);
+    cam.lookAt(0, 0, 0);
+    const y = (files.length - 1 - row) * H;
+    r.setViewport(i * W, y, W, H);
+    r.setScissor(i * W, y, W, H);
+    r.render(scene, cam);
+  });
+  const label = document.createElement('div');
+  label.textContent = `${file.split('/').pop()}  ${size.x.toFixed(2)} x ${size.y.toFixed(2)} x ${size.z.toFixed(2)}`;
+  label.style.cssText = `position:absolute;left:4px;top:${row * H + 2}px;font:12px monospace;color:#000;background:#fff8`;
+  document.body.append(label);
+}
+window.done = true;
+</script>

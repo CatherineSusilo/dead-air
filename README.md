@@ -113,6 +113,9 @@ Nothing is generated while the game runs; assets are committed files.
 
 - Audio: see the Audio section above (`npm run cue-sheet` rewrites the sheet).
 - Models and pictures: `docs/meshy-plan.md`, then `public/models/manifest.json`.
+- Raw Meshy sources: `meshy_output/` (git-ignored, added by hand): the
+  full-detail models `*_4000.glb`, the rigged old man and his motions in `sil/`
+  and the source pictures in `img/`.
 - API keys go in `.env.local`, never in `src/` or `public/`.
 
 ## Testing a late night
