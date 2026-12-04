@@ -3,10 +3,14 @@
 // ladder; with the primitive stand-ins it sheds its smallest parts instead.
 //
 // manifest.json: { "heroes": { "<id>": { "lods": ["a.glb", ...6],
-//   "eras": { "a8": "b.glb" }, "rotX": 0, "rotY": 0, "signals": [x, y, z] } } }
-// A file may repeat in "lods". Some stand-in parts carry the story (the red
+//   "eras": { "a8": "b.jpg" }, "rotX": 0, "rotY": 0, "scale": 1, "stretch": false,
+//   "signals": [x, y, z], "signalScale": 1 } } }
+// A file may repeat in "lods". An era is either another GLB or, because the
+// retextures keep the original UVs, just a colour map for the first mesh.
+// Some stand-in parts carry the story (the red
 // record light, the platter, the comb, the clock face, the photo): they stay
-// on top of the model, nudged by "signals".
+// on top of the model, nudged by "signals" and sized by "signalScale".
+// "stretch" fits the model to the stand-in's box on every axis (flat things).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { psxify, M } from './kit.js';
@@ -58,6 +62,16 @@ export class Heroes {
       if (!r.ok) return;
       manifest = await r.json();
     } catch { return; }
+    if (manifest.figure) {
+      const img = new Image();
+      img.onload = () => this.onFigure?.(img, manifest.figure);
+      img.src = `./models/${manifest.figure.file}`;
+    }
+    for (const [name, spec] of Object.entries(manifest.images ?? {})) {
+      const img = new Image();
+      img.onload = () => this.onImage?.(name, img, spec);
+      img.src = `./models/${spec.file}`;
+    }
     const loader = new GLTFLoader();
     const get = (file) => loader.loadAsync(`./models/${file}`).then((g) => g.scene).catch((e) => { console.warn('model', file, e.message); return null; });
     const entries = Object.entries(manifest.heroes ?? {}).flatMap(([id, spec]) => (id === 'photo' ? [[id, spec], ['photoShelf', spec]] : [[id, spec]]));
@@ -65,7 +79,8 @@ export class Heroes {
       const holder = this.heroes[id];
       if (!holder || !spec.lods?.length) return;
       const target = visibleBox(holder).getSize(new THREE.Vector3());
-      const files = [...new Set([...spec.lods, ...Object.values(spec.eras ?? {})])];
+      const isMap = (f) => /\.(jpg|png|webp)$/.test(f);
+      const files = [...new Set([...spec.lods, ...Object.values(spec.eras ?? {}).filter((f) => !isMap(f))])];
       const scenes = await Promise.all(files.map(get));
       const fit = (model) => {
         if (!model) return null;
@@ -75,11 +90,15 @@ export class Heroes {
         model.updateWorldMatrix(true, true);
         const bb = new THREE.Box3().setFromObject(model);
         const size = bb.getSize(new THREE.Vector3());
-        const s = Math.max(target.x, target.y, target.z) / Math.max(size.x, size.y, size.z);
+        const s = new THREE.Vector3().setScalar(Math.max(target.x, target.y, target.z) / Math.max(size.x, size.y, size.z));
+        if (spec.stretch) s.copy(target).divide(size);
+        s.multiplyScalar(spec.scale ?? 1);
         const c = bb.getCenter(new THREE.Vector3());
-        model.position.set(-c.x * s, -bb.min.y * s, -c.z * s);
-        model.scale.setScalar(s);
-        wrap.add(model);
+        const centred = new THREE.Group();
+        model.position.set(-c.x, -bb.min.y, -c.z);
+        centred.add(model);
+        centred.scale.copy(s);
+        wrap.add(centred);
         wrap.visible = false;
         wrap.traverse((n) => { n.userData.thing = holder.userData.thing; });
         holder.add(wrap);
@@ -87,6 +106,17 @@ export class Heroes {
       };
       if (!scenes[files.indexOf(spec.lods[0])]) return;
       const fitted = new Map(files.map((f, i) => [f, fit(scenes[i])]));
+      for (const f of new Set(Object.values(spec.eras ?? {}).filter(isMap))) {
+        const map = await new THREE.TextureLoader().loadAsync(`./models/${f}`).catch(() => null);
+        if (!map) { console.warn('texture', f); continue; }
+        Object.assign(map, { flipY: false, colorSpace: THREE.SRGBColorSpace, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });
+        const copy = fitted.get(spec.lods[0]).clone();
+        const material = psxify(new THREE.MeshLambertMaterial({ map }));
+        copy.traverse((n) => { if (n.isMesh) n.material = material; });
+        copy.visible = false;
+        holder.add(copy);
+        fitted.set(f, copy);
+      }
       this.models[id] = {
         lods: spec.lods.map((f) => fitted.get(f)),
         eras: Object.fromEntries(Object.entries(spec.eras ?? {}).map(([k, f]) => [k, fitted.get(f)])),
@@ -94,7 +124,10 @@ export class Heroes {
       const signals = holder.userData.signals ?? [];
       const keeps = (mesh) => signals.some((s) => s === mesh || s.getObjectById(mesh.id));
       this.parts[id].forEach((m) => { m.visible = keeps(m); });
-      if (spec.signals) for (const s of signals) s.position.add(new THREE.Vector3(...spec.signals));
+      for (const s of signals) {
+        if (spec.signals) s.position.add(new THREE.Vector3(...spec.signals));
+        if (spec.signalScale) s.scale.multiply(new THREE.Vector3(...[spec.signalScale].flat().length === 3 ? spec.signalScale : [spec.signalScale, spec.signalScale, spec.signalScale]));
+      }
       this.loaded++;
     }));
     this._apply();

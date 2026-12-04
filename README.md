@@ -7,10 +7,11 @@ have one recorder, one blank tape and seven hours. First person, one living
 room, 8 PM to 3 AM, seven endings. Low-poly, PS1-era, built with Three.js and
 the Web Audio API.
 
-> **Placeholder build.** Every sound is synthesized in the browser (voices are
-> wordless murmurs with captions) and every object but the tape recorder, the
-> first Meshy model, is a stand-in shape. The lullaby melody and the
-> memory-shelf text are drafts for the team to replace.
+> **Audio is still placeholder.** Every sound is synthesized in the browser
+> (voices are wordless murmurs with captions). The twelve hero objects, the
+> figure at the door and the pictures in the room are made with Meshy; the
+> furniture is still simple shapes. The lullaby melody and the memory-shelf text
+> are drafts for the team to replace.
 
 Content note: dementia, a parent's illness, grief and family conflict.
 
@@ -45,6 +46,7 @@ replays the endings without replaying the evening.
 | `src/story/` | dialogue, sound cues, lullaby notes, memory shelf |
 | `src/scene/`, `src/postfx/` | the room, hero objects, memory eras, the PS1 pass |
 | `src/audio/` | synthesized stand-ins and the file manifest |
+| `scripts/` | cue sheet, and the steps that make Meshy output small enough to ship |
 
 ## Look
 
@@ -53,8 +55,8 @@ with saturated, painted textures and photographic grain, strong coloured light,
 and captions as a coloured italic name over a large line. It is a reference for
 feel only; none of that game's art is in this repository.
 
-So far the captions and the Meshy texture prompts follow it. The room's own
-textures and lighting are still darker and flatter than the reference.
+The captions, object textures and wall pictures follow it. The furniture and
+the lighting are still darker and flatter than the reference.
 
 ## ElevenLabs: the audio task (owned by a teammate)
 
@@ -104,16 +106,36 @@ humming, that needs a small code change. Captions do not use alignment files.
 
 ## Meshy status
 
-One of the twelve hero objects is in: the tape recorder, at 4,000 and 600
-triangles (20 credits, logged in `docs/assets.json`, screenshot in
-`docs/proof/`). The rest of the plan is in `docs/meshy-plan.md`.
+The planned run is done: 810 of the 900 approved credits. Every task, with its
+prompt and id, is in `docs/assets.json`; screenshots are in `docs/proof/`.
+
+- Twelve hero objects, each at six detail levels (about 4,000 down to 100
+  triangles) that step down as Wear rises.
+- Age 8, 11 and 14 textures for the eight objects seen in memories.
+- The figure at the door: a rigged model with four motions, baked into a 27 KB
+  sprite sheet so no rig ships.
+- Seven pictures: family photograph, two wallpapers, a child's drawing, two
+  posters and a record sleeve.
+
+Known flaws:
+
+- The game draws its own clock dial over the model's painted hands, and seven
+  pill lids over a tray that came out with six compartments.
+- The tape recorder's cassette window has no reels.
+- Some memory textures also changed an object's base colour (the mug, the clock
+  and the record player most), because the prompts did not name it.
+- The rug's pattern warps at its lowest detail levels.
+- The checklist and pill labels are still drawn by the game, which keeps their
+  wording exact.
+- The browser loads every detail level at start (the built site is about 4.8 MB),
+  and load time on a real connection is untested.
 
 ## Adding real assets
 
 Nothing is generated while the game runs; assets are committed files.
 
 - Audio: see the ElevenLabs section above (`npm run cue-sheet` rewrites the sheet).
-- Models: `docs/meshy-plan.md`, then `public/models/manifest.json`.
+- Models and pictures: `docs/meshy-plan.md`, then `public/models/manifest.json`.
 - API keys go in `.env.local`, never in `src/` or `public/`.
 
 ## Testing a late night

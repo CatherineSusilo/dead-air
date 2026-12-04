@@ -26,7 +26,7 @@ checkboxes as work lands.
 - [x] M6 verify: every ending in a real browser, build size
 - [ ] M7 assets
   - [x] Meshy proof: tape recorder at two detail levels, logged in `assets.json`
-  - [ ] Meshy bulk run: waiting for a look at the proof (`docs/meshy-plan.md`)
+  - [x] Meshy bulk run: objects, detail ladder, era textures, door figure, pictures (`docs/meshy-plan.md`)
   - [ ] ElevenLabs voices, SFX and music: a teammate's task (README)
 
 ## Wear budget (tuned so every gate is reachable)
@@ -38,9 +38,8 @@ the fork near 18; a replay-heavy run near 45.
 - Lullaby melody (`src/story/lullaby.js`): the team writes the real one.
 - Memory-shelf glimpse text (`src/story/shelf.js`): drafted, needs team review.
 - All voice, SFX and music: synthesized in code until files exist (`docs/audio-cue-sheet.md`).
-- All 3D objects except the tape recorder: primitive meshes until Meshy files exist (`docs/meshy-plan.md`).
+- Furniture: simple shapes (the twelve hero objects are Meshy models).
 - Dementia support line in credits: team to choose and check.
-- Door silhouette: a painted two-frame shape on the glass (the handoff's fallback).
 - Closing credits roll: not built; the endings finish on their cards.
 
 ## Tuning numbers that are ours, not the handoff's

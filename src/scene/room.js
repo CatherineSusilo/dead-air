@@ -43,19 +43,27 @@ export function buildRoom(scene) {
     return node;
   }
 
+  // a stretch of papered wall keeps the pattern the same size as a full one
+  const wall = (w, h, ...at) => {
+    const m = plane(w, h, paper, ...at);
+    const uv = m.geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / W), uv.getY(i) * (h / H));
+    return m;
+  };
+
   // ---------- shell ----------
   root.add(plane(W, D, boards, 0, 0, 0, 0, -Math.PI / 2));
   const ceil = plane(W, D, M(0x45443c), 0, H, 0, 0, Math.PI / 2);
   root.add(ceil);
-  root.add(plane(W, H, paper, 0, H / 2, -hz));
-  root.add(plane(W, H, paper, 0, H / 2, hz, Math.PI));
-  root.add(plane(D, H, paper, hx, H / 2, 0, -Math.PI / 2));
+  root.add(wall(W, H, 0, H / 2, -hz));
+  root.add(wall(W, H, 0, H / 2, hz, Math.PI));
+  root.add(wall(D, H, hx, H / 2, 0, -Math.PI / 2));
   // west wall, with the hall opening cut out of it
   const northLen = DOOR_Z - DOOR_W / 2 + hz;
   const southLen = hz - (DOOR_Z + DOOR_W / 2);
-  root.add(plane(northLen, H, paper, -hx, H / 2, -hz + northLen / 2, Math.PI / 2));
-  root.add(plane(southLen, H, paper, -hx, H / 2, hz - southLen / 2, Math.PI / 2));
-  root.add(plane(DOOR_W, H - 2.2, paper, -hx, 2.2 + (H - 2.2) / 2, DOOR_Z, Math.PI / 2));
+  root.add(wall(northLen, H, -hx, H / 2, -hz + northLen / 2, Math.PI / 2));
+  root.add(wall(southLen, H, -hx, H / 2, hz - southLen / 2, Math.PI / 2));
+  root.add(wall(DOOR_W, H - 2.2, -hx, 2.2 + (H - 2.2) / 2, DOOR_Z, Math.PI / 2));
 
   // ---------- the hall and his door ----------
   const hall = group(-hx, 0, DOOR_Z);
@@ -235,6 +243,42 @@ export function buildRoom(scene) {
   dust.visible = false;
   root.add(dust);
 
+  // ---------- pictures (Meshy text-to-image, shown once they load) ----------
+  const hang = (w, h, x, y, z, ry = 0, rx = 0) => {
+    const m = plane(w, h, M(0xd8d4cc, { map: grainTex('#777777') }), x, y, z, ry, rx);
+    m.visible = false;
+    root.add(m);
+    return m;
+  };
+  const pictures = {
+    drawing: { mesh: hang(0.5, 0.375, 0.42, 1.7, -hz + 0.008), eras: ['a8'] },
+    poster1: { mesh: hang(0.45, 0.6, -hx + 0.008, 1.68, 0.38, Math.PI / 2), eras: ['a14'] },
+    poster2: { mesh: hang(0.45, 0.6, -hx + 0.008, 1.62, 0.98, Math.PI / 2), eras: ['a14'] },
+    sleeve: { mesh: hang(0.31, 0.31, hx - 0.07, 0.935, 1.28, -Math.PI / 2) },
+  };
+  const papers = { plain: paper.map };
+  let era = 'now';
+  const dressEra = (name = era) => {
+    era = name;
+    const map = (era === 'a8' ? papers.paper_a8 : papers.paper_now) ?? papers.plain;
+    paper.map = map;
+    paper.color.setHex(map === papers.plain ? 0xffffff : era === 'a8' ? 0xaaa69c : 0x8c897c);
+    for (const p of Object.values(pictures)) p.mesh.visible = p.ready === true && (!p.eras || p.eras.includes(era));
+  };
+  const dress = (name, img) => {
+    const tex = new THREE.Texture(img);
+    Object.assign(tex, { colorSpace: THREE.SRGBColorSpace, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, needsUpdate: true });
+    if (name.startsWith('paper')) {
+      tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
+      tex.repeat.set(4, 2);
+      papers[name] = tex;
+    } else if (pictures[name]) {
+      pictures[name].mesh.material.map = tex;
+      pictures[name].ready = true;
+    }
+    dressEra();
+  };
+
   const lights = {
     ambient: new THREE.HemisphereLight(0x6a6f80, 0x2a2118, 1.1),
     main: new THREE.PointLight(0xffe2b8, 9, 12, 1.5),
@@ -252,5 +296,6 @@ export function buildRoom(scene) {
   return {
     root, things, heroes, lights, sil, crt, led, bars, hall, hallBody, door, leaf, underLight, curtains: [cl, cr], cloth, shade, sky,
     dialLight, drawer, kdrawer, redLight, dust, boardTex, board, checklist, kettle, monitor, piano, thing,
+    dress, dressEra,
   };
 }

@@ -1,4 +1,12 @@
-# Meshy asset plan (step 0 done; the rest waits for a look at the proof)
+# Meshy asset plan (run on 4 Dec 2026)
+
+## What happened
+
+810 credits of the 900 cap. Steps 0 to 4 ran as planned. The door figure cost
+44. Step 6 shrank to seven pictures (21): J-cards, labels, battery card and the
+clock drawing have no picture slot, and generated lettering would be wrong.
+Two age-8 textures were re-rolled with their colours named (rug, cardigan, 20);
+the superseded tasks are marked in `docs/assets.json`.
 
 Balance when checked on 3 Dec 2026: 1,100 credits, resetting 14 Dec.
 Log every task in `docs/assets.json` (prompt, tool, model, credits, task id,
@@ -69,15 +77,22 @@ them in a screenshot; if a model leaves no room, keep the stand-in.
 
 ## Getting a model into the game
 
-1. Save the GLB files in `public/models/`.
-2. Shrink textures: `npx @gltf-transform/cli resize in.glb out.glb --width 256 --height 256`,
-   then `npx @gltf-transform/cli jpeg out.glb out.glb --formats '*' --quality 85`
-3. List them in `public/models/manifest.json`:
+Raw downloads go in `meshy_output/` (not committed).
+
+1. Mesh: `node scripts/prep-model.mjs in.glb public/models/<id>_<triangles>.glb`
+2. Era texture (same UVs): `node scripts/prep-model.mjs in.glb public/models/<id>_a8.jpg`
+3. Pictures: `node scripts/prep-images.mjs` (sources in `meshy_output/img/`)
+4. Door figure: animation files in `meshy_output/sil/`, then
+   `scripts/bake-silhouette.html` (instructions inside)
+5. List files in `public/models/manifest.json`:
 
 ```json
-{ "heroes": { "recorder": { "lods": ["recorder_4000.glb", "recorder_600.glb"], "eras": { "a8": "recorder_a8.glb" }, "rotX": -1.5708, "rotY": 0, "signals": [0.083, 0, -0.008] } } }
+{ "figure": { "file": "figure.png", "frames": 12, "rows": ["sit", "rock", "stand", "reach", "close", "away"] },
+  "images": { "paper_now": { "file": "img_paper_now.jpg" } },
+  "heroes": { "recorder": { "lods": ["recorder_4000.glb", "recorder_600.glb"], "eras": { "a8": "recorder_a8.jpg" }, "rotX": -1.5708, "signals": [0.083, 0, -0.008] } } }
 ```
 
-`lods` runs from richest to poorest; the game steps down it as Wear rises.
-Compare `du -sh dist` with the 732 KB placeholder build after each step.
-Every object uses Smart Topology (`meshy-t2.5`).
+`lods` runs from richest to poorest; the game steps down it as Wear rises. An
+era entry may be a colour map or a whole GLB. Also available per object: `rotY`,
+`scale`, `stretch` and `signalScale`. The built site went from 732 KB with
+stand-ins to about 4.8 MB; the browser loads every detail level at start.

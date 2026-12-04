@@ -1,9 +1,26 @@
 {
+  "figure": {"file": "figure.png", "frames": 12, "rows": ["sit", "rock", "stand", "reach", "close", "away"]},
+  "images": {
+    "photo": {"file": "img_photo.jpg", "faces": [[25, 21, 9, 12], [61, 27, 8, 10], [85, 47, 8, 9]]},
+    "paper_now": {"file": "img_paper_now.jpg"},
+    "paper_a8": {"file": "img_paper_a8.jpg"},
+    "drawing": {"file": "img_drawing.jpg"},
+    "poster1": {"file": "img_poster1.jpg"},
+    "poster2": {"file": "img_poster2.jpg"},
+    "sleeve": {"file": "img_sleeve.jpg"}
+  },
   "heroes": {
-    "recorder": {
-      "lods": ["recorder_4000.glb", "recorder_4000.glb", "recorder_600.glb", "recorder_600.glb", "recorder_600.glb", "recorder_600.glb"],
-      "rotX": -1.5708,
-      "signals": [0.083, 0, -0.008]
-    }
+    "recorder": {"lods": ["recorder_4000.glb", "recorder_1500.glb", "recorder_600.glb", "recorder_300.glb", "recorder_150.glb", "recorder_100.glb"], "rotX": -1.5708, "signals": [0.083, 0, -0.008]},
+    "flatcap": {"lods": ["flatcap_4000.glb", "flatcap_1500.glb", "flatcap_600.glb", "flatcap_300.glb", "flatcap_150.glb", "flatcap_100.glb"], "eras": {"a8": "flatcap_a8.jpg", "a11": "flatcap_a11.jpg", "a14": "flatcap_a14.jpg"}},
+    "mug": {"lods": ["mug_4000.glb", "mug_1500.glb", "mug_600.glb", "mug_300.glb", "mug_150.glb", "mug_100.glb"], "eras": {"a8": "mug_a8.jpg", "a11": "mug_a11.jpg", "a14": "mug_a14.jpg"}},
+    "cardigan": {"lods": ["cardigan_4000.glb", "cardigan_1500.glb", "cardigan_600.glb", "cardigan_300.glb", "cardigan_150.glb", "cardigan_100.glb"], "eras": {"a8": "cardigan_a8.jpg", "a11": "cardigan_a11.jpg", "a14": "cardigan_a14.jpg"}, "scale": 0.62},
+    "photo": {"lods": ["photo_4000.glb", "photo_1500.glb", "photo_600.glb", "photo_300.glb", "photo_150.glb", "photo_100.glb"], "eras": {"a8": "photo_a8.jpg", "a11": "photo_a11.jpg", "a14": "photo_a14.jpg"}, "stretch": true, "signals": [0, 0.015, -0.0075], "signalScale": [0.97, 0.92, 1]},
+    "whistle": {"lods": ["whistle_4000.glb", "whistle_1500.glb", "whistle_600.glb", "whistle_300.glb", "whistle_150.glb", "whistle_100.glb"]},
+    "aidcase": {"lods": ["aidcase_4000.glb", "aidcase_1500.glb", "aidcase_600.glb", "aidcase_300.glb", "aidcase_150.glb", "aidcase_100.glb"]},
+    "musicbox": {"lods": ["musicbox_4000.glb", "musicbox_1500.glb", "musicbox_600.glb", "musicbox_300.glb", "musicbox_150.glb", "musicbox_100.glb"], "eras": {"a8": "musicbox_a8.jpg", "a11": "musicbox_a11.jpg", "a14": "musicbox_a14.jpg"}, "signals": [-0.007, 0, 0.013]},
+    "recordplayer": {"lods": ["recordplayer_4000.glb", "recordplayer_1500.glb", "recordplayer_600.glb", "recordplayer_300.glb", "recordplayer_150.glb", "recordplayer_100.glb"], "eras": {"a8": "recordplayer_a8.jpg", "a11": "recordplayer_a11.jpg", "a14": "recordplayer_a14.jpg"}, "signals": [-0.051, 0.035, 0.029]},
+    "clock": {"lods": ["clock_4000.glb", "clock_1500.glb", "clock_600.glb", "clock_300.glb", "clock_150.glb", "clock_100.glb"], "eras": {"a8": "clock_a8.jpg", "a11": "clock_a11.jpg", "a14": "clock_a14.jpg"}, "signals": [0, 0.093, -0.03], "signalScale": 0.79},
+    "rug": {"lods": ["rug_4000.glb", "rug_1500.glb", "rug_600.glb", "rug_300.glb", "rug_150.glb", "rug_100.glb"], "eras": {"a8": "rug_a8.jpg", "a11": "rug_a11.jpg", "a14": "rug_a14.jpg"}},
+    "pills": {"lods": ["pills_4000.glb", "pills_1500.glb", "pills_600.glb", "pills_300.glb", "pills_150.glb", "pills_100.glb"], "stretch": true, "signals": [0, 0.006, 0]}
   }
 }

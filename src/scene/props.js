@@ -7,21 +7,40 @@ import { M, box, cyl, group, grainTex, drawnTex, plane, psxify } from './kit.js'
 const basic = (tex) => psxify(new THREE.MeshLambertMaterial({ map: tex }));
 
 export function photoFace() {
-  return drawnTex(96, 72, (g, w, h, wear = 0) => {
+  let picture = null, last = 0;
+  const face = drawnTex(96, 72, (g, w, h, wear = 0) => {
+    last = wear;
+    // the faces smooth to blank ovals as the archive wears
+    const keep = Math.max(0, 1 - Math.max(0, wear - 20) / 55);
+    if (picture) {
+      g.drawImage(picture.img, 0, 0, w, h);
+      for (const [x, y, rx, ry, skin] of picture.faces) {
+        g.fillStyle = `rgba(${skin},${1 - keep})`;
+        g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
+      }
+      return;
+    }
     g.fillStyle = '#cdbf9f'; g.fillRect(0, 0, w, h);
     const people = [[24, 28, '#3b4a5a', 9], [52, 28, '#5a3b3b', 9], [74, 40, '#3b5a44', 7]];
     for (const [x, y, col, r] of people) {
       g.fillStyle = col; g.fillRect(x - r, y + r, r * 2, h - y - r - 4);
       g.fillStyle = '#d9b48f';
       g.beginPath(); g.ellipse(x, y, r * 0.85, r, 0, 0, 7); g.fill();
-      // the faces smooth to blank ovals as the archive wears
-      const keep = Math.max(0, 1 - Math.max(0, wear - 20) / 55);
       g.globalAlpha = keep;
       g.fillStyle = '#222'; g.fillRect(x - 4, y - 2, 2, 2); g.fillRect(x + 3, y - 2, 2, 2);
       g.fillStyle = '#8a3b3b'; g.fillRect(x - 3, y + 4, 6, 1);
       g.globalAlpha = 1;
     }
   });
+  // a generated print replaces the drawn one; faces: [x, y, rx, ry] on 96x72
+  face.setPicture = (img, faces) => {
+    // each smear takes the skin colour from the cheek of the face it covers
+    const probe = Object.assign(document.createElement('canvas'), { width: 96, height: 72 }).getContext('2d', { willReadFrequently: true });
+    probe.drawImage(img, 0, 0, 96, 72);
+    picture = { img, faces: faces.map(([x, y, rx, ry]) => [x, y, rx, ry, probe.getImageData(x, y + Math.round(ry / 3), 1, 1).data.slice(0, 3).join(',')]) };
+    face.redraw(last);
+  };
+  return face;
 }
 
 export function clockFace() {
@@ -106,7 +125,7 @@ export function buildHeroes() {
   plid.rotation.x = -0.25;
   const arm = group(0.17, 0.14, -0.11, box(0.012, 0.012, 0.2, M(0xb5b5b5), -0.03, 0, 0.1, -0.35));
   H.recordplayer = group(0, 0, 0, box(0.48, 0.105, 0.36, wood, 0, 0.053, 0), disc, arm, plid);
-  H.recordplayer.userData = { disc, arm, signals: [disc, arm] };
+  H.recordplayer.userData = { disc, arm, signals: [disc] };   // the model brings its own arm
 
   const face = clockFace();
   const dial = new THREE.Mesh(new THREE.CircleGeometry(0.085, 18), basic(face.tex));
@@ -128,6 +147,7 @@ export function buildHeroes() {
 
   H.pills = group(0, 0, 0, box(0.34, 0.025, 0.09, cream, 0, 0.013, 0));
   for (let i = 0; i < 7; i++) H.pills.add(box(0.038, 0.018, 0.07, M(i < 3 ? 0x7aa6c8 : 0x9fb6c6), -0.138 + i * 0.046, 0.034, 0));
+  H.pills.userData.signals = H.pills.children.slice(1);   // seven lids, exactly
 
   for (const [id, g] of Object.entries(H)) g.userData.hero = id;
   return H;

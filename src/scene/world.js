@@ -47,6 +47,11 @@ export class World {
     this.heroes = new Heroes(this.r.heroes);
     this.people = new People(scene);
     this.people._hall = this.r.hallBody;
+    this.heroes.onFigure = (img, spec) => this.r.sil.sheet(img, spec);
+    this.heroes.onImage = (name, img, spec) => {
+      if (name === 'photo') this.r.heroes.photo.userData.photo.setPicture(img, spec.faces);
+      else this.r.dress(name, img);
+    };
     this.postfx = setupPostFX(renderer, scene, camera);
 
     this.pos = new THREE.Vector3(...HOME.pos);
@@ -246,6 +251,7 @@ export class World {
     L.main.color.set(e.main[0]);
     this.postfx.grade(e.grade);
     this.r.dust.visible = name === 'a11';
+    this.r.dressEra(name === 'dawn' ? 'now' : name);
     // this week's things don't exist in the older memories
     const old = name === 'a8' || name === 'a11' || name === 'a14';
     for (const n of [this.r.board, this.r.checklist, this.r.heroes.pills, this.r.monitor]) n.visible = !old;
