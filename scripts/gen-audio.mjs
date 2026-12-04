@@ -10,7 +10,7 @@
 //
 // ELEVENLABS_API_KEY comes from .env.local. Files that already exist are
 // skipped, so reruns only fill gaps (add --force to redo).
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, copyFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { LINES, VOICES } from '../src/story/script.js';
 import { CUES } from '../src/story/cues.js';
@@ -194,27 +194,38 @@ async function music() {
   console.log('\nApprove takes in previews/music/, copy the keeper to public/audio/music/lullaby_stage1.mp3 (and hum stems), then run: node scripts/gen-audio.mjs manifest');
 }
 
-// ffmpeg wear ladder: the approved take filtered down six stages. Stage 1 is
-// the take itself; each step is duller, wobblier, thinner, like a tape wearing
-// away (pad and bass go first, then the piano, then almost everything).
-const STAGES = [
+// ffmpeg tone-deaf ladder: one approved a cappella take (dad's voice, no
+// instruments) filtered down six stages. Stage 1 is the take itself; each step
+// drifts flatter, wobbles more, thins out and crushes, like him losing the tune.
+const TONE_DEAF = [
   null,
-  'lowpass=f=8500,tremolo=f=0.8:d=0.15',
-  'lowpass=f=5200,tremolo=f=0.8:d=0.35,volume=0.9',
-  'lowpass=f=3400,tremolo=f=0.7:d=0.55,volume=0.8',
-  'lowpass=f=1900,tremolo=f=0.6:d=0.75,volume=0.65',
-  'lowpass=f=750,tremolo=f=0.5:d=0.9,volume=0.45',
+  'vibrato=f=4:d=0.3,asetrate={R}*0.997,aresample={R},atempo=1.003,lowpass=f=9000,volume=0.95',
+  'vibrato=f=4.5:d=0.5,asetrate={R}*0.985,aresample={R},atempo=1.015,lowpass=f=6000,volume=0.9',
+  'vibrato=f=5:d=0.65,asetrate={R}*0.97,aresample={R},atempo=1.031,chorus=0.6:0.9:55:0.4:0.35:1.5,lowpass=f=4500,volume=0.8',
+  'vibrato=f=5.5:d=0.85,asetrate={R}*0.95,aresample={R},atempo=1.053,lowpass=f=3200,acrusher=level_in=1:level_out=1:bits=12:mode=log:aa=0.5,volume=0.7',
+  'vibrato=f=6:d=1,asetrate={R}*0.92,aresample={R},atempo=1.087,lowpass=f=2200,acrusher=level_in=1:level_out=1:bits=9:mode=log:aa=0.5,volume=0.55',
 ];
-function stages(take = 'lullaby_stage1.mp3') {
+function stages(take = 'hum_dad.mp3') {
   const dir = `${ROOT}public/audio/music`;
   mkdirSync(dir, { recursive: true });
-  const src = `${dir}/${take}`;
-  if (!existsSync(src)) { console.error(`no take at ${src} — copy an approved file there first`); process.exit(1); }
+  const src = existsSync(`${dir}/${take}`) ? `${dir}/${take}` : `${ROOT}previews/music/${take}`;
+  if (!existsSync(src)) { console.error(`no take named ${take} — check previews/music/ or public/audio/music/`); process.exit(1); }
+  const rate = execSync(`ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate -of csv=p=0 "${src}"`).toString().trim() || '44100';
+  copyFileSync(src, `${dir}/lullaby_stage1.mp3`);
+  console.log('lullaby_stage1.mp3 (source take)');
+  note({ tool: 'approved take', file: 'music/lullaby_stage1.mp3', from: take });
   for (let i = 2; i <= 6; i++) {
-    const out = `${dir}/lullaby_stage${i}.mp3`;
-    execSync(`ffmpeg -y -loglevel error -i "${src}" -af "${STAGES[i - 1]}" "${out}"`);
+    const filter = TONE_DEAF[i - 1].replaceAll('{R}', rate);
+    execSync(`ffmpeg -y -loglevel error -i "${src}" -af "${filter}" "${dir}/lullaby_stage${i}.mp3"`);
     console.log(`lullaby_stage${i}.mp3`);
-    note({ tool: 'ffmpeg wear ladder', file: `music/lullaby_stage${i}.mp3`, from: take, filter: STAGES[i - 1] });
+    note({ tool: 'ffmpeg tone-deaf ladder', file: `music/lullaby_stage${i}.mp3`, from: take, filter });
+  }
+  // Mum's record: the younger voice, kept whole
+  const rec = `${ROOT}previews/music/hum_dad40.mp3`;
+  if (existsSync(rec)) {
+    copyFileSync(rec, `${dir}/record_take.mp3`);
+    console.log('record_take.mp3');
+    note({ tool: 'approved take', file: 'music/record_take.mp3', from: 'hum_dad40.mp3' });
   }
   manifest();
 }
@@ -251,6 +262,6 @@ function manifest() {
   console.log(`manifest: ${m.voice.length} voice, ${m.sfx.length} sfx, ${m.music.length} music`);
 }
 
-const run = { voices, cast, lines, sfx, music, manifest, stages: () => stages(process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'lullaby_stage1.mp3'), humdraft }[step];
+const run = { voices, cast, lines, sfx, music, manifest, stages: () => stages(process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'hum_dad.mp3'), humdraft }[step];
 if (!run) { console.error('usage: node scripts/gen-audio.mjs voices|cast|lines|sfx|music|stages|humdraft|manifest'); process.exit(1); }
 await run();

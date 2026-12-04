@@ -51,8 +51,8 @@ export function tunePanel(g) {
       held = clarity > 0.9 ? held + (FAST ? 1 : 0.15) : 0;
       if (held > 1.6 && !clear) {
         clear = true;
-        status.textContent = 'There. The whole mix opens: a music box, a piano, a low warm pad, and his hum on top.';
-        if (audio.ctx) nextPhrase = audio.now() + playArrangement({ stage: songStage(g.s.wear), dest: out });
+        status.textContent = 'There. His voice, close — forty seconds of him, humming because she asked.';
+        if (audio.ctx) nextPhrase = audio.now() + playArrangement({ file: 'record_take', stage: songStage(g.s.wear), dest: out });
         lift.disabled = false;
         lift.focus();
       } else if (!clear) {
@@ -98,7 +98,7 @@ export function keysPanel(g, index, { find = false, title = 'THE PIANO', intro, 
       [...lamps.children].forEach((l, i) => { l.className = i < pos ? 'on' : i === pos ? 'now' : ''; });
     };
     const hear = () => {
-      if (fromMonitor) g.amb.callPhrase(index);
+      if (fromMonitor) g.amb.callPhrase(index, { exact: true });
       else playPhrase(index, { hoarse: 0.3 });
       g.ui.sound(`he hums ${notes.length} notes`, notes.length * BEAT);
       let t = 0;

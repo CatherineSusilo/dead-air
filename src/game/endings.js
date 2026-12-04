@@ -148,7 +148,8 @@ const SCENES = {
     await g.sleep(3);
     await g.narrate('You say the last word with him. It is not much of a voice. It is enough.', 'Through the door the song ends, and neither of you stops it before it is done.');
     g.world.heroes.mend(keepsake(g));
-    await g.narrate('This is what the hum meant all night. Not "save me". Not "remember me". A man in the next room saying: I am here. Are you?', 'The tape counter stays at zero. The whine is gone. He is humming again, very quietly, the first five notes.');
+    g.amb.callPhrase(0, { gain: 0.1 });
+    await g.narrate('This is what the hum meant all night. Not "save me". Not "remember me". A man in the next room saying: I am here. Are you?', 'The tape counter stays at zero. The whine is gone.');
     await g.choose([{ id: 'hum', label: 'Hum them back' }]);
     if (audio.ctx) await g.sleep(playPhrase(0, { gain: 0.12, low: false }));
   },

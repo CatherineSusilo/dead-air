@@ -1,10 +1,12 @@
 // 1 AM to 3 AM: the fork and the three places a person might stand. The clock
 // runs, and each function resolves with the ending the night arrived at:
 // { id, nearMiss? }.
-import { WEAR, addAgitation, checkVan, hhmm, nearMisses, resolveEnding } from './state.js';
+import { WEAR, addAgitation, checkVan, hhmm, nearMisses, resolveEnding, songStage } from './state.js';
 import { keysPanel, tapPanel, splicePanel, pillPanel, checklistPanel } from './panels.js';
 import { musicBox } from './night.js';
 import { MESSAGES } from '../story/script.js';
+import { audio } from '../audio/engine.js';
+import { playArrangement } from '../audio/song.js';
 
 const LAST = hhmm(2, 55);
 
@@ -61,9 +63,11 @@ async function room(g) {
     }
     if (s.clock >= hhmm(2, 50) && !s.plays.last) {
       s.plays.last = 1;
+      const hum = g.amb.callPhrase(0, { gain: 0.15 });
+      g.ui.sound('he hums, and waits', hum + 2);
       await g.narrate(
         s.checklist === 'honest' ? 'You wrote yes, and in the margin: he hums.' : s.checklist === 'flatter' ? 'You ticked the boxes the way you would want them ticked.' : 'The checklist still hangs from its string.',
-        'Ten to three. On the other side of the door he hums, and waits.',
+        'Ten to three.',
       );
     }
     g.world.home();
@@ -190,6 +194,7 @@ const ACTIONS = {
       s.plays.hall = 1;
       await g.narrate('The hall is longer than it should be. It always is, when he is not calm. It gets shorter the closer you stay.');
     }
+    if (s.agitation < 70) g.amb.callPhrase(0, { gain: 0.12 });
     const c = await g.modal('HIS DOOR', [s.agitation >= 70 ? 'Behind it, a stop-start pace, and the board that gives.' : 'Behind it, he hums the first phrase, and waits.'], [
       { id: 'tap', label: 'Tap twice, softly' },
       s.aids && !s.plays.aidsGiven && { id: 'aids', label: 'Set the aids on the table inside' },
@@ -334,7 +339,8 @@ async function openDoor(g, { greeting }) {
     s.answeredRuth = true;
     await g.say('here');
   } else {
-    await g.narrate('You tell him, gently, that it is you. He takes his hands back, politely, to think about it.');
+    g.ui.caption('You', "It's me, Dad.", 3);
+    await g.narrate('You say it gently. He takes his hands back, politely, to think about it.');
   }
   return conclude(g, 'door');
 }
@@ -349,7 +355,7 @@ async function lastScene(g) {
   const len = g.amb.callPhrase(0);
   await g.sleep(len);
   await g.narrate(
-    'You sit at the piano and wait, and he hums.',
+    'You sit at the piano and wait.',
     'First verse, three phrases. You answer. Fourth, fifth — you answer.',
     s.answers < 6 ? 'You are not sure of the notes. He waits a bar longer than he should.' : 'Your hands know them now.',
   );
@@ -459,11 +465,20 @@ async function deck(g) {
       if (await splicePanel(g) === 'play') return conclude(g, 'splice', { tried: true });
       continue;
     }
-    // hours of tape wind from one spool onto the other
+    // hours of tape wind from one spool onto the other; his voice on it drifts
+    // further off the tune the longer it runs
     g.ui.objective('The tape runs.');
+    let stage = songStage(s.wear);
+    if (audio.ctx) playArrangement({ stage });
     while (s.wear < 72) {
       g.wear(4);
       g.advance(4);
+      const st = songStage(s.wear);
+      if (st !== stage) {
+        stage = st;
+        if (audio.ctx) playArrangement({ stage });
+        g.ui.sound('his voice on the tape drifts a little further off', 4);
+      }
       g.ui.sound('the reels turn; something drops out of the room', 1.5);
       await g.sleep(1.3);
       if (s.vanTriggered) return vanResult(g);
@@ -529,7 +544,8 @@ async function nightLine(g) {
   await g.say('dana_pickup', { pan: 0.3 });
   await g.narrate('She is not asleep. Nobody on the night line is.');
   await g.say('dana_who', { pan: 0.3 });
-  await g.narrate('You have no good answer to that. You say it is a bit of both.');
+  g.ui.caption('You', 'A bit of both.', 3);
+  await g.narrate('You have no good answer to that.');
   await g.say('dana_honest', { pan: 0.3 });
   const c = await g.choose([
     { id: 'advice', label: 'Ask for advice', disabled: s.advised, why: 'You already asked.' },

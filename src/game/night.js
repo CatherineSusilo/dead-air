@@ -149,7 +149,8 @@ export async function record(g) {
   if (ask === 'ask') {
     g.s.asked = true;
     g.agitate(8);
-    await g.narrate('You lean to the monitor and ask, lightly as you can, whether he remembers your name.');
+    g.ui.caption('You', 'Dad? Do you remember my name?', 4);
+    await g.narrate('You ask it into the monitor, lightly as you can.');
     await g.say('mine', { pan: -0.3 });
     await g.narrate('A good answer. The last time the question will be easy.');
   } else {

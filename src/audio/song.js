@@ -70,11 +70,12 @@ export function playPhrase(i, { voice = 'hum', stage = 1, at = 0, gain, dest, lo
   return t - at;
 }
 
-// the full arrangement at a wear stage: box, piano, pad, bass, hum
-export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 1, phrases = phraseOrder(stage) } = {}) {
+// the recorded lullaby at a wear stage: dad's voice on tape when a file exists
+// (lullaby_stage1-6, or a named take like record_take), else synth stems
+export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 1, phrases = phraseOrder(stage), file = `lullaby_stage${stage}` } = {}) {
   if (!audio.ctx) return 0;
-  if (audio.has('music', `lullaby_stage${stage}`)) {
-    audio.buffer(audio.file('music', `lullaby_stage${stage}`)).then((b) => b && audio.play(b, dest, { gain: level }));
+  if (audio.has('music', file)) {
+    audio.buffer(audio.file('music', file)).then((b) => b && audio.play(b, dest, { gain: level }));
     return 20;
   }
   if (stage >= 6) {

@@ -28,6 +28,7 @@ export class Ambience {
     this._tickT = 0;
     this._nameT = 20;
     this._humUntil = 0;
+    this._stage = 1;            // songStage(wear): the hum decays as the tape wears
   }
 
   start() {
@@ -67,10 +68,11 @@ export class Ambience {
   // a clean cut to the whine: the new battery clicking in
   endWhine() { this.whineLevel = 0; if (this.whineGain) this.whineGain.gain.value = 0; }
 
-  // make the monitor hum a given phrase now (the door route's call)
-  callPhrase(i, { gain = 0.17, upTo } = {}) {
+  // make the monitor hum a given phrase now (the door route's call). `exact`
+  // keeps every note for Answer Keys; otherwise he goes flat as the night wears
+  callPhrase(i, { gain = 0.17, upTo, exact = false } = {}) {
     if (!this.on) return 2;
-    const dur = playPhrase(i, { dest: this.monitorBus, gain, hoarse: 0.35, upTo });
+    const dur = playPhrase(i, { dest: this.monitorBus, gain, hoarse: 0.35 + this._stage * 0.08, upTo, stage: exact ? 1 : Math.min(this._stage, 4) });
     this._humUntil = audio.now() + dur;
     this._humT = 24;
     this.onHum?.(dur);
@@ -90,6 +92,7 @@ export class Ambience {
   update(dt, s) {
     if (!this.on) return;
     const stage = songStage(s.wear);
+    this._stage = stage;
     const live = this.present ? 1 : 0;
     const silent = stage >= 6;
     this.road.set(live * (stage < 3 ? 0.05 : 0));
@@ -117,11 +120,11 @@ export class Ambience {
     }
 
     // five low notes, then silence, then five low notes again
-    if (this.humming && live && this.monitorOn) {
+    if (this.humming && live && this.monitorOn && stage < 6) {
       this._humT -= dt;
       if (this._humT <= 0) {
         const upTo = Math.min(PHRASES[0].length, 5);
-        const dur = playPhrase(0, { dest: this.monitorBus, gain: this.humLoud ? 0.13 : 0.022, hoarse: 0.3, upTo });
+        const dur = playPhrase(0, { dest: this.monitorBus, gain: this.humLoud ? 0.13 : 0.022, hoarse: 0.3 + stage * 0.08, upTo, stage });
         this._humUntil = audio.now() + dur;
         this._humT = 20 + dur;
         this.onHum?.(dur);

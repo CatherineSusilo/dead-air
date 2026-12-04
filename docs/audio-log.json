@@ -848,5 +848,99 @@
     "file": "previews/music/sing_dad.mp3",
     "voice": "dad",
     "tts": "[sings softly, slowly] Leave the door a little open, leave the lamp a little low. [pause] [sings even softer] If you wake and can't find me, hum, and I will know."
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/lullaby_stage1.mp3",
+    "from": "lullaby_stage1.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage2.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "vibrato=f=4:d=0.3,asetrate=48000*0.997,aresample=48000,atempo=1.003,lowpass=f=9000,volume=0.95"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage3.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "vibrato=f=4.5:d=0.5,asetrate=48000*0.985,aresample=48000,atempo=1.015,lowpass=f=6000,volume=0.9"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage4.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "vibrato=f=5:d=0.65,asetrate=48000*0.97,aresample=48000,atempo=1.031,chorus=0.6:0.9:55:0.4:0.35:1.5,lowpass=f=4500,volume=0.8"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage5.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "vibrato=f=5.5:d=0.85,asetrate=48000*0.95,aresample=48000,atempo=1.053,lowpass=f=3200,acrusher=level_in=1:level_out=1:bits=12:mode=log:aa=0.5,volume=0.7"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage6.mp3",
+    "from": "lullaby_stage1.mp3",
+    "filter": "vibrato=f=6:d=1,asetrate=48000*0.92,aresample=48000,atempo=1.087,lowpass=f=2200,acrusher=level_in=1:level_out=1:bits=9:mode=log:aa=0.5,volume=0.55"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/record_take.mp3",
+    "from": "hum_dad40.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/lullaby_stage1.mp3",
+    "from": "hum_dad.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage2.mp3",
+    "from": "hum_dad.mp3",
+    "filter": "vibrato=f=4:d=0.3,asetrate=44100*0.997,aresample=44100,atempo=1.003,lowpass=f=9000,volume=0.95"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage3.mp3",
+    "from": "hum_dad.mp3",
+    "filter": "vibrato=f=4.5:d=0.5,asetrate=44100*0.985,aresample=44100,atempo=1.015,lowpass=f=6000,volume=0.9"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage4.mp3",
+    "from": "hum_dad.mp3",
+    "filter": "vibrato=f=5:d=0.65,asetrate=44100*0.97,aresample=44100,atempo=1.031,chorus=0.6:0.9:55:0.4:0.35:1.5,lowpass=f=4500,volume=0.8"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage5.mp3",
+    "from": "hum_dad.mp3",
+    "filter": "vibrato=f=5.5:d=0.85,asetrate=44100*0.95,aresample=44100,atempo=1.053,lowpass=f=3200,acrusher=level_in=1:level_out=1:bits=12:mode=log:aa=0.5,volume=0.7"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg tone-deaf ladder",
+    "file": "music/lullaby_stage6.mp3",
+    "from": "hum_dad.mp3",
+    "filter": "vibrato=f=6:d=1,asetrate=44100*0.92,aresample=44100,atempo=1.087,lowpass=f=2200,acrusher=level_in=1:level_out=1:bits=9:mode=log:aa=0.5,volume=0.55"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/record_take.mp3",
+    "from": "hum_dad40.mp3"
   }
 ]
