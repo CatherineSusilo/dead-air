@@ -2,3 +2,6 @@ node_modules/
 dist/
 # Local secrets written by `elevenlabs onboard`
 /.env.local
+
+# Meshy MCP default download folder
+meshy_output/

@@ -1,0 +1,62 @@
+// The figure at the glass: his blurred shape on the frosted pane. He sits,
+// rocks, stands, reaches for the handle, and turns away while you record.
+// It never lunges, never grows fast: every pose change is a slow cross-fade.
+import { drawnTex } from './kit.js';
+
+const W = 48;
+const H = 64;
+
+function figure(g, pose, sway) {
+  const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const poly = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+  const x = 24 + sway;
+  if (pose === 'sit' || pose === 'rock') { dot(x, 36, 7); poly([[x - 13, 64], [x - 9, 44], [x + 9, 44], [x + 13, 64]]); }
+  if (pose === 'stand') { dot(x, 18, 7); poly([[x - 11, 64], [x - 10, 26], [x + 10, 26], [x + 11, 64]]); }
+  if (pose === 'reach') { dot(x - 2, 19, 7); poly([[x - 13, 64], [x - 12, 27], [x + 8, 27], [x + 9, 64]]); poly([[x + 6, 29], [x + 18, 44], [x + 16, 48], [x + 3, 36]]); }
+  if (pose === 'close') { dot(x, 21, 12); poly([[x - 22, 64], [x - 17, 33], [x + 17, 33], [x + 22, 64]]); }
+  if (pose === 'away') { dot(x + 5, 36, 6); poly([[x - 5, 64], [x - 2, 44], [x + 12, 44], [x + 15, 64]]); }
+}
+
+export function makeSilhouette() {
+  const state = { pose: 'none', prev: 'none', mix: 1, t: 0, lit: 1 };
+  const sh = drawnTex(W, H, (g) => {
+    const l = state.lit;
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, `rgb(${(183 * l) | 0},${(200 * l) | 0},${(207 * l) | 0})`);
+    grad.addColorStop(1, `rgb(${(130 * l) | 0},${(150 * l) | 0},${(160 * l) | 0})`);
+    g.filter = 'none';
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    g.filter = 'blur(2px)';
+    const sway = (p) => (p === 'rock' ? Math.sin(state.t * 1.3) * 3 : Math.sin(state.t * 0.6) * 0.6);
+    for (const [p, a] of [[state.prev, 1 - state.mix], [state.pose, state.mix]]) {
+      if (p === 'none' || a <= 0.01) continue;
+      g.fillStyle = `rgba(39,50,58,${a * 0.92})`;
+      figure(g, p, sway(p));
+    }
+    g.filter = 'none';
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = 'rgba(255,255,255,.07)';
+      g.fillRect((Math.random() * W) | 0, (Math.random() * H) | 0, 1, 1);
+    }
+  });
+
+  let acc = 0;
+  return {
+    tex: sh.tex,
+    get pose() { return state.pose; },
+    set(pose) {
+      if (pose === state.pose) return;
+      state.prev = state.pose;
+      state.pose = pose;
+      state.mix = 0;
+    },
+    light(v) { state.lit = v; },
+    update(dt) {
+      state.t += dt;
+      state.mix = Math.min(1, state.mix + dt * 0.45);
+      acc += dt;
+      if (acc > 0.1) { acc = 0; sh.redraw(); }
+    },
+  };
+}

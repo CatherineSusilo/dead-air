@@ -1,86 +1,60 @@
-# DEAD AIR
+# DEAD AIR: PLAYBACK
 
-*The more you listen, the closer it gets.*
+*SAVE HIM.*
 
-A browser-based 3D psychological horror game. You're a night-shift sound
-technician alone in an underground recording room with three tools — a
-frequency tuner, a directional microphone, and a tape recorder. Station
-Control gives you six tasks. Something in the facility counts every
-sound you make.
+A browser game about one night: the last one your father sleeps at home. You
+have one recorder, one blank tape and seven hours. First person, one living
+room, 8 PM to 3 AM, seven endings. Low-poly, PS1-era, built with Three.js and
+the Web Audio API.
 
-Low-poly, PS1-era, analog-industrial aesthetic. Built with Three.js and
-the Web Audio API — the entire soundscape is synthesized or generated,
-there are no engine assets.
+> **Placeholder build.** Every sound is synthesized in the browser (voices are
+> wordless murmurs with captions) and every object is a stand-in shape. The
+> lullaby melody and the memory-shelf text are drafts for the team to replace.
+
+Content note: dementia, a parent's illness, grief and family conflict.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev
-# open http://localhost:5173 — click BEGIN SHIFT
+npm run dev          # http://localhost:5173
+npm test             # the ending rules
+npm run build        # static site in dist/, runs from any folder
 ```
 
-Production build:
+## Playing
 
-```bash
-npm run build && npm run preview
-```
+Headphones recommended. Click things in the room, or the matching buttons on
+the right. Drag or use the arrow keys to look. Number keys pick choices; at the
+piano, `A S D F G H J K L` are the keys. Settings: gentle mode, reduce motion,
+large captions. Every sound has a written line on screen.
 
-## How to play
+Reaching 1 AM saves a checkpoint, so "Return to the fork" on the title screen
+replays the endings without replaying the evening.
 
-| Input | Action |
-|-------|--------|
-| Mouse | look around · hover equipment to raise the console · drag dials |
-| `A` / `D` | tune the radio down / up |
-| `Q` / `E` | rotate the directional mic |
-| `R` | record / stop recording |
-| `P` | play tape |
-| `F` or click | interact — grab the tape in the trash, turn the door wheel |
-| `T` | transmit (very loud. it hears it.) |
+## Layout
 
-### The six tasks
+| path | what is there |
+|---|---|
+| `src/game/state.js` | save state, Wear, Agitation and the ending rules (pure, tested) |
+| `src/game/night.js` | 8:04 PM to 12:58 AM: tasks one to five and the four memories |
+| `src/game/free.js` | the fork: the deck, the door, the phone |
+| `src/game/endings.js` | the seven endings and the near-miss scene |
+| `src/game/panels.js` | needle tuning, Answer Keys, door taps, Splice Bench, pills, checklist |
+| `src/story/` | dialogue, sound cues, lullaby notes, memory shelf |
+| `src/scene/`, `src/postfx/` | the room, hero objects, memory eras, the PS1 pass |
+| `src/audio/` | synthesized stand-ins and the file manifest |
 
-1. Tune the radio to **87.4 MHz** (hold `D` — line the needle onto the red tick)
-2. Aim the mic at the noise (`Q`/`E` — the meter peaks when you're close)
-3. Record a tape (`R` for at least 2 seconds)
-4. Play it back (`P` — listen for what's underneath)
-5. Recover and play the tape in the trash can
-6. **Stay silent. Do not touch anything.**
+## Adding real assets
 
-Each task is timed. Run out and the scratching in the walls reaches you.
+Nothing is generated while the game runs; assets are committed files.
 
-### Ways to die
+- Audio: `docs/audio-cue-sheet.md` (`npm run cue-sheet`), then list each id in `public/audio/manifest.json`.
+- Models: `docs/meshy-plan.md`, then `public/models/manifest.json`.
+- API keys go in `.env.local`, never in `src/` or `public/`.
+- ElevenLabs shipping audio is to be generated on a paid plan; nobody is cloned.
 
-- Miss a task deadline — it comes through the door
-- Open the door when the voice tells you to — `SIGNAL LOST`
-- Leave the radio locked on a loud signal too long — it hears the carrier
+## Testing a late night
 
-### How to win
-
-Complete all six tasks, then make **zero noise** during the final moment.
-*"Please stop making noise"* is literal — stay silent and you make it to
-`06:00 — SHIFT COMPLETE`.
-
-## Tech
-
-- **Three.js** — procedural low-poly room, equipment, entity; no models
-- **Web Audio API** — static, radio processing, formant voices, spatialized
-  emitters, convolution reverb, countdown claw-taps, door bursts
-- **ElevenLabs** — real voice lines (`public/voice/`) and sound effects
-  (`public/sfx/`) generated at build time via `@elevenlabs/elevenlabs-js`
-- **Vite** — dev server + bundler
-
-### Regenerating audio
-
-The committed `.mp3` files mean the game works without an API key —
-synth fallbacks cover anything missing. To regenerate with real voices:
-
-```bash
-npx -y @elevenlabs/cli@latest onboard init   # stores key in .env.local
-npm run voice                                 # writes public/voice + public/sfx
-```
-
-## Debug
-
-`window.__da` exposes the director, tuner, mic, recorder, refs, HUD and
-audio engine for poking at game state from the console.
+In the browser console, `__da.fork({ answers: 4, aids: true })` jumps to 1 AM
+with that night behind you. Add `?fast` to the URL to shorten the waits.

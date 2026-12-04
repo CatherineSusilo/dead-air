@@ -1,15 +1,20 @@
-// Core audio engine. Everything is synthesized — no audio assets.
+// Core Web Audio graph, plus the manifest of committed audio files. Anything
+// not listed in the manifest is synthesized, so the game is complete without
+// a single file.
 
 class AudioEngine {
   constructor() {
     this.ctx = null;
-    this.master = null;
-    this.radioBus = null;   // headphone/radio content (static, voices)
-    this.roomBus = null;    // sounds physically in/around the room
-    this.micBus = null;     // directional mic monitor (a copy of emitters)
-    this.reverb = null;
-    this.noiseBuf = null;
+    this.manifest = { voice: [], sfx: [], music: [] };
+    this._buffers = new Map();
     this._started = false;
+  }
+
+  async loadManifest() {
+    try {
+      const r = await fetch('./audio/manifest.json');
+      if (r.ok) Object.assign(this.manifest, await r.json());
+    } catch { /* no files yet: synth everything */ }
   }
 
   start() {
@@ -19,37 +24,38 @@ class AudioEngine {
 
     this.master = ctx.createGain();
     this.master.gain.value = 0.9;
+    // a gentle limiter: nothing in this game is allowed to jump out at you
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.ratio.value = 6;
-    this.master.connect(comp).connect(ctx.destination);
+    comp.threshold.value = -20;
+    comp.ratio.value = 8;
+    comp.attack.value = 0.005;
+    this.deadAirGate = ctx.createGain();
+    this.master.connect(comp).connect(this.deadAirGate).connect(ctx.destination);
 
-    this.radioBus = ctx.createGain(); // dry-ish, slight room
-    this.radioBus.gain.value = 1;
-    this.roomBus = ctx.createGain();
-    this.roomBus.gain.value = 1;
-    this.micBus = ctx.createGain();   // mic monitor feed, band-limited feel
-    this.micBus.gain.value = 1;
+    // the whine bypasses the limiter and reverb; it is capped where it is made
+    this.raw = this.deadAirGate;
 
-    // cheap generated-impulse reverb for concrete room
     this.reverb = ctx.createConvolver();
-    this.reverb.buffer = this._impulse(1.6, 2.2);
+    this.reverb.buffer = this._impulse(1.8, 2.4);
     this.revGain = ctx.createGain();
-    this.revGain.gain.value = 0.28;
+    this.revGain.gain.value = 0.3;
     this.reverb.connect(this.revGain).connect(this.master);
 
-    this.radioBus.connect(this.master);
-    this.roomBus.connect(this.master);
-    const micFilter = ctx.createBiquadFilter(); // mic sounds slightly canned
-    micFilter.type = 'bandpass';
-    micFilter.frequency.value = 900;
-    micFilter.Q.value = 0.5;
-    this.micBus.connect(micFilter).connect(this.master);
-
-    // send taps to reverb
-    this.roomBus.connect(this.reverb);
-
-    this.noiseBuf = this._noise(2);
+    const bus = (g, wet) => {
+      const n = ctx.createGain();
+      n.gain.value = g;
+      n.connect(this.master);
+      if (wet) {
+        const send = ctx.createGain();
+        send.gain.value = wet;
+        n.connect(send).connect(this.reverb);
+      }
+      return n;
+    };
+    this.room = bus(1, 0.7);    // sounds physically in the house
+    this.song = bus(0.9, 0.5);  // the lullaby
+    this.voice = bus(1, 0.2);
+    this.noiseBuf = this._noise(3);
     this._started = true;
   }
 
@@ -63,33 +69,73 @@ class AudioEngine {
 
   _impulse(seconds, decay) {
     const rate = this.ctx.sampleRate;
-    const len = Math.floor(rate * seconds);
+    const len = Math.max(1, Math.floor(rate * seconds));
     const buf = this.ctx.createBuffer(2, len, rate);
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-      }
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
     }
     return buf;
   }
 
-  noiseSource(loop = true) {
+  // dead air: the room gets smaller as the tape wears
+  setRoomSize(seconds, wet) {
+    if (!this.ctx) return;
+    if (Math.abs((this._roomSize ?? 1.8) - seconds) > 0.05) {
+      this._roomSize = seconds;
+      this.reverb.buffer = this._impulse(seconds, 2.4);
+    }
+    this.revGain.gain.setTargetAtTime(wet, this.ctx.currentTime, 0.8);
+  }
+
+  // true silence for `seconds`, cut rather than faded
+  deadAir(seconds = 3) {
+    if (!this.ctx) return;
+    const g = this.deadAirGate.gain;
+    const t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(0, t);
+    g.setValueAtTime(0, t + seconds);
+    g.linearRampToValueAtTime(1, t + seconds + 0.4);
+  }
+
+  noise(loop = true) {
     const s = this.ctx.createBufferSource();
     s.buffer = this.noiseBuf;
     s.loop = loop;
     return s;
   }
 
-  // Panner for a bearing in degrees (0 = ahead of player, ±90 sides, 180 behind).
-  panner(bearingDeg, distance = 1) {
-    const pan = this.ctx.createStereoPanner();
-    pan.pan.value = Math.sin((bearingDeg * Math.PI) / 180) *
-      (Math.abs(bearingDeg) > 90 ? -1 : 1) * 0.9;
+  panned(pan, dest) {
+    const p = this.ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    p.connect(dest);
+    return p;
+  }
+
+  has(kind, id) { return this.manifest[kind]?.includes(id) ?? false; }
+
+  buffer(path) {
+    let p = this._buffers.get(path);
+    if (!p) {
+      p = fetch(path)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((ab) => this.ctx.decodeAudioData(ab))
+        .catch(() => null);
+      this._buffers.set(path, p);
+    }
+    return p;
+  }
+
+  play(buf, dest, { rate = 1, gain = 1, when = 0 } = {}) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
     const g = this.ctx.createGain();
-    g.gain.value = 1 / (1 + distance * 0.6);
-    pan.connect(g);
-    return { input: pan, output: g };
+    g.gain.value = gain;
+    src.connect(g).connect(dest);
+    src.start(this.ctx.currentTime + when);
+    return src;
   }
 
   now() { return this.ctx ? this.ctx.currentTime : 0; }

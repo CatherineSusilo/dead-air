@@ -1,0 +1,158 @@
+// Everything on screen that isn't the 3D room. All interaction is real buttons,
+// so keyboard, screen reader and test harness all work the same way.
+
+const $ = (sel) => document.querySelector(sel);
+
+export const FAST = new URLSearchParams(location.search).has('fast');
+export const sleep = (seconds) => new Promise((r) => setTimeout(r, seconds * 1000 * (FAST ? 0.04 : 1)));
+
+export const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter((k) => k !== null && k !== undefined && k !== false));
+  return n;
+};
+export const btn = (label, onclick, props = {}) => el('button', { type: 'button', textContent: label, onclick, ...props });
+
+export class UI {
+  constructor() {
+    this.hud = $('#hud');
+    this.narration = $('#narration');
+    this.choices = $('#choices');
+    this.things = $('#things');
+    this.captionEl = $('#caption');
+    this.sounds = $('#sounds');
+    this.panelEl = $('#panel');
+    this.veilEl = $('#veil');
+    this.meterCtx = $('#meter canvas').getContext('2d');
+    this._capTimer = 0;
+    this.paused = false;
+
+    addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (/^[1-9]$/.test(e.key)) {
+        const b = this.choices.children[Number(e.key) - 1];
+        if (b && !b.disabled) b.click();
+      }
+      if (e.key === ' ' || e.key === 'Enter') {
+        const next = this.narration.querySelector('button');
+        if (next && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); next.click(); }
+      }
+    });
+  }
+
+  show() { this.hud.hidden = false; }
+  // the player is reading or working: the night holds still for them
+  busy() { return this.paused || !this.panelEl.hidden || this.narration.childElementCount > 0 || this.veilEl.classList.contains('on'); }
+  clock(label) { $('#clock').textContent = label; }
+  objective(text = '') { $('#objective').textContent = text; }
+
+  // a spoken line
+  caption(speaker, text, seconds) {
+    clearTimeout(this._capTimer);
+    this.captionEl.replaceChildren(el('span', { className: 'speaker', textContent: speaker }), text);
+    this._capTimer = setTimeout(() => this.captionEl.replaceChildren(), Math.max(1800, seconds * 1000 + 900));
+  }
+
+  // a sound's visual twin
+  sound(text, seconds = 2) {
+    const p = el('p', { textContent: `[ ${text} ]` });
+    this.sounds.append(p);
+    while (this.sounds.children.length > 3) this.sounds.firstChild.remove();
+    setTimeout(() => p.remove(), Math.max(2500, seconds * 1000));
+  }
+
+  // story prose. strings starting "~ " are sound lines. resolves on continue.
+  narrate(paragraphs, { next = 'Continue' } = {}) {
+    return new Promise((res) => {
+      const done = () => { this.narration.replaceChildren(); res(); };
+      this.narration.replaceChildren(
+        ...paragraphs.filter(Boolean).map((t) => (t.startsWith('~ ')
+          ? el('p', { className: 'snd', textContent: t.slice(2) })
+          : el('p', { textContent: t }))),
+        el('div', { className: 'row' }, btn(next, done)),
+      );
+      this.narration.scrollTop = 0;
+    });
+  }
+
+  // options: [{ id, label, small, disabled, why }]
+  choose(options) {
+    return new Promise((res) => {
+      this.choices.replaceChildren(...options.map((o, i) => {
+        const b = btn('', () => { this.choices.replaceChildren(); res(o.id); }, { disabled: !!o.disabled });
+        b.dataset.id = o.id;
+        const small = o.disabled ? o.why : o.small;
+        b.append(el('span', { className: 'k', textContent: String(i + 1) }), o.label);
+        if (small) b.append(el('small', { textContent: small }));
+        return b;
+      }));
+    });
+  }
+
+  setThings(list, onPick) {
+    this.things.replaceChildren(...list.map((t) => {
+      const b = btn(t.label, () => onPick(t.id), { disabled: !!t.disabled, title: t.why || '', className: t.primary ? 'primary' : '' });
+      b.dataset.id = t.id;
+      return b;
+    }));
+  }
+
+  clearThings() { this.things.replaceChildren(); }
+
+  tooltip(text, x, y) {
+    const t = $('#tooltip');
+    if (!text) { t.style.display = 'none'; return; }
+    t.textContent = text;
+    t.style.display = 'block';
+    t.style.left = `${x}px`;
+    t.style.top = `${y}px`;
+  }
+
+  // a modal mini-game surface
+  panel(title) {
+    const box = el('div', { className: 'box' }, el('h3', { textContent: title }));
+    this.panelEl.replaceChildren(box);
+    this.panelEl.hidden = false;
+    return {
+      box,
+      add: (...kids) => { box.append(...kids.filter(Boolean)); },
+      close: () => { if (this.panelEl.firstChild === box) { this.panelEl.hidden = true; this.panelEl.replaceChildren(); } },
+    };
+  }
+
+  async veil(on, caption = '') {
+    this.veilEl.querySelector('p').textContent = caption;
+    this.veilEl.classList.toggle('on', on);
+    await sleep(0.65);
+  }
+
+  // captions and sound lines belong to the place they were heard
+  hush() {
+    clearTimeout(this._capTimer);
+    this.captionEl.replaceChildren();
+    this.sounds.replaceChildren();
+  }
+
+  clearAll() {
+    this.narration.replaceChildren();
+    this.choices.replaceChildren();
+    this.hush();
+    this.clearThings();
+    this.panelEl.hidden = true;
+    this.objective('');
+  }
+
+  // the monitor's level meter: green is the hum, amber is the whine
+  meter({ hum, whine, hiss }) {
+    const g = this.meterCtx;
+    g.clearRect(0, 0, 96, 34);
+    for (let i = 0; i < 14; i++) {
+      const base = hiss * (0.5 + Math.random() * 0.5);
+      const low = i < 7 ? hum * (0.55 + 0.45 * Math.sin(i * 1.7 + performance.now() / 160) ** 2) : 0;
+      const high = i >= 11 ? whine : 0;
+      const h = Math.max(2, Math.round(Math.max(base, low, high) * 34));
+      g.fillStyle = high > base ? '#e8b25c' : low > base ? '#4fbf7a' : '#48505a';
+      g.fillRect(i * 7, 34 - h, 5, h);
+    }
+  }
+}

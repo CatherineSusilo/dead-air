@@ -7,10 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "voice": "node --env-file=.env.local scripts/gen-voice.mjs"
+    "test": "node --test test/",
+    "cue-sheet": "node scripts/cue-sheet.mjs"
   },
   "dependencies": {
-    "@elevenlabs/elevenlabs-js": "^2.78.0",
     "three": "^0.169.0"
   },
   "devDependencies": {
