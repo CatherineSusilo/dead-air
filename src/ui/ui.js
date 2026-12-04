@@ -49,8 +49,14 @@ export class UI {
   // a spoken line
   caption(speaker, text, seconds) {
     clearTimeout(this._capTimer);
-    this.captionEl.replaceChildren(el('span', { className: 'speaker', textContent: speaker }), text);
+    this.captionEl.replaceChildren(this._name(speaker), text);
     this._capTimer = setTimeout(() => this.captionEl.replaceChildren(), Math.max(1800, seconds * 1000 + 900));
+  }
+
+  _name(speaker) {
+    const name = el('span', { className: 'speaker', textContent: speaker });
+    name.dataset.who = speaker;
+    return name;
   }
 
   // a sound's visual twin

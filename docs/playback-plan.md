@@ -24,7 +24,10 @@ checkboxes as work lands.
 - [x] M4 endings: NOTHING, ARCHIVE, WRONG NAME, DUET, VAN EARLY, EDIT, BATTERY, near misses
 - [x] M5 polish: eight horror elements, gentle mode, reduce motion, captions, credits
 - [x] M6 verify: every ending in a real browser, build size
-- [ ] M7 assets (needs spend approval): ElevenLabs voices/SFX/music, Meshy objects, ladders, retextures, silhouette, era props, `assets.json`
+- [ ] M7 assets
+  - [x] Meshy proof: tape recorder at two detail levels, logged in `assets.json`
+  - [ ] Meshy bulk run: waiting for a look at the proof (`docs/meshy-plan.md`)
+  - [ ] ElevenLabs voices, SFX and music: a teammate's task (README)
 
 ## Wear budget (tuned so every gate is reachable)
 Needle drop +3, recording +6, first tape play +3, replay +7, music box winding
@@ -35,7 +38,7 @@ the fork near 18; a replay-heavy run near 45.
 - Lullaby melody (`src/story/lullaby.js`): the team writes the real one.
 - Memory-shelf glimpse text (`src/story/shelf.js`): drafted, needs team review.
 - All voice, SFX and music: synthesized in code until files exist (`docs/audio-cue-sheet.md`).
-- All 3D objects: primitive meshes until Meshy files exist (`docs/meshy-plan.md`).
+- All 3D objects except the tape recorder: primitive meshes until Meshy files exist (`docs/meshy-plan.md`).
 - Dementia support line in credits: team to choose and check.
 - Door silhouette: a painted two-frame shape on the glass (the handoff's fallback).
 - Closing credits roll: not built; the endings finish on their cards.

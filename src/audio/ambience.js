@@ -81,7 +81,7 @@ export class Ambience {
     // the name in the static: one vowel from the earliest take, buried
     if (!this.on) return;
     if (audio.has('voice', 'name_syllable')) {
-      audio.buffer('./audio/voice/name_syllable.mp3').then((b) => b && audio.play(b, this.monitorBus, { gain: 0.25 }));
+      audio.buffer(audio.file('voice', 'name_syllable')).then((b) => b && audio.play(b, this.monitorBus, { gain: 0.25 }));
     } else {
       humNote('A4', 0, 0.5, { gain: 0.025, dest: this.monitorBus, low: true, hoarse: 1.4 });
     }

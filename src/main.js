@@ -30,7 +30,7 @@ Promise.all([manifest, world.heroes.load()]).then(() => {
   const models = world.heroes.loaded > 0;
   $('#title .credit').textContent = [
     audioFiles ? 'All voices are AI-designed and fictional. Nobody is cloned. Voices, sound and music made with ElevenLabs.' : 'Placeholder build: every sound is synthesized in your browser, and no voices have been recorded yet.',
-    models ? '3D assets made with Meshy.' : 'Objects are stand-in shapes.',
+    !models ? 'Objects are stand-in shapes.' : world.heroes.loaded < 12 ? 'Some 3D objects are made with Meshy; the rest are stand-in shapes.' : '3D assets made with Meshy.',
     'Nothing is generated while you play.',
   ].join(' ');
 });

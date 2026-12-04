@@ -1,3 +1,9 @@
 {
-  "heroes": {}
+  "heroes": {
+    "recorder": {
+      "lods": ["recorder_4000.glb", "recorder_4000.glb", "recorder_600.glb", "recorder_600.glb", "recorder_600.glb", "recorder_600.glb"],
+      "rotX": -1.5708,
+      "signals": [0.083, 0, -0.008]
+    }
+  }
 }

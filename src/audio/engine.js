@@ -113,7 +113,13 @@ class AudioEngine {
     return p;
   }
 
-  has(kind, id) { return this.manifest[kind]?.includes(id) ?? false; }
+  // a manifest entry is an id (an .mp3) or a file name with its extension
+  file(kind, id) {
+    const hit = this.manifest[kind]?.find((f) => f === id || f.startsWith(`${id}.`));
+    return hit ? `./audio/${kind}/${hit === id ? `${id}.mp3` : hit}` : null;
+  }
+
+  has(kind, id) { return this.file(kind, id) !== null; }
 
   buffer(path) {
     let p = this._buffers.get(path);

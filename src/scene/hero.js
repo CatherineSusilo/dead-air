@@ -3,7 +3,10 @@
 // ladder; with the primitive stand-ins it sheds its smallest parts instead.
 //
 // manifest.json: { "heroes": { "<id>": { "lods": ["a.glb", ...6],
-//   "eras": { "a8": "b.glb" }, "rotY": 0 } } }
+//   "eras": { "a8": "b.glb" }, "rotX": 0, "rotY": 0, "signals": [x, y, z] } } }
+// A file may repeat in "lods". Some stand-in parts carry the story (the red
+// record light, the platter, the comb, the clock face, the photo): they stay
+// on top of the model, nudged by "signals".
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { psxify, M } from './kit.js';
@@ -62,15 +65,13 @@ export class Heroes {
       const holder = this.heroes[id];
       if (!holder || !spec.lods?.length) return;
       const target = visibleBox(holder).getSize(new THREE.Vector3());
-      const lods = await Promise.all(spec.lods.map(get));
-      if (!lods[0]) return;
-      const eras = {};
-      for (const [era, file] of Object.entries(spec.eras ?? {})) eras[era] = await get(file);
+      const files = [...new Set([...spec.lods, ...Object.values(spec.eras ?? {})])];
+      const scenes = await Promise.all(files.map(get));
       const fit = (model) => {
         if (!model) return null;
         psxMaterials(model);
         const wrap = new THREE.Group();
-        model.rotation.y = spec.rotY ?? 0;
+        model.rotation.set(spec.rotX ?? 0, spec.rotY ?? 0, 0, 'YXZ'); // lay it down, then turn it
         model.updateWorldMatrix(true, true);
         const bb = new THREE.Box3().setFromObject(model);
         const size = bb.getSize(new THREE.Vector3());
@@ -84,8 +85,16 @@ export class Heroes {
         holder.add(wrap);
         return wrap;
       };
-      this.models[id] = { lods: lods.map(fit), eras: Object.fromEntries(Object.entries(eras).map(([k, v]) => [k, fit(v)])) };
-      this.parts[id].forEach((m) => { m.visible = false; });
+      if (!scenes[files.indexOf(spec.lods[0])]) return;
+      const fitted = new Map(files.map((f, i) => [f, fit(scenes[i])]));
+      this.models[id] = {
+        lods: spec.lods.map((f) => fitted.get(f)),
+        eras: Object.fromEntries(Object.entries(spec.eras ?? {}).map(([k, f]) => [k, fitted.get(f)])),
+      };
+      const signals = holder.userData.signals ?? [];
+      const keeps = (mesh) => signals.some((s) => s === mesh || s.getObjectById(mesh.id));
+      this.parts[id].forEach((m) => { m.visible = keeps(m); });
+      if (spec.signals) for (const s of signals) s.position.add(new THREE.Vector3(...spec.signals));
       this.loaded++;
     }));
     this._apply();

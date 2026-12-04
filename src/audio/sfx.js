@@ -80,7 +80,7 @@ export function cue(id, { pan = 0, gain = 1, caption = true, muffle = null } = {
   }
   g.connect(out);
   if (audio.has('sfx', id)) {
-    audio.buffer(`./audio/sfx/${id}.mp3`).then((buf) => (buf ? audio.play(buf, g) : SYNTH[id]?.(g)));
+    audio.buffer(audio.file('sfx', id)).then((buf) => (buf ? audio.play(buf, g) : SYNTH[id]?.(g)));
   } else {
     SYNTH[id]?.(g);
   }

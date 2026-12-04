@@ -74,7 +74,7 @@ export function playPhrase(i, { voice = 'hum', stage = 1, at = 0, gain, dest, lo
 export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 1, phrases = phraseOrder(stage) } = {}) {
   if (!audio.ctx) return 0;
   if (audio.has('music', `lullaby_stage${stage}`)) {
-    audio.buffer(`./audio/music/lullaby_stage${stage}.mp3`).then((b) => b && audio.play(b, dest, { gain: level }));
+    audio.buffer(audio.file('music', `lullaby_stage${stage}`)).then((b) => b && audio.play(b, dest, { gain: level }));
     return 20;
   }
   if (stage >= 6) {

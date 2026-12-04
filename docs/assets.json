@@ -1,1 +1,36 @@
-{ "creditsSpent": 0, "entries": [] }
+{
+  "creditsSpent": 20,
+  "entries": [
+    {
+      "file": null,
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a23f86-5451-77cc-9cd8-a398c304726b",
+      "date": "2026-12-04",
+      "prompt": "Small handheld 1990s microcassette recorder lying flat on its back, wide shallow box, dark charcoal plastic body, speaker grille slots, cassette window with two reels on the top face, a row of chunky piano-key buttons along the front edge, one of them red, worn rounded corners. Low-poly PS1-era game prop with a clean readable silhouette."
+    },
+    {
+      "file": "public/models/recorder_4000.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "model": "inherited from preview",
+      "credits": 10,
+      "taskId": "01a23f86-dac3-76e1-b237-ad3ddb346228",
+      "date": "2026-12-04",
+      "prompt": "Hand-painted PS1-era video game texture with photographic grain. Dark charcoal plastic body with brushed silver trim, black speaker slots, a smoky cassette window showing two white tape reels and brown tape, chunky silver piano-key buttons with one bright red record button, warm saturated colours, painted scratches, scuffs and worn edges, soft shading painted into the texture. No readable text, no logos, no brand names.",
+      "after": "texture resized to 256 px",
+      "screenshot": "docs/proof/recorder.jpg"
+    },
+    {
+      "file": "public/models/recorder_600.glb",
+      "tool": "meshy remesh, triangle",
+      "targetPolycount": 600,
+      "credits": 5,
+      "taskId": "01a23f87-bd22-750a-99a2-300788f70c95",
+      "date": "2026-12-04",
+      "prompt": null,
+      "after": "textures resized to 256 px and saved as JPEG"
+    }
+  ]
+}

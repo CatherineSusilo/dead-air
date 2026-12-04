@@ -70,6 +70,7 @@ export function buildHeroes() {
   H.photo = frame();          // on the mantel
   H.photoShelf = frame();     // the memory-shelf copy; same picture
   H.photo.userData.photo = photo;
+  for (const g of [H.photo, H.photoShelf]) g.userData.signals = [g.children[1]];
 
   H.whistle = group(0, 0, 0,
     cyl(0.011, 0.014, 0.26, M(0x9aa0a6), 0, 0.015, 0),
@@ -86,21 +87,23 @@ export function buildHeroes() {
   for (let i = 0; i < 25; i++) comb.add(box(0.007, 0.012 + (i % 5) * 0.006, 0.006, cream, -0.132 + i * 0.011, 0.012, 0));
   H.musicbox = group(0, 0, 0, box(0.36, 0.11, 0.22, wood, 0, 0.055, 0), lid, comb, cyl(0.01, 0.01, 0.07, brass, 0.2, 0.06, 0));
   H.musicbox.userData.comb = comb;
+  H.musicbox.userData.signals = [comb];
 
-  const rec = box(0.035, 0.012, 0.03, M(0x9b2b20, { emissive: 0x000000 }), -0.08, 0.085, 0.07);
+  const rec = box(0.026, 0.012, 0.026, M(0x9b2b20, { emissive: 0x000000 }), -0.08, 0.085, 0.07);
   H.recorder = group(0, 0, 0,
     box(0.3, 0.075, 0.19, dark, 0, 0.038, 0),
     box(0.18, 0.006, 0.08, M(0x0d0e0f), 0.02, 0.078, -0.02),
     cyl(0.024, 0.024, 0.006, M(0x77797d), -0.03, 0.084, -0.02), cyl(0.024, 0.024, 0.006, M(0x77797d), 0.07, 0.084, -0.02),
     rec, box(0.035, 0.012, 0.03, M(0x4d5157), -0.035, 0.085, 0.07), box(0.035, 0.012, 0.03, M(0x4d5157), 0.01, 0.085, 0.07));
   H.recorder.userData.rec = rec;
+  H.recorder.userData.signals = [rec];
 
   const disc = group(-0.04, 0.115, 0, cyl(0.15, 0.15, 0.008, M(0x0c0c0c), 0, 0, 0, 20), cyl(0.04, 0.04, 0.011, brass, 0, 0, 0, 12), box(0.05, 0.012, 0.008, cream, 0.08, 0, 0));
   const plid = box(0.46, 0.3, 0.015, M(0x4a2e18), 0, 0.24, -0.2);
   plid.rotation.x = -0.25;
   const arm = group(0.17, 0.14, -0.11, box(0.012, 0.012, 0.2, M(0xb5b5b5), -0.03, 0, 0.1, -0.35));
   H.recordplayer = group(0, 0, 0, box(0.48, 0.105, 0.36, wood, 0, 0.053, 0), disc, arm, plid);
-  H.recordplayer.userData = { disc, arm };
+  H.recordplayer.userData = { disc, arm, signals: [disc, arm] };
 
   const face = clockFace();
   const dial = new THREE.Mesh(new THREE.CircleGeometry(0.085, 18), basic(face.tex));
@@ -108,6 +111,7 @@ export function buildHeroes() {
   H.clock = group(0, 0, 0, box(0.24, 0.27, 0.12, wood, 0, 0.135, 0), box(0.28, 0.025, 0.15, M(0x4a2c18), 0, 0.012, 0), cyl(0.09, 0.09, 0.12, wood, 0, 0.27, 0, 12), dial);
   H.clock.children[2].rotation.x = Math.PI / 2;
   H.clock.userData.face = face;
+  H.clock.userData.signals = [dial];
 
   const rugTex = drawnTex(64, 64, (g, s) => {
     g.fillStyle = '#6b3a33'; g.fillRect(0, 0, s, s);

@@ -69,7 +69,7 @@ export async function line(id, { pan = 0, gain = 1, rate = 1, quiet = false } = 
   if (!L) throw new Error(`unknown line ${id}`);
   let dur = estimate(L.text);
   let buf = null;
-  if (audio.ctx && audio.has('voice', id)) buf = await audio.buffer(`./audio/voice/${id}.mp3`);
+  if (audio.ctx && audio.has('voice', id)) buf = await audio.buffer(audio.file('voice', id));
   if (buf) dur = buf.duration / rate + 0.2;
   if (audio.ctx) {
     stopVoice();
