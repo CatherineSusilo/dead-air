@@ -160,6 +160,119 @@ try {
   await shot('10-results-death');
   assert.match(await b.evaluate('document.querySelector(".results h2").textContent'), /DOOR/);
 
+  const clickText = async (text) => {
+    const hit = await b.evaluate(`(() => { const n = [...document.querySelectorAll('#screen button')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)})); n?.click(); return !!n; })()`);
+    assert.ok(hit, `no button "${text}"`);
+    await b.sleep(250);
+  };
+  const setting = (label, value) => b.evaluate(`(() => {
+    const row = [...document.querySelectorAll('#screen .setting')].find((r) => r.textContent.includes(${JSON.stringify(label)}));
+    const input = row.querySelector('input, select');
+    if (input.type === 'checkbox') { if (input.checked !== ${value === true}) input.click(); }
+    else { input.value = ${JSON.stringify(value)}; input.dispatchEvent(new Event('change')); input.dispatchEvent(new Event('input')); }
+  })()`);
+  const fresh = async (query = '') => { await b.goto(`${url}${query}`); await waitState('title'); };
+  const store = (code) => b.evaluate(`(() => { const s = window.__da.session.store; ${code}; s.write(); })()`);
+
+  step('how to play, credits, and settings from the title');
+  await fresh();
+  await b.evaluate('localStorage.clear()');
+  await fresh();
+  await clickText('HOW TO PLAY');
+  await shot('12-how');
+  await clickText('BACK');
+  await clickText('CREDITS');
+  await shot('13-credits');
+  await clickText('BACK');
+  await clickText('SETTINGS');
+  await setting('Toggle instead of hold', true);
+  await setting('Mono audio', true);
+  await setting('Jumpscares', 'off');
+  await setting('Reduced flashing', true);
+  await setting('Describe the false station', true);
+  await setting('Wobbly vertices', true);
+  await setting('Master volume', '0.5');
+  await shot('14-settings');
+  await clickText('DONE');
+  await store('s.data.headphonesDone = true');
+
+  step('the settings are kept and take effect');
+  await fresh();
+  assert.deepEqual(
+    await b.evaluate('(s => [s.holdToggle, s.mono, s.scare, s.reducedFlashing, s.master])(window.__da.session.store.data.settings)'),
+    [true, true, 'off', true, 0.5],
+  );
+  await b.click('[data-mode="short"]');
+  await waitState('shift');
+  await b.sleep(600);
+  assert.equal(await b.evaluate('getComputedStyle(document.querySelector(".compass")).display'), 'block', 'mono turns the compass on');
+  await b.press('KeyT', 60);
+  await b.sleep(150);
+  assert.equal(await b.evaluate('window.__da.sim.held.feedback'), true, 'one press of T latches feedback');
+  await b.sleep(1600);
+  assert.equal(await b.evaluate('window.__da.sim.held.feedback'), false, 'the latch lets go after the burst');
+  await b.press('KeyH', 60);
+  await b.sleep(150);
+  assert.equal(await b.evaluate('window.__da.sim.held.breath'), true);
+  await b.press('KeyH', 60);
+  await b.sleep(150);
+  assert.equal(await b.evaluate('window.__da.sim.held.breath'), false);
+  await shot('15-mono-compass');
+
+  step('settings from pause, then back to the shift');
+  await b.press('Escape');
+  await b.sleep(500);
+  await clickText('SETTINGS');
+  await setting('Toggle instead of hold', false);
+  await clickText('DONE');
+  assert.equal(await b.evaluate('!!document.querySelector("#screen .pause")'), true);
+  await clickText('RESUME');
+  assert.equal(await b.evaluate('window.__da.session.paused'), false);
+
+  step('jumpscares off: a death is a fade to black');
+  await b.evaluate('window.__da.die("visitor")');
+  await b.sleep(1300);
+  assert.equal(await b.evaluate('window.__da.refs.figure.visible'), false, 'nothing lunges');
+  assert.ok(await b.evaluate('Number(getComputedStyle(document.getElementById("blackout")).opacity)') > 0.5);
+  await waitState('results', 15000);
+
+  step('daily broadcast uses the date as its seed');
+  await b.evaluate('localStorage.clear()');
+  await fresh();
+  await store('s.data.headphonesDone = true; s.data.unlocks.endless = true; s.data.unlocks.custom = true');
+  await fresh();
+  await b.click('[data-mode="daily"]');
+  await waitState('shift');
+  const today = await b.evaluate('(d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`)(new Date())');
+  assert.equal(await b.evaluate('window.__da.seed'), today);
+
+  step('custom night');
+  await fresh();
+  await b.click('[data-mode="custom"]');
+  await b.sleep(300);
+  await shot('16-custom');
+  await clickText('START');
+  await waitState('shift');
+  assert.equal(await b.evaluate('window.__da.sim.mode'), 'custom');
+  await b.sleep(1500);
+
+  step('endless runs past 6 AM and still logs the night');
+  await fresh('?bot=oracle&seed=endless');
+  await b.click('[data-mode="endless"]');
+  await waitState('shift');
+  await b.evaluate(`(() => { const da = window.__da; for (let i = 0; i < 400 && da.sim.hour < 15; i++) {
+    if (da.sim.phase === 'shift') { da.setFidelity(90); da.sim.power = 90; da.night.debug.endHour(); da.skip(0.2); } else da.skip(2);
+  } })()`);
+  await b.sleep(600);
+  assert.equal(await state(), 'shift');
+  assert.equal(await b.evaluate('window.__da.sim.hour'), 15);
+  assert.equal(await b.evaluate('document.querySelector(".clock").textContent'), '3 PM');
+  await shot('17-endless');
+  await b.evaluate('window.__da.die("visitor"); window.__da.skip(0.1)');
+  await waitState('results', 20000);
+  await b.sleep(700);
+  await shot('18-results-endless');
+
   // count the bytes of whatever the page offers as a download
   const watchBlobs = () => b.evaluate('(() => { window.__blobs = []; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (x) => { window.__blobs.push(x.size); return make(x); }; HTMLAnchorElement.prototype.click = function () {}; })()');
 

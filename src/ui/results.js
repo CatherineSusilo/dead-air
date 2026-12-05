@@ -2,6 +2,7 @@
 
 import { el, button } from './dom.js';
 import { DEATHS, CAUSE_NAMES } from '../data/captions.js';
+import { clockLabel } from '../data/balance.js';
 
 const COLORS = { damage: '#e06050', duelWon: '#9fd48a', duelLost: '#e06050', duel: '#d8b06a', lock: '#7fb0d0', power: '#e0d060', death: '#ff3020', win: '#9fd48a', stage: '#4a6b42' };
 
@@ -20,11 +21,13 @@ export function drawGraph(canvas, { history, markers, duration }) {
     g.fillStyle = '#4a6b42'; g.textAlign = 'right'; g.fillText(String(f), L - 6, y(f) + 4);
   }
   g.textAlign = 'center';
-  for (const m of markers.filter((k) => k.kind === 'hour')) {
+  const hours = markers.filter((k) => k.kind === 'hour');
+  const every = Math.max(1, Math.ceil(hours.length / 10)); // a long night labels fewer hours
+  for (const [i, m] of hours.entries()) {
     g.strokeStyle = '#2a3b28';
     g.beginPath(); g.moveTo(x(m.t), T); g.lineTo(x(m.t), H - B); g.stroke();
-    const h = Number(m.label.split(' ')[1]);
-    g.fillStyle = '#6f8a63'; g.fillText(`${h > 12 ? h - 12 : h} AM`, x(m.t), H - 10);
+    if ((i + 1) % every) continue;
+    g.fillStyle = '#6f8a63'; g.fillText(clockLabel(Number(m.label.split(' ')[1])), x(m.t), H - 10);
   }
   g.fillStyle = '#6f8a63'; g.fillText('12', x(0), H - 10);
   const last = markers[markers.length - 1];

@@ -192,9 +192,31 @@ and `?bot=novice|competent|oracle` set up a night. `?capture=1` records a fixed
 seed to a downloadable WebM; `?trailer` plays and records a scripted tour of
 about eighty seconds. `window.__da` exposes the session for automation.
 
+## Before submitting
+
+From the Chroma Awards FAQ and the Experimental & Open Format page as read on
+2026-12-04 (check the submission portal, which was not read):
+
+- [ ] a public, embeddable web link (not unlisted or password protected)
+- [ ] a download link that includes a **gameplay video**; record it with
+  `?trailer` or `?capture=1` in a normal desktop browser, with sound
+- [ ] a thumbnail
+- [ ] tool tags for sponsor tools actually used, with proof
+  (`docs/ai-usage-log.md`)
+- [ ] team and roles filled in in `CREDITS.md`
+- [ ] the plan behind every generated file confirmed (see the licensing note)
+
+The FAQ gives the closing time as **7 January 2027, 11:45 pm Pacific**.
+
 ## What has not been checked
 
-Automated tests and a headless Chrome run cover logic, flow and console errors.
-**Nobody has listened to the audio or playtested the game yet**: balance comes
-from scripted bots, and sound, difficulty, comfort, other browsers and slower
-graphics hardware still need people.
+Unit tests, bot simulations and a headless Chrome run cover logic, flow,
+settings, modes and console errors. **Nobody has listened to the audio or
+playtested the game yet.** Still open:
+
+- anything that needs ears: clicks at splices, whether the six stages and the
+  false station's anomalies can be told apart, the mix, the scares
+- whether a first-time player understands the goal within 90 seconds
+- balance with people (the numbers come from scripted bots)
+- Firefox, Edge, slower graphics hardware, and a Lighthouse run
+- Esc and pointer lock in a real browser window, and the real microphone option

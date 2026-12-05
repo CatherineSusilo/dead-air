@@ -4,6 +4,8 @@
 export const SHIFT_HOURS = 6;
 export const HOUR_SECONDS = { full: 180, short: 90 };
 export const CLOCK_LABELS = ['12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM', '6 AM'];
+// Endless keeps counting round the clock
+export const clockLabel = (hour) => CLOCK_LABELS[hour] || `${((hour + 11) % 12) + 1} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
 
 export const FIDELITY = {
   start: 100,

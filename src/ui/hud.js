@@ -4,7 +4,7 @@
 import { el, button, modifier } from './dom.js';
 import { EV } from '../core/bus.js';
 import { CMD, angleDiff } from '../sim/inputs.js';
-import { CLOCK_LABELS, NOISE, TAPES } from '../data/balance.js';
+import { clockLabel, NOISE, TAPES } from '../data/balance.js';
 import { THREATS } from '../data/threats.js';
 import { STAGE_NAMES, ROMAN } from '../data/stages.js';
 import { ITEMS } from '../data/items.js';
@@ -191,7 +191,7 @@ export function createHud({ root, command }) {
     },
     update(night) {
       const s = night.s;
-      const label = s.hour < 6 ? CLOCK_LABELS[s.hour] : `${((s.hour - 1) % 12) + 1} ${s.hour < 12 ? 'AM' : 'PM'}`;
+      const label = clockLabel(s.hour);
       if (changed('clock', label)) clock.textContent = label;
       if (changed('stage', s.stage)) stage.textContent = `RECORD ${ROMAN[s.stage - 1]} · ${STAGE_NAMES[s.stage - 1].toUpperCase()}`;
       if (changed('seed', `${s.mode}${s.seed}`)) seedLine.textContent = `${s.mode.toUpperCase()} · SEED ${s.seed}`;

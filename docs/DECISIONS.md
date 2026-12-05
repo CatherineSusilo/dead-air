@@ -105,3 +105,14 @@ real players will do; that needs playtests.
   Found by `npm run verify:audio`.
 - **Ranks have a ladder per shift length** (the spec invited tuning): with one
   ladder, nearly every Full Shift win was an S.
+
+## Other departures from the build prompt
+- **Model post-processing is partial.** `@gltf-transform` and `sharp` are not
+  installed (adding them needs a yes). The script uses them if present (dedup,
+  weld, prune, 256 px textures); there is no mesh simplification or meshopt
+  compression, since Smart Topology already sets the face count.
+- **The debug overlay steps stages with the `-` and `=` keys**, not a slider.
+- **The sim's run state lives in `sim/night.js`** instead of `sim/runState.js`,
+  and the sound compass lives in `presentation/captionView.js`.
+- **Endless hours** are labelled round the clock (7 AM … 12 PM … 3 PM), and a
+  long night's graph labels every second or third hour.
