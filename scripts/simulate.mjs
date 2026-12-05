@@ -1,6 +1,6 @@
 // Headless balance runs.
 //   npm run sim                  500 seeds, Full Shift, Normal
-//   npm run sim -- --quick       50 seeds, no file written
+//   npm run sim -- --quick       50-seed smoke run, no file written
 //   npm run sim -- --phase=M1    also record the section in docs/BALANCE.md
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -59,7 +59,8 @@ if (!isMainThread) {
   const pct = (v) => `${(v * 100).toFixed(1)}%`;
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
   const median = (a) => (a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : NaN);
-  const band = ([lo, hi], v) => (v >= lo && v <= hi ? 'ok' : 'OUT');
+  // a smoke run has too few seeds to judge a band; only the 500-seed run does
+  const band = ([lo, hi], v) => (v >= lo && v <= hi ? 'ok' : quick ? 'near? (smoke run)' : 'OUT');
   const lines = [`${N} seeds, ${mode} shift, ${difficulty}.`, ''];
   lines.push('| bot | win rate | target | median death (s) | mean score |', '|---|---|---|---|---|');
   const detail = [];

@@ -1,5 +1,6 @@
 import { audio } from './engine.js';
 import { SOURCES } from '../config.js';
+import { bearingToPosition } from './spatial.js';
 import { playFile } from './files.js';
 
 // All environmental / scare SFX, synthesized.
@@ -126,6 +127,7 @@ export function slam(bearing = -8, delay = 0) {
 
 // ---- loops ---------------------------------------------------------------
 
+// Legacy breathing loop for the old director; removed with it.
 export function breathLoop(bearing = 100) {
   const c = ctx();
   const nz = audio.noiseSource(true);
@@ -133,17 +135,20 @@ export function breathLoop(bearing = 100) {
   const g = c.createGain(); g.gain.value = 0;
   const lfo = c.createOscillator(); lfo.frequency.value = 0.42;
   const depth = c.createGain(); depth.gain.value = 0.16;
-  const base = c.createGain(); base.gain.value = 0.001;
   lfo.connect(depth);
   const env = c.createGain(); env.gain.value = 0.16;
   depth.connect(env.gain);
-  const { input, output } = audio.panner(bearing, 0.7);
+  const { input, output, panner } = audio.panner(bearing, 0.7);
   nz.connect(f).connect(env).connect(g).connect(input);
   output.connect(audio.roomBus);
   nz.start(); lfo.start();
   return {
     setLevel(v) { g.gain.linearRampToValueAtTime(v, c.currentTime + 0.4); },
-    setBearing(b) { input.pan.linearRampToValueAtTime(Math.sin(b * Math.PI / 180), c.currentTime + 0.5); },
+    setBearing(b) {
+      const p = bearingToPosition(b, 0.7);
+      panner.positionX?.linearRampToValueAtTime(p.x, c.currentTime + 0.5);
+      panner.positionZ?.linearRampToValueAtTime(p.z, c.currentTime + 0.5);
+    },
     stop() { g.gain.linearRampToValueAtTime(0, c.currentTime + 1.2); setTimeout(() => { try { nz.stop(); lfo.stop(); } catch {} }, 1500); },
   };
 }
@@ -309,7 +314,7 @@ export function noiseScream() {
   o.frequency.setValueAtTime(230, t);
   o.frequency.exponentialRampToValueAtTime(36, t + 2.4);
   const og = c.createGain(); og.gain.value = 0.55;
-  nz.connect(f).connect(e).connect(audio.master);
+  nz.connect(f).connect(e).connect(audio.scareBus);
   o.connect(og).connect(e);
   nz.start(t); nz.stop(t + 2.7);
   o.start(t); o.stop(t + 2.7);
@@ -339,7 +344,7 @@ function noiseScreamSynthOnly() {
   e.gain.setValueAtTime(0.0001, t);
   e.gain.exponentialRampToValueAtTime(1.8, t + 0.02);
   e.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
-  nz.connect(f).connect(e).connect(audio.master);
+  nz.connect(f).connect(e).connect(audio.scareBus);
   nz.start(t); nz.stop(t + 1.9);
 }
 
@@ -378,7 +383,7 @@ export function sting(intensity = 1) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(0.9 * intensity, t + 0.015);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-  g.connect(audio.master);
+  g.connect(audio.scareBus);
   for (const fq of [311, 466, 622, 1244]) {  // tritone-ish cluster
     const o = c.createOscillator(); o.type = 'sawtooth';
     o.frequency.setValueAtTime(fq * (0.97 + Math.random() * 0.06), t);
@@ -581,4 +586,190 @@ export function scanSweep() {
   e.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
   nz.connect(f).connect(e).connect(audio.radioBus);
   nz.start(t); nz.stop(t + 0.35);
+}
+
+// ---- the redesign's cues ---------------------------------------------------
+
+const dbGain = (db) => Math.pow(10, db / 20);
+
+// a short enveloped noise burst, placed
+function burstAt(bearing, distance, { type = 'bandpass', freq = 800, q = 1, peak = 0.5, at = 0, attack = 0.005, dur = 0.2, dest = null }) {
+  const c = ctx(), t = c.currentTime + at;
+  const nz = audio.noiseSource(false);
+  const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const e = c.createGain();
+  e.gain.setValueAtTime(0.0001, t);
+  e.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + attack);
+  e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  nz.connect(f).connect(e);
+  if (dest) e.connect(dest);
+  else {
+    const { input, output } = audio.panner(bearing, distance);
+    e.connect(input);
+    output.connect(audio.roomBus);
+  }
+  nz.start(t); nz.stop(t + dur + 0.05);
+}
+
+// claws dragging in the duct; louder the closer it is
+export function ventScrape(bearing, db) {
+  const g = dbGain(db) * 5;
+  for (let i = 0; i < 5; i++) {
+    burstAt(bearing, 1.4, { freq: 900 + Math.random() * 2200, q: 9, peak: g * (0.5 + Math.random() * 0.5), at: i * 0.16 + Math.random() * 0.08, attack: 0.05, dur: 0.18 });
+  }
+}
+
+export function grilleRattle(bearing) {
+  for (let i = 0; i < 9; i++) burstAt(bearing, 0.9, { freq: 2600 + Math.random() * 1500, q: 14, peak: 0.9, at: i * 0.11 + Math.random() * 0.04, dur: 0.07 });
+}
+
+// knocks on the pipe in a rhythm. A false knock comes through a radio.
+export function pipeKnock(bearing, beats, fake = false) {
+  const c = ctx();
+  const { input, output } = audio.panner(bearing, 1.1);
+  output.connect(audio.roomBus);
+  output.connect(audio.reverb);
+  let dest = input;
+  if (fake) {
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 950; bp.Q.value = 0.85;
+    const ring = c.createGain(); ring.gain.value = 0.75;
+    const lfo = c.createOscillator(); lfo.frequency.value = 55;
+    const depth = c.createGain(); depth.gain.value = 0.25;
+    lfo.connect(depth).connect(ring.gain);
+    lfo.start(); lfo.stop(c.currentTime + beats[beats.length - 1] + 1);
+    bp.connect(ring).connect(input);
+    dest = bp;
+    burstAt(0, 1, { freq: 1800, q: 0.6, peak: 0.1, dur: beats[beats.length - 1] + 0.4, attack: 0.1, dest: input });
+  }
+  for (const b of beats) {
+    const t = c.currentTime + 0.05 + b;
+    for (const [f, peak] of [[196, 0.9], [523, 0.35], [1390, 0.18]]) {
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+      const e = c.createGain();
+      e.gain.setValueAtTime(0.0001, t);
+      e.gain.exponentialRampToValueAtTime(peak, t + 0.006);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.connect(e).connect(dest); o.start(t); o.stop(t + 0.3);
+    }
+    burstAt(0, 1, { type: 'lowpass', freq: 900, peak: 0.7, at: 0.05 + b, dur: 0.1, dest });
+  }
+}
+
+// your own knuckle on the desk
+export function deskKnock() {
+  burstAt(10, 0.5, { type: 'lowpass', freq: 380, q: 2, peak: 0.9, dur: 0.12 });
+}
+
+export function drip(bearing) {
+  const c = ctx(), t = c.currentTime;
+  const o = c.createOscillator();
+  o.frequency.setValueAtTime(1500 + Math.random() * 700, t);
+  o.frequency.exponentialRampToValueAtTime(600, t + 0.09);
+  const e = c.createGain();
+  e.gain.setValueAtTime(0.0001, t);
+  e.gain.exponentialRampToValueAtTime(0.2, t + 0.004);
+  e.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+  const { input, output } = audio.panner(bearing, 1.3);
+  o.connect(e).connect(input); output.connect(audio.roomBus); output.connect(audio.reverb);
+  o.start(t); o.stop(t + 0.16);
+}
+
+export function corridorStep(bearing, step) {
+  const distance = Math.max(0.8, 6 - step);
+  footstep(bearing, distance, 0);
+  footstep(bearing, distance, 0.45);
+}
+
+export function handleRattle(bearing, seconds) {
+  for (let t = 0; t < seconds - 0.2; t += 0.19 + Math.random() * 0.09) {
+    burstAt(bearing, 0.8, { freq: 1700 + Math.random() * 1400, q: 11, peak: 0.55 + (t / seconds) * 0.6, at: t, dur: 0.1 });
+    burstAt(bearing, 0.8, { type: 'lowpass', freq: 220, peak: 0.4, at: t + 0.03, dur: 0.12 });
+  }
+}
+
+export function boltSound(on) {
+  burstAt(-8, 0.7, { type: 'lowpass', freq: on ? 300 : 700, q: 3, peak: on ? 1.1 : 0.4, dur: on ? 0.3 : 0.15 });
+  burstAt(-8, 0.7, { freq: 2400, q: 6, peak: on ? 0.5 : 0.25, dur: 0.06 });
+}
+
+// the mic feedback burst
+export function feedbackSqueal(bearing) {
+  const c = ctx(), t = c.currentTime;
+  const o = c.createOscillator(); o.type = 'square';
+  o.frequency.setValueAtTime(1400, t);
+  o.frequency.exponentialRampToValueAtTime(3300, t + 0.35);
+  const e = c.createGain();
+  e.gain.setValueAtTime(0.0001, t);
+  e.gain.exponentialRampToValueAtTime(0.35, t + 0.04);
+  e.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+  const { input, output } = audio.panner(bearing, 0.9);
+  o.connect(e).connect(input); output.connect(audio.roomBus); output.connect(audio.reverb);
+  o.start(t); o.stop(t + 0.6);
+}
+
+// wind-up whine while T is held
+export function chargeTone() {
+  const c = ctx();
+  const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(500, c.currentTime);
+  o.frequency.linearRampToValueAtTime(1300, c.currentTime + 1);
+  const g = c.createGain(); g.gain.value = 0.04;
+  o.connect(g).connect(audio.radioBus); o.start();
+  return { stop() { g.gain.setTargetAtTime(0, c.currentTime, 0.02); o.stop(c.currentTime + 0.15); } };
+}
+
+// one slow breath, right at the neck
+export function neckBreath(bearing, seconds = 2.2, level = 1) {
+  burstAt(bearing, 0.5, { freq: 520, q: 1.1, peak: 0.9 * level, attack: seconds * 0.4, dur: seconds * 0.48 });
+  burstAt(bearing, 0.5, { freq: 330, q: 1.3, peak: 0.75 * level, at: seconds * 0.55, attack: seconds * 0.15, dur: seconds * 0.4 });
+}
+
+export function cassette(kind) {
+  const clack = (at, f, peak) => burstAt(12, 0.5, { freq: f, q: 5, peak, at, dur: 0.07 });
+  if (kind === 'insert') { clack(0, 1500, 0.6); clack(0.14, 700, 0.8); }
+  else if (kind === 'eject') { clack(0, 900, 0.8); clack(0.2, 2100, 0.5); }
+  else clack(0, 2500, 0.35);
+}
+
+export function liveHit() {
+  sting(1.1);
+  burstAt(0, 1, { type: 'lowpass', freq: 130, peak: 1.4, dur: 0.7, dest: audio.scareBus });
+}
+
+export function powerDown() {
+  const c = ctx(), t = c.currentTime;
+  const o = c.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(220, t);
+  o.frequency.exponentialRampToValueAtTime(28, t + 1.8);
+  const e = c.createGain(); e.gain.setValueAtTime(0.25, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 2);
+  o.connect(e).connect(audio.roomBus); o.start(t); o.stop(t + 2.1);
+}
+
+// headphone check ping
+export function ping(bearing) {
+  const c = ctx(), t = c.currentTime;
+  const { input, output } = audio.panner(bearing, 1.2);
+  output.connect(audio.sfxBus);
+  for (let i = 0; i < 3; i++) {
+    burstAt(0, 1, { freq: 1600, q: 0.7, peak: 0.9, at: i * 0.22, dur: 0.12, dest: input });
+    const o = c.createOscillator(); o.frequency.value = 880;
+    const e = c.createGain();
+    e.gain.setValueAtTime(0.0001, t + i * 0.22);
+    e.gain.exponentialRampToValueAtTime(0.4, t + i * 0.22 + 0.01);
+    e.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.22 + 0.15);
+    o.connect(e).connect(input); o.start(t + i * 0.22); o.stop(t + i * 0.22 + 0.17);
+  }
+}
+
+// receiver static between stations
+export function staticBed() {
+  const c = ctx();
+  const nz = audio.noiseSource(true);
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.4;
+  const g = c.createGain(); g.gain.value = 0;
+  nz.connect(f).connect(g).connect(audio.radioBus);
+  nz.start();
+  return {
+    setLevel(v) { g.gain.setTargetAtTime(v, c.currentTime, 0.06); },
+    stop() { g.gain.setTargetAtTime(0, c.currentTime, 0.1); nz.stop(c.currentTime + 0.5); },
+  };
 }

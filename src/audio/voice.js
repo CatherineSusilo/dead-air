@@ -84,7 +84,7 @@ export function speak(text, { timbre = 'A', dest = null, gain = 0.8, when = 0, r
   ws.curve = distortCurve(t.dist);
   const choke = ctx.createGain(); choke.gain.value = 1;
   _chokes.add(choke);
-  choke.connect(dest || audio.radioBus);
+  choke.connect(dest || audio.voiceBus);
 
   // optional ring-mod creepiness
   let ringGain = null;
@@ -207,7 +207,7 @@ export async function playLine(id, { dest = null, gain = 0.9, timbre = 'A', rate
 
   const choke = ctx.createGain(); choke.gain.value = 1;
   _chokes.add(choke);
-  choke.connect(dest || audio.radioBus);
+  choke.connect(dest || audio.voiceBus);
 
   src.connect(g).connect(bp).connect(ws);
 
@@ -247,8 +247,8 @@ export function whisper(text, { gain = 0.35, pan = 0, when = 0, rate = 1 } = {})
   const g = ctx.createGain(); g.gain.value = gain;
   const p = ctx.createStereoPanner(); p.pan.value = pan;
   const out = ctx.createGain(); out.gain.value = 1;
-  g.connect(p).connect(out).connect(audio.roomBus);
-  // whispers live mostly in the room bus so they feel "inside" not "on the radio"
+  g.connect(p).connect(out).connect(audio.voiceBus);
+  // whispers skip the radio filter, so they feel inside the room
   const t0 = ctx.currentTime + when;
   let tt = t0;
   for (let i = 0; i < n; i++) {

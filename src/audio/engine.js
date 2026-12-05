@@ -1,56 +1,68 @@
-// Core audio engine. Everything is synthesized — no audio assets.
+// Core audio engine: the context, the mix buses and the shared generators.
+import { place, orientListener } from './spatial.js';
 
 class AudioEngine {
   constructor() {
     this.ctx = null;
-    this.master = null;
-    this.radioBus = null;   // headphone/radio content (static, voices)
-    this.roomBus = null;    // sounds physically in/around the room
-    this.micBus = null;     // directional mic monitor (a copy of emitters)
-    this.reverb = null;
-    this.noiseBuf = null;
     this._started = false;
+    this.mono = false;
+    this.levels = { master: 0.9, music: 0.9, sfx: 0.9, voice: 0.9 };
+    this.scareLevel = 1;
   }
 
   start() {
     if (this._started) return;
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     this.ctx = ctx;
+    const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
 
-    this.master = ctx.createGain();
-    this.master.gain.value = 0.9;
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.ratio.value = 6;
-    this.master.connect(comp).connect(ctx.destination);
+    this.comp = ctx.createDynamicsCompressor();
+    this.comp.threshold.value = -14;
+    this.comp.ratio.value = 8;
+    this.comp.connect(ctx.destination);
+    this.master = gain(1, this.comp);
 
-    this.radioBus = ctx.createGain(); // dry-ish, slight room
-    this.radioBus.gain.value = 1;
-    this.roomBus = ctx.createGain();
-    this.roomBus.gain.value = 1;
-    this.micBus = ctx.createGain();   // mic monitor feed, band-limited feel
-    this.micBus.gain.value = 1;
+    this.musicBus = gain(1, this.master);
+    this.sfxBus = gain(1, this.master);
+    this.voiceBus = gain(1, this.master);
+    this.scareBus = gain(1, this.master);   // stings, scaled by the jumpscare setting
+    this.radioBus = gain(1, this.sfxBus);   // static and receiver noise
+    this.roomBus = gain(1, this.sfxBus);    // things physically around the seat
+    const micFilter = ctx.createBiquadFilter();
+    micFilter.type = 'bandpass'; micFilter.frequency.value = 900; micFilter.Q.value = 0.5;
+    micFilter.connect(this.sfxBus);
+    this.micBus = gain(1, micFilter);
 
-    // cheap generated-impulse reverb for concrete room
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = this._impulse(1.6, 2.2);
-    this.revGain = ctx.createGain();
-    this.revGain.gain.value = 0.28;
-    this.reverb.connect(this.revGain).connect(this.master);
-
-    this.radioBus.connect(this.master);
-    this.roomBus.connect(this.master);
-    const micFilter = ctx.createBiquadFilter(); // mic sounds slightly canned
-    micFilter.type = 'bandpass';
-    micFilter.frequency.value = 900;
-    micFilter.Q.value = 0.5;
-    this.micBus.connect(micFilter).connect(this.master);
-
-    // send taps to reverb
+    this.revGain = gain(0.28, this.sfxBus);
+    this.reverb.connect(this.revGain);
     this.roomBus.connect(this.reverb);
 
     this.noiseBuf = this._noise(2);
     this._started = true;
+    this.setVolumes(this.levels);
+    this.setMono(this.mono);
+  }
+
+  setVolumes(levels) {
+    Object.assign(this.levels, levels);
+    if (!this._started) return;
+    const t = this.ctx.currentTime, L = this.levels;
+    this.master.gain.setTargetAtTime(L.master, t, 0.03);
+    this.musicBus.gain.setTargetAtTime(L.music, t, 0.03);
+    this.sfxBus.gain.setTargetAtTime(L.sfx, t, 0.03);
+    this.voiceBus.gain.setTargetAtTime(L.voice, t, 0.03);
+    this.scareBus.gain.setTargetAtTime(L.sfx * this.scareLevel, t, 0.03);
+  }
+
+  setScareLevel(v) { this.scareLevel = v; this.setVolumes({}); }
+
+  setMono(on) {
+    this.mono = on;
+    if (!this._started) return;
+    this.master.channelCount = on ? 1 : 2;
+    this.master.channelCountMode = on ? 'explicit' : 'max';
   }
 
   _noise(seconds) {
@@ -67,9 +79,7 @@ class AudioEngine {
     const buf = this.ctx.createBuffer(2, len, rate);
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-      }
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
     }
     return buf;
   }
@@ -81,19 +91,23 @@ class AudioEngine {
     return s;
   }
 
-  // Panner for a bearing in degrees (0 = ahead of player, ±90 sides, 180 behind).
-  panner(bearingDeg, distance = 1) {
-    const pan = this.ctx.createStereoPanner();
-    pan.pan.value = Math.sin((bearingDeg * Math.PI) / 180) *
-      (Math.abs(bearingDeg) > 90 ? -1 : 1) * 0.9;
-    const g = this.ctx.createGain();
-    g.gain.value = 1 / (1 + distance * 0.6);
-    pan.connect(g);
-    return { input: pan, output: g };
+  // A seat-relative position: connect into `input`, take `output` to a bus.
+  panner(bearing, distance = 1) {
+    return place(this.ctx, { bearing, distance, mono: this.mono, reverbSend: this.reverb });
+  }
+
+  look(yaw) { if (this._started) orientListener(this.ctx, yaw); }
+
+  // post-compressor mix, for the capture mode
+  tap() {
+    const dest = this.ctx.createMediaStreamDestination();
+    this.comp.connect(dest);
+    return dest.stream;
   }
 
   now() { return this.ctx ? this.ctx.currentTime : 0; }
   resume() { if (this.ctx?.state === 'suspended') this.ctx.resume(); }
+  suspend() { if (this.ctx?.state === 'running') this.ctx.suspend(); }
 }
 
 export const audio = new AudioEngine();

@@ -38,7 +38,7 @@ export function playFile(id, { gain = 1, bearing = null, distance = 1, rate = 1,
       output.connect(audio.roomBus);
       output.connect(audio.reverb);
     } else {
-      g.connect(audio.master);
+      g.connect(audio.scareBus);
     }
     src.start();
   });
