@@ -13,7 +13,8 @@
     "e2e": "node scripts/e2e.mjs",
     "sfx": "node --env-file-if-exists=.env.local scripts/gen-sfx.mjs",
     "music": "node --env-file-if-exists=.env.local scripts/gen-music.mjs",
-    "meshy": "node --env-file-if-exists=.env.local scripts/gen-meshy.mjs"
+    "meshy": "node --env-file-if-exists=.env.local scripts/gen-meshy.mjs",
+    "verify:audio": "node scripts/verify-audio.mjs"
   },
   "dependencies": {
     "@elevenlabs/elevenlabs-js": "^2.78.0",

@@ -205,7 +205,8 @@ export function createDegrader(ctx, track, { rng, destination, copyDestination, 
     const n = 512, curve = new Float32Array(n), drive = 1 + s * 2.5;
     for (let i = 0; i < n; i++) {
       const x = (i / (n - 1)) * 2 - 1;
-      curve[i] = s <= 0.001 ? x : Math.tanh(x * drive) / Math.tanh(drive);
+      // unity gain for quiet signal: wear squashes the peaks, it never turns the record up
+      curve[i] = s <= 0.001 ? x : Math.tanh(x * drive) / drive;
     }
     shaper.curve = curve;
   }

@@ -100,3 +100,6 @@ real players will do; that needs playtests.
 - **Three.js is built from its source modules** so the classes only GLTFLoader
   needs stay in the lazy model chunk; otherwise the first download passes 700 kB
   as soon as a model exists.
+- **Saturation has unity gain for quiet signal.** The first curve was normalised
+  to full scale, which made the record about 4 dB louder at stage II than at I.
+  Found by `npm run verify:audio`.

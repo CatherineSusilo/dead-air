@@ -4,7 +4,7 @@
 //   E2E_TRAILER=1 npm run e2e   also wait for the whole trailer
 
 import { build, preview } from 'vite';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { launch } from './cdp.mjs';
@@ -18,6 +18,15 @@ const MAX_CALLS = 120;
 const FULL_TRAILER = !!process.env.E2E_TRAILER;
 
 if (!process.argv.includes('--no-build')) await build({ root, logLevel: 'warn' });
+// download budgets
+const html = readFileSync(`${root}dist/index.html`, 'utf8');
+const initial = [...html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+\.js)"/g)].reduce((n, m) => n + statSync(`${root}dist/${m[1]}`).size, 0);
+const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(`${d}/${e.name}`) : statSync(`${d}/${e.name}`).size), 0);
+const total = size(`${root}dist`);
+console.log(`initial JS ${(initial / 1000).toFixed(0)} kB (limit 700), whole build ${(total / 1e6).toFixed(2)} MB (limit 8)`);
+assert.ok(initial > 0 && initial <= 700_000, 'initial JS over budget');
+assert.ok(total <= 8e6, 'build over 8 MB');
+
 const server = await preview({ root, preview: { port: 4177 }, logLevel: 'warn' });
 const url = server.resolvedUrls.local[0];
 const b = await launch({ width: 1280, height: 720 });
