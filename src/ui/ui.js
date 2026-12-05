@@ -13,8 +13,34 @@ export const el = (tag, props = {}, ...kids) => {
 };
 export const btn = (label, onclick, props = {}) => el('button', { type: 'button', textContent: label, onclick, ...props });
 
+// the choice slip's paper: drawn tiny and blown up with hard pixels, like a
+// PS1 texture. yellowed, foxed with stains, darker toward the torn edges.
+function grungePaper() {
+  const w = 56, h = 72;
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const g = c.getContext('2d');
+  const img = g.createImageData(w, h);
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const stains = Array.from({ length: 5 }, () => [rnd() * w, rnd() * h, 4 + rnd() * 9]);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
+      let v = 0.9 + rnd() * 0.05 - Math.max(0, 3 - edge) * 0.08;
+      for (const [sx, sy, r] of stains) { const d = Math.hypot(x - sx, y - sy); if (d < r) v -= (d > r - 1.5 ? 0.12 : 0.05); }
+      if ((y * 7 + x * 3) % 23 === 0 && rnd() > 0.5) v -= 0.08;   // creases and grime
+      v = Math.round(v * 10) / 10;                                  // banded, not smooth
+      const i = (y * w + x) * 4;
+      img.data[i] = 214 * v + 18; img.data[i + 1] = 196 * v + 10; img.data[i + 2] = 150 * v; img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c.toDataURL();
+}
+
 export class UI {
   constructor() {
+    document.documentElement.style.setProperty('--paper', `url(${grungePaper()})`);
     this.hud = $('#hud');
     this.narration = $('#narration');
     this.choices = $('#choices');
@@ -103,8 +129,9 @@ export class UI {
         const b = btn('', () => { this.choices.replaceChildren(); res(o.id); }, { disabled: !!o.disabled });
         b.dataset.id = o.id;
         const small = o.disabled ? o.why : o.small;
-        b.append(el('span', { className: 'k', textContent: String(i + 1) }), o.label);
-        if (small) b.append(el('small', { textContent: small }));
+        // a bullet, like a line on a slip of paper; the number key still works
+        b.setAttribute('aria-keyshortcuts', String(i + 1));
+        b.append(el('span', { className: 'k', textContent: '•', ariaHidden: 'true' }), el('span', {}, o.label, small ? el('small', { textContent: small }) : null));
         return b;
       }));
     });
@@ -145,7 +172,7 @@ export class UI {
   async flash(text, seconds = 1.1) {
     this.flashEl.querySelector('span').textContent = text;
     this.flashEl.classList.add('on');
-    await sleep(seconds * 1000);
+    await sleep(seconds);
     this.flashEl.classList.remove('on');
   }
 

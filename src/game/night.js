@@ -7,6 +7,7 @@ import { MESSAGES, BLAME } from '../story/script.js';
 import { playPhrase, playArrangement } from '../audio/song.js';
 import { audio } from '../audio/engine.js';
 import { PHRASES, BEAT } from '../story/lullaby.js';
+import { buildPhone } from '../scene/phone.js';
 
 const THING = { piano: 'piano', stool: { pos: [-0.15, 1.02, -1.55], look: [0.1, 0.8, -2.5] } };
 
@@ -58,30 +59,31 @@ async function ageEight(g) {
   await g.flashback('a8', { enter: 'a kettle starting to boil, a radio low in the next room', back: 'the monitor hiss, then the whine, creeping back under everything', cue: 'kettle', backCue: 'fridge', spot: THING.stool }, async () => {
     if (audio.ctx) playArrangement({ file: 'flashback_take', level: 0.3 });
     const dad = g.world.people?.has('fatherYoung') ? 'fatherYoung' : 'father';
-    const KEYFACE = [0.32, 0.7, -2.6], YOU = [0.02, 0.75, -1.95];
-    g.world.people?.place(dad, [0.32, 0, -2.02], KEYFACE, 'rock');
-    g.world.people?.place('mother', [1.55, 0, -1.15], [0.1, 0.8, -2.2], null);
+    // he sits on the right of the bench, at the keys, for the whole memory:
+    // turning a seated model to face you spins him off the bench. the camera
+    // looks at him instead. Mum is in the kitchen until she calls through.
+    const KEYS = { pos: [-0.2, 0.98, -2.0], look: [-0.1, 0.72, -2.4] };   // leaning in on the bench, close enough for a child's arms
+    const HIM = { pos: [-0.3, 1.05, -1.65], look: [0.45, 1.05, -2.1] };
+    g.world.people?.place(dad, [0.42, 0, -1.95], [0.42, 0.7, -3.5], 'sit');
+    g.world.goTo(HIM);
     await g.narrate('The piano is bigger. Your feet hang above the pedals. Dad beside you, forty and enormous and warm.');
-    g.world.goTo({ pos: [-0.3, 1.05, -1.75], look: [0.55, 0.85, -2.45] });
-    g.world.people?.place(dad, [0.32, 0, -2.02], YOU, 'rock');
     await g.say('a8_right', { pan: -0.4 });
-    g.world.people?.place(dad, [0.32, 0, -2.02], KEYFACE, 'rock');
+    g.world.goTo(KEYS);
     if (audio.ctx) {
       g.ui.sound('he hums them low, rolling each one off his thumb', 6);
       await g.sleep(audio.has('music', 'dad_hum_p1') ? playArrangement({ file: 'dad_hum_p1' }) : playPhrase(0, { hoarse: 0 }));
     }
-    g.world.people?.place(dad, [0.32, 0, -2.02], YOU, 'rock');
+    g.world.goTo(HIM);
     await g.say('a8_now', { pan: -0.4 });
-    g.world.goTo({ pos: THING.stool.pos, look: [0.35, 0.75, -2.4] });
-    g.world.people?.place(dad, [0.32, 0, -2.02], KEYFACE, 'rock');
+    g.world.goTo(KEYS);
     await keysPanel(g, 0, { intro: 'Watch his hand. Five notes.', canLeave: false, fromMonitor: false, humFile: audio.has('music', 'dad_hum_p1') ? 'dad_hum_p1' : null, answerVoice: 'piano' });
     await g.say('a8_like', { pan: 0 });
-    g.world.people?.place(dad, [0.32, 0, -2.02], YOU, 'rock');
+    g.world.goTo(HIM);
     await g.say('a8_yours', { pan: -0.4 });
-    g.world.people?.setVisible('mother', true);
-    g.world.goTo({ pos: [0.4, 1.2, -1.5], look: [1.55, 1.1, -1.15] });
-    await g.say('a8_mum', { pan: 0.8 });
-    g.world.goTo({ pos: THING.stool.pos, look: [0.35, 0.75, -2.4] });
+    g.world.people?.place('mother', [-2.0, 0, 1.35], [-0.3, 1.0, -1.6], null);
+    g.world.goTo({ pos: KEYS.pos, look: [-2.0, 1.2, 1.35] });
+    await g.say('a8_mum', { pan: -0.5 });
+    g.world.goTo(HIM);
     await g.narrate('You are eight, and it is the best sound in the world.');
     await g.say('a8_rest', { pan: 0 });
     await g.say('a8_later', { pan: -0.4 });
@@ -97,13 +99,17 @@ export async function musicBox(g, { memory = false } = {}) {
   g.s.wound += 1;
   g.wear(WEAR.wind);
   if (memory) {
-    await g.flashback('a8', { enter: 'a small key turning, metal on metal', back: 'the monitor hiss, then the whine, creeping back', cue: 'boxWind', spot: { pos: [1.6, 1.12, -1.55], look: [2.85, 1.25, -1.55] } }, async () => {
+    const spot = { pos: [1.35, 1.12, -1.75], look: [2.7, 1.3, -1.05] };
+    await g.flashback('a8', { enter: 'a small key turning, metal on metal', back: 'the monitor hiss, then the whine, creeping back', cue: 'boxWind', spot }, async () => {
+      // she is the one talking: stood by the mantel, beside her box
+      g.world.people?.place('mother', [2.35, 0, -0.75], spot.pos, null);
       playBox(g);
       await g.say('box_teeth', { pan: 0.3 });
       await g.narrate('You count the notes as they come. The tune stops halfway.');
       await g.say('box_where');
       await g.narrate('She smiles at the ceiling, as if the rest were up there.');
       await g.say('box_keeps', { pan: 0.3 });
+      g.world.people?.hide('mother');
     });
   } else {
     await g.sleep(playBox(g));
@@ -159,8 +165,11 @@ export async function record(g) {
   g.world.view.recording = true;
   g.world.view.pose = 'sit';
   await g.say('isthatyou', { pan: -0.3 });
-  await g.narrate('You look at your hands on the deck. Beyond the frosted glass, the shape turns its back to you.');
+  await g.narrate('You look at your hands on the deck.');
   g.world.view.pose = 'away';
+  g.world.focus('door');
+  await g.narrate('Beyond the frosted glass, the shape turns its back to you.');
+  g.world.focus('recorder');
   const ask = await g.choose([{ id: 'ask', label: 'Ask him your name' }, { id: 'hum', label: 'Let him hum' }]);
   if (ask === 'ask') {
     g.s.asked = true;
@@ -189,7 +198,10 @@ export async function play(g) {
   await g.look([{ id: 'recorder', label: 'Put FUNERAL WEEK in the deck', primary: true }]);
   await g.narrate('Before you press play, the monitor interrupts.');
   await g.say('lid', { pan: -0.3 });
+  const k = g.world.r.kettle.position;
+  g.world.goTo({ pos: [k.x + 1.0, 1.45, k.z - 0.5], look: [k.x, k.y + 0.1, k.z] });
   await g.narrate('You go and check the lid on a kettle that is not on. It is the sort of thing he would have laughed at too.');
+  g.world.focus('recorder');
   await g.look([{ id: 'rec:play', label: 'Press play', primary: true }]);
   await g.sound('clunk', {}, 0.5);
   g.wear(WEAR.firstPlay);
@@ -211,22 +223,28 @@ export async function play(g) {
   await g.sound('clunk', {}, 0.5);
   g.wear(WEAR.firstPlay);
   await theFall(g);
+  g.world.view.doorAjar = false;
   await whiteboard(g);
 }
 
 async function funeralWeek(g) {
-  await g.flashback('a11', { enter: 'a hall after a funeral: low murmurs, a cough, a teacup on a saucer', back: 'the tape clicks off', cue: 'funeral', backCue: 'tapeStop', spot: { pos: [-1.3, 1.15, -0.4], look: [-3.4, 0.85, -0.8] } }, async () => {
+  // after the funeral, the living room: he sits on the sofa with the dust
+  // sheet half dragged off it, and comes apart. you stand by its arm, then
+  // sit down beside him
+  const STAND = { pos: [0.75, 1.15, 1.8], look: [-0.85, 0.8, 2.35] };
+  const BESIDE = { pos: [0.02, 0.92, 2.15], look: [-0.85, 0.8, 2.2] };
+  await g.flashback('a11', { enter: 'a hall after a funeral: low murmurs, a cough, a teacup on a saucer', back: 'the tape clicks off', cue: 'funeral', backCue: 'tapeStop', spot: STAND }, async () => {
     g.ui.sound('low voices through the kitchen wall: "Auntie", "the casserole", "Ruth"', 8);
     await g.sound('funeral', { pan: 0.7, caption: false }, 3);
-    // TODO: dress this memory as the funeral — the same room for now; murmurs,
-    // rain and a teacup carry it. Models (pews/chairs, flowers, family shapes)
-    // could come from Meshy when the cast GLBs land.
     const dad11 = g.world.people?.has('fatherYoung') ? 'fatherYoung' : 'father';
-    g.world.people?.place(dad11, [-2.9, 0, -0.85], [-1.3, 1.0, -0.4], 'sit');
-    await g.narrate('The house is all dust sheets and boxes. Rain on the windows. He sits at the bottom of the stairs, smaller than the man at the piano, looking at his hands.');
+    g.world.people?.place(dad11, [-0.85, 0, 2.35], [-0.85, 1, 0], 'sit');
+    g.world.people?.grieve(dad11, 'face');
+    await g.narrate('The house is all dust sheets and boxes. Rain on the windows. He has dragged the sheet half off the sofa and sits there, smaller than the man at the piano, his face in his hands.');
     await g.say('a11_cant', { pan: -0.4 });
-    await g.narrate('You are eleven. You hold the banister. You have no idea what a person says, so you say the only thing you have.');
+    await g.narrate('You are eleven. You stand by the arm of the sofa. You have no idea what a person says, so you say the only thing you have.');
     await g.say('a11_try');
+    // he takes his hands from his face to try
+    g.world.people?.grieve(dad11, 'knees');
     await g.say('a11_alright', { pan: -0.4 });
     await g.say('a11_sings', { pan: -0.4, quiet: true });
     if (audio.ctx) {
@@ -234,17 +252,19 @@ async function funeralWeek(g) {
       const t = playPhrase(2, { hoarse: 1, gain: 0.15, upTo: 2 });
       await g.sleep(t + 1);
     }
-    await g.narrate('You sit down on the stair beside him and say nothing. It is the best thing you ever did.');
+    g.world.people?.grieve(dad11, 'face');
+    g.world.goTo(BESIDE);
+    await g.narrate('You sit down on the sofa beside him and say nothing. It is the best thing you ever did.');
+    g.world.people?.grieve(dad11, null);
     g.world.people?.hide(dad11);
   });
 }
 
 async function theFall(g) {
   const sofa = { pos: [-0.4, 1.15, 1.95], look: [-1.1, 0.75, 0.2] };
-  // TODO: show the player on the sofa scrolling a phone — the handset and its
-  // glowing screen in the same PS1 grunge style. Needs a Meshy model (phone +
-  // lit screen); until then the recorder on the arm carries the scene.
   await g.flashback('fall', { enter: 'a mantel clock ticking in a silent room', back: 'the tape runs on into hiss', cue: 'clockTick', spot: sofa }, async () => {
+    // your phone in your hands, the feed scrolling itself
+    g.world.hands.holdPhone(buildPhone());
     g.sound('clockTick', { pan: 0.7 }, 0);
     await g.narrate('Headphones on, phone in hand, thumb moving on its own. The recorder on the arm of the sofa, taking in everything. You are not really listening.');
     await g.say('rug', { pan: 0 });
@@ -268,9 +288,11 @@ async function theFall(g) {
       await g.choose([{ id: 'go', label: 'GO' }]);
     }
     clearInterval(counter);
+    g.world.hands.holdPhone(null);
     g.s.waited = Math.max(counted + (counted ? 1 : 0), Math.round((performance.now() - start) / 1000), 1);
     g.ui.objective('');
     g.world.focus('door');
+    g.world.view.doorAjar = true;
     await g.narrate(g.s.waited >= 5
       ? `You count. Your body has not got the message yet. By ${g.s.waited} the clock has the whole room, and you are standing in the hall in socks.`
       : 'You are in the hall before you have decided to move.',
@@ -304,7 +326,7 @@ async function whiteboard(g) {
       await g.narrate('Too hard. It bangs through the hall like something falling. Behind the glass, the shape flinches from the door.', 'Two taps, softly. Like you are not really there.');
       g.world.view.pose = 'reach';
     } else {
-      await g.narrate('Too quick. The hand keeps moving. Two taps, with a breath between them.');
+      await g.narrate('Not quite. The hand keeps moving. Two taps, with a breath between them.');
     }
     knock = await tapPanel(g);
   }
@@ -347,10 +369,14 @@ export async function found(g) {
 }
 
 async function ageFourteen(g) {
-  const kitchen = { pos: [-0.8, 1.4, 1.1], look: [-2.8, 1.0, 1.6] };
-  await g.flashback('a14', { enter: 'teenagers laughing behind a wall, a television on', back: 'the fridge hum, and then the whine, tearing through it', cue: 'friends', backCue: 'fridge', spot: kitchen }, async () => {
-    g.sound('friends', { pan: 0.8, caption: false }, 0);
-    g.world.people?.show(g.world.people?.has('fatherYoung') ? 'fatherYoung' : 'father', 'kitchen', 'stand');
+  // you are at the door of your own room, your friends behind you; he is
+  // across in the kitchen with his back to you, at the kettle
+  const doorway = { pos: [-1.8, 1.4, 2.7], look: [-2.55, 1.15, 1.65] };
+  const dad = g.world.people?.has('fatherYoung') ? 'fatherYoung' : 'father';
+  const at = [-2.25, 0, 1.72], kettle = [-2.68, 1.0, 1.7];
+  await g.flashback('a14', { enter: 'teenagers laughing behind a wall, a television on', back: 'the fridge hum, and then the whine, tearing through it', cue: 'friends', backCue: 'fridge', spot: doorway }, async () => {
+    g.sound('friends', { pan: 0.3, caption: false }, 0);
+    g.world.people?.place(dad, at, kettle, 'idle');
     await g.narrate('The tube light makes everyone look ill. He is at the kettle, sleeves rolled, humming. He has not noticed the laughter through the wall.');
     if (audio.ctx) {
       g.ui.sound('he hums the first phrase, then the second, close and unembarrassed', 10);
@@ -362,12 +388,13 @@ async function ageFourteen(g) {
     g.s.hushWait = Math.round((performance.now() - start) / 1000);
     await g.say('teen', { pan: 0 });
     await g.narrate('A beat. Then, gently:');
+    g.world.people?.place(dad, at, doorway.pos, 'idle');
     await g.say('a14_love', { pan: -0.5 });
     await g.say('a14_alright', { pan: -0.6 });
+    g.world.people?.place(dad, at, kettle, 'idle');
     await g.sound('fridge', { pan: -0.6 }, 3);
     await g.narrate('He pours the tea. He never sings that song again.');
-    g.world.people?.hide('father');
-    g.world.people?.hide('fatherYoung');
+    g.world.people?.hide(dad);
   });
 }
 

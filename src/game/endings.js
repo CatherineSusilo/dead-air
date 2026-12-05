@@ -11,7 +11,7 @@ import { BLAME } from '../story/script.js';
 
 export const ENDINGS = {
   duet: { name: 'THE DUET', card: 'ANSWERED', note: 'The tape counter stays at zero. The whine stays gone.' },
-  wrong: { name: 'WRONG NAME', card: 'ANSWER HIM' },
+  wrong: { name: 'WRONG NAME', card: 'ANSWER HIM', note: 'One note held a semitone flat, looping under the credits.' },
   van: { name: 'VAN EARLY', card: null },
 };
 
@@ -73,7 +73,10 @@ async function blameScene(g) {
   // the selves gather — real models when the manifest has them, dark
   // stand-ins until then. either way they face you, and they point.
   const nodes = SELVES.map((sel) => {
-    if (g.world.people?.place(sel.id, sel.pos, BLAME_CAM, 'point')) return g.world.people.persons.get(sel.id).root;
+    if (g.world.people?.place(sel.id, sel.pos, BLAME_CAM, 'point')) {
+      if (sel.id !== 'player') g.world.people.blurFace(sel.id);   // the younger selves have worn away
+      return g.world.people.persons.get(sel.id).root;
+    }
     const f = accuser(sel.h);
     f.position.set(...sel.pos);
     f.rotation.y = Math.atan2(BLAME_CAM[0] - sel.pos[0], BLAME_CAM[2] - sel.pos[2]);
@@ -159,7 +162,6 @@ const SCENES = {
     g.world.setEra('black');
     g.amb.present = false;
     await g.sleep(2);
-    g.ui.veilEl.querySelector('p').textContent = 'What follows is only what you can hear.';
     await g.sound('sobscream', {}, 7);
     await g.sound('porch', { pan: 0.4 }, 5);
     await g.sound('knock', { pan: 0.4 }, 2.5);
@@ -216,26 +218,36 @@ export async function runEnding(g, { id, nearMiss }) {
   // the van ending ends in sobs and black; there is no card to come back to
   if (id === 'van') return 'again';
 
+  // the last frame holds, full screen, and the picture breaks up over it:
+  // torn slices of the same frame knocked sideways, colour-split bands,
+  // dropouts, dither and scanlines. read straight after a render, so the
+  // drawing buffer still has the frame
   const e = ENDINGS[id];
+  g.world.render();
+  const still = g.world.renderer.domElement.toDataURL('image/jpeg', 0.85);
   const box = document.querySelector('#ending');
-  const add = (tag, props) => { const n = Object.assign(document.createElement(tag), props); box.append(n); return n; };
+  const add = (tag, props, parent = box) => { const n = Object.assign(document.createElement(tag), props); parent.append(n); return n; };
   box.replaceChildren();
   box.dataset.ending = id;
-  add('p', { className: 'stamp', textContent: `ENDING ${found().length} OF 3 FOUND` });
-  add('h2', { textContent: e.name });
-  if (e.card) {
-    if (g.s.blame) add('p', { textContent: BLAME[g.s.blame].tail });
-    add('p', { className: 'card', textContent: e.card });
-    if (e.note) add('p', { className: 'note', textContent: e.note });
-  }
-  const row = add('div', { className: 'row' });
+  add('img', { className: 'still', src: still, alt: '' });
+  for (let i = 1; i <= 5; i++) add('img', { className: `slice s${i}`, src: still, alt: '' });
+  for (let i = 1; i <= 3; i++) add('i', { className: `drop d${i}` });
+  add('i', { className: 'grain' });
+  add('p', { className: 'found', textContent: `ENDING ${found().length} OF 3 FOUND` });
+  const words = add('div', { className: 'words' });
+  add('h2', { textContent: e.name }, words);
+  if (e.card) add('p', { className: 'card', textContent: e.card }, words);
+  if (e.note) add('p', { className: 'note', textContent: e.note }, words);
+  if (g.s.blame) add('p', { className: 'caption', textContent: `[ ${BLAME[g.s.blame].tail} ]` });
+  const row = add('nav', { className: 'row', ariaLabel: 'After the night' });
   return new Promise((res) => {
     const button = (label, value) => {
-      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, onclick: () => { box.hidden = true; res(value); } });
+      const b = Object.assign(document.createElement('button'), { type: 'button', onclick: () => { box.hidden = true; res(value); } });
+      b.append(Object.assign(document.createElement('span'), { className: 'k', textContent: '•', ariaHidden: 'true' }), label);
       b.dataset.id = value;
       row.append(b);
     };
-    button('Back to the fork', 'fork');
+    button('Rewind to the fork', 'fork');
     button('Start over', 'again');
     g.ui.veil(false);
     box.hidden = false;

@@ -79,11 +79,12 @@ export class Director {
   }
 
   // ---------- speaking and showing ----------
-  // Dad's tonight-voice always comes from his room: the camera turns to the
-  // door when he speaks. Any recorded lullaby already playing ducks under the
-  // line and comes back after.
+  // Dad's tonight-voice through the wall turns the camera to his door; over
+  // the baby monitor it stays wherever the scene has you. Any recorded
+  // lullaby already playing ducks under the line and comes back after.
   async say(id, opts) {
-    if (LINES[id]?.who === 'dad' && this.world.era === 'now') this.world.focus('door');
+    const l = LINES[id];
+    if (l?.who === 'dad' && l.fx !== 'monitor' && this.world.era === 'now') this.world.focus('door');
     audio.duckArrangement?.(0.08);
     try {
       const dur = await line(id, opts);

@@ -99,6 +99,10 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
   return new Promise((resolve) => {
     const notes = phraseNotes(index);
     let pos = 0, wrong = 0, misses = 0, done = false, lastInput = Date.now();
+    // you can only answer on keys you can see: tonight that means the piano
+    // spot (a line through the wall may have just turned you to his door).
+    // memories frame their own shot of the keys.
+    if (g.world.era === 'now') g.world.focus('piano');
     const oct = KEYBOARD.map((k) => g.world.keyMesh(k.note)).filter(Boolean);
     const hint = () => {
       const showHint = !done && (g.world.settings.gentle || misses >= 2 || (!find && wrong >= 1));
@@ -162,7 +166,7 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
     const onKey = (e) => {
       if (e.key === 'Escape' && canLeave) { end({ answered: false }); return; }
       const k = KEYBOARD.find((x) => x.key === e.key.toLowerCase());
-      if (k && !e.repeat) { const m = g.world.keyMesh(k.note); g.world.hands?.press(m && m.position.x > 0 ? 1 : -1); press(k.note); }
+      if (k && !e.repeat) { g.world.hands?.press(g.world.keyMesh(k.note)); press(k.note); }
     };
     addEventListener('keydown', onKey);
     g.world.keyMode = (note) => press(note);
@@ -213,7 +217,8 @@ export function tapPanel(g) {
     function judge() {
       const [a, b] = knocks;
       const gap = b ? (b.t - a.t) / 1000 : 0;
-      finish(!a?.soft || !b?.soft ? 'hard' : FAST || (gap > 0.35 && gap < 1.6) ? 'soft' : 'rushed');
+      // one soft tap and no second is too little, not too loud
+      finish(!a?.soft || (b && !b.soft) ? 'hard' : !b ? 'rushed' : FAST || (gap > 0.35 && gap < 1.6) ? 'soft' : 'rushed');
     }
     function knock() {
       if (done || frozen >= 0) return;

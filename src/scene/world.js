@@ -48,7 +48,7 @@ export class World {
     this.heroes = new Heroes(this.r.heroes);
     this.people = new People(scene);
     this.people._hall = this.r.hallBody;
-    this.hands = buildHands(camera);
+    this.hands = buildHands(this);
     this.heroes.onFigure = (img, spec) => this.r.sil.sheet(img, spec);
     this.heroes.onImage = (name, img, spec) => {
       if (name === 'photo') this.r.heroes.photo.userData.photo.setPicture(img, spec.faces);
@@ -65,7 +65,7 @@ export class World {
     this.view = {         // presentation flags the story flips
       clockRunning: false, pose: 'sit', turnedAway: false, aidsDrawerOpen: false,
       curtainsClosed: false, lampOn: false, mainOff: false, tvCovered: false, radioOff: false,
-      recording: false, spinning: false, dawn: false, doorOpen: false,
+      recording: false, spinning: false, dawn: false, doorOpen: false, doorAjar: false,
     };
     this._clockExtra = 0;
     this._pick = null;
@@ -118,7 +118,7 @@ export class World {
       }
       if (this._keyMode) {
         const note = this._castNote(e.clientX, e.clientY);
-        if (note) { const m = this.keyMesh(note); this.hands?.press(m && m.position.x > 0 ? 1 : -1); this._keyMode(note); }
+        if (note) { this.hands?.press(this.keyMesh(note)); this._keyMode(note); }
         return;
       }
       if (!this._pick) return;
@@ -428,7 +428,8 @@ export class World {
     r.curtains.forEach((c) => { c.scale.x = present && v.curtainsClosed ? 1.35 : 1; });
     r.drawer.position.x = r.drawer.userData.closedX - (v.aidsDrawerOpen ? 0.22 : 0);
     // his door eases open when the story opens it
-    this._doorK = (this._doorK ?? 0) + ((v.doorOpen ? 1 : 0) - (this._doorK ?? 0)) * (still ? 1 : 1 - Math.exp(-dt * 2.2));
+    // ajar is an inch: a crack of his lamp, nobody in it
+    this._doorK = (this._doorK ?? 0) + ((v.doorOpen ? 1 : v.doorAjar ? 0.2 : 0) - (this._doorK ?? 0)) * (still ? 1 : 1 - Math.exp(-dt * 2.2));
     r.leaf.rotation.y = -1.55 * this._doorK;
     r.underLight.visible = this._doorK < 0.5;
     // once he's actually in the doorway there's no one left on the glass —
@@ -467,7 +468,7 @@ export class World {
     this.spill.geometry.setDrawRange(0, Math.floor(this.spill.geometry.index.count * this.spillAmount / 18) * 18);
 
     this._updateMarkers(t);
-    this.people.update(dt, { doorOpen: this._doorK > 0.4 });
+    this.people.update(dt, { doorOpen: this._doorK > 0.4, still });
     this.postfx.setTime(still ? 0 : t);
   }
 

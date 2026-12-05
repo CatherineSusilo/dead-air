@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { psxify, drawnTex } from './kit.js';
 import { ROOM, HALL } from './room.js';
+import { reach, aimTo } from './hands.js';
 
 // flat drawn figures — painted the way the house's other ghosts are
 function drawMother(g, w, h) {
@@ -41,7 +42,7 @@ function drawMother(g, w, h) {
 // Where each person can stand, in room coordinates. Anchors take the hall
 // group so 'threshold' and 'hall' track the long hall as it stretches.
 const ANCHORS = {
-  threshold: { pos: (hall) => [-ROOM.W / 2 - (hall?.scale.x ?? HALL.min) + 0.45, 0, -0.7], rotY: -Math.PI / 2 },  // in his doorway, facing the room
+  threshold: { pos: (hall) => [-ROOM.W / 2 - (hall?.scale.x ?? HALL.min) + 0.45, 0, -0.7], rotY: Math.PI / 2 },   // in his doorway, facing the room (+x)
   hall:      { pos: (hall) => [-ROOM.W / 2 - (hall?.scale.x ?? HALL.min) - 0.6, 0, -0.7], rotY: -Math.PI / 2 },   // inside his room
   piano:     { pos: () => [0, 0, -2.0], rotY: Math.PI },                       // at the keys, facing out
   sofa:      { pos: () => [-0.55, 0, 2.3], rotY: Math.PI },
@@ -108,7 +109,7 @@ export class People {
         const mixer = gltf.animations?.length ? new THREE.AnimationMixer(model) : null;
         const actions = new Map();
         for (const clip of gltf.animations ?? []) actions.set(clip.name, mixer.clipAction(clip));
-        this.persons.set(id, { root, mixer, actions, clipNames: spec.clips ?? {}, current: null });
+        this.persons.set(id, { root, mixer, actions, clipNames: spec.clips ?? {}, current: null, height: spec.height ?? 1.7 });
         this.loaded++;
       } catch (e) { console.warn('person', id, e.message); }
     }));
@@ -133,16 +134,51 @@ export class People {
   place(id, pos, face, clip = 'idle') {
     const p = this.persons.get(id);
     if (!p) return false;
+    // no rig ships with a pointing clip: 'point' raises the right arm at
+    // whatever they face, on top of the idle motion (see _point)
+    p.aim = clip === 'point' ? new THREE.Vector3(face[0], face[1] - 0.15, face[2]) : null;
+    Object.assign(p, { pointT: 0, headRest: null, twitchAt: null });
     p.root.position.set(...pos);
     p.root.rotation.y = Math.atan2(face[0] - pos[0], face[2] - pos[2]);
     p.anchor = 'custom';
     p.userManaged = true;
     p.root.visible = true;
-    if (clip) this.clip(id, clip);
+    if (clip) this.clip(id, clip, p.aim ? 0 : 0.6);
+    if (p.aim) p.mixer?.update(0.001);   // take the clip's first frame, then hold it
     return true;
   }
 
   hide(id) { const p = this.persons.get(id); if (p) p.root.visible = false; }
+
+  // a smudge where the face should be, worn off like a played-out tape: a
+  // tiny hand-smeared texture blown up with hard pixels, pinned to the head
+  blurFace(id, on = true) {
+    const p = this.persons.get(id);
+    if (!p) return;
+    if (!p.smudge) {
+      const head = p.root.getObjectByName('Head');
+      if (!head) return;
+      const c = Object.assign(document.createElement('canvas'), { width: 9, height: 11 });
+      const g = c.getContext('2d');
+      for (let x = 0; x < 9; x++) {
+        for (let y = 0; y < 11; y++) {
+          const d = Math.hypot((x - 4) / 4.6, (y - 5) / 5.6);
+          if (d > 1) continue;
+          const k = 0.45 + 0.28 * Math.sin(x * 2.3 + y * 0.4) + Math.random() * 0.12;   // vertical runs
+          g.fillStyle = `rgba(${120 * k + 22 | 0},${86 * k + 14 | 0},${70 * k + 10 | 0},${d > 0.8 ? 0.75 : 1})`;
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = tex.minFilter = THREE.NearestFilter;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0x8a7464, transparent: true, depthTest: false }));
+      sprite.renderOrder = 5;
+      sprite.scale.set(p.height * 0.1 + 0.07, (p.height * 0.1 + 0.07) * 1.2, 1);
+      this.scene.add(sprite);
+      p.smudge = { sprite, head };
+    }
+    p.smudge.on = on;
+  }
   visible(id) { return this.persons.get(id)?.root.visible ?? false; }
   setVisible(id, on) { const p = this.persons.get(id); if (p) p.root.visible = on; }
 
@@ -158,10 +194,91 @@ export class People {
     p.current = name;
   }
 
+  // a man coming apart on a sofa: hunched, rocking, the sobs jolting his
+  // shoulders, his hands over his face ('face') or dropped to his knees
+  // ('knees', on his thighs). posed over his sit clip; grieve(id, null) lets him go
+  grieve(id, mode) {
+    const p = this.persons.get(id);
+    if (p) { p.grief = mode; p.griefT ??= 0; }
+  }
+
+  _grieve(p, dt, still) {
+    const b = p.gb ??= Object.fromEntries(['Spine02', 'neck', 'head_end', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'Head', 'LeftLeg', 'RightLeg', 'LeftUpLeg', 'RightUpLeg'].map((n) => [n, p.root.getObjectByName(n)]));
+    if (!b.Spine02 || !b.neck || !b.Head) return;
+    const t = (p.griefT += dt);
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(p.root.quaternion);
+    const left = new THREE.Vector3(1, 0, 0).applyQuaternion(p.root.quaternion);   // the model's left
+    const up = new THREE.Vector3(0, 1, 0);
+    const sob = still ? 0 : Math.max(0, Math.sin(t * 4.6)) ** 6 * (0.5 + 0.5 * Math.sin(t * 0.7)) * 0.12;
+    // the sit clip reclines him; aim the spine outright instead of bending
+    // its output: up, tipped forward over his knees, rocking, jolted by sobs
+    const lean = 0.42 + (still ? 0 : Math.sin(t * 1.9) * 0.1) + sob;
+    const along = (a) => up.clone().multiplyScalar(Math.cos(a)).addScaledVector(fwd, Math.sin(a));
+    p.root.updateWorldMatrix(true, true);
+    aimTo(b.Spine02, b.neck, b.Spine02.getWorldPosition(new THREE.Vector3()).add(along(lean)));
+    if (b.head_end) aimTo(b.neck, b.head_end, b.neck.getWorldPosition(new THREE.Vector3()).add(along(lean + 0.45 + sob)));
+    const head = b.Head.getWorldPosition(new THREE.Vector3());
+    for (const side of ['Left', 'Right']) {
+      const out = left.clone().multiplyScalar(side === 'Left' ? 1 : -1);
+      const target = p.grief === 'face'
+        ? head.clone().addScaledVector(along(lean + 0.45), 0.06).addScaledVector(fwd, 0.1).addScaledVector(out, 0.045)
+        : b[side + 'Leg'].getWorldPosition(new THREE.Vector3()).lerp(b[side + 'UpLeg'].getWorldPosition(new THREE.Vector3()), 0.35).add(new THREE.Vector3(0, 0.08, 0));   // on his thighs
+      reach(b, side, target, out.clone().add(new THREE.Vector3(0, -1, 0)), null);
+    }
+  }
+
+  // swing a straightened arm from the shoulder so it runs along `dir`
+  _aimArm(arm, fore, hand, dir) {
+    if (!arm || !fore) return;
+    fore.quaternion.identity();
+    hand?.quaternion.identity();
+    arm.updateWorldMatrix(true, true);
+    const a = arm.getWorldPosition(new THREE.Vector3());
+    const now = fore.getWorldPosition(new THREE.Vector3()).sub(a).normalize();
+    const world = arm.getWorldQuaternion(new THREE.Quaternion()).premultiply(new THREE.Quaternion().setFromUnitVectors(now, dir));
+    arm.quaternion.copy(arm.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+  }
+
+  // the accusation. no rig ships with one, so it is posed by hand on a body
+  // held dead still: the left arm hangs, the right comes up slowly from the
+  // side until it points at you and locks there, the head cocked, watching.
+  // every few seconds the head jerks, one frame, like a tape skipping.
+  _point(p, dt, still) {
+    const b = p.bones ??= Object.fromEntries(['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand', 'Head'].map((n) => [n, p.root.getObjectByName(n)]));
+    p.pointT += dt;
+    const t = p.pointT;
+    const out = (arm) => { const v = arm.getWorldPosition(new THREE.Vector3()).sub(p.root.position); v.y = 0; return v.normalize().multiplyScalar(0.12); };
+    if (b.LeftArm) this._aimArm(b.LeftArm, b.LeftForeArm, b.LeftHand, out(b.LeftArm).add(new THREE.Vector3(0, -1, 0)).normalize());
+    if (b.RightArm) {
+      const a = b.RightArm.getWorldPosition(new THREE.Vector3());
+      const down = out(b.RightArm).add(new THREE.Vector3(0, -1, 0)).normalize();
+      const want = p.aim.clone().sub(a).normalize();
+      const k = Math.min(1, Math.max(0, (t - 0.3) / 1.8));
+      this._aimArm(b.RightArm, b.RightForeArm, b.RightHand, down.lerp(want, k * k * (3 - 2 * k)).normalize());
+    }
+    const head = b.Head;
+    if (!head) return;
+    p.headRest ??= head.quaternion.clone();
+    p.twitchAt ??= 2.2 + Math.random() * 1.5;
+    let roll = 0.32 * Math.min(1, t / 2.2);
+    if (!still && t > p.twitchAt) { roll -= 0.4; if (t > p.twitchAt + 0.08) p.twitchAt = t + 2 + Math.random() * 2.5; }
+    head.quaternion.copy(p.headRest);
+    head.updateWorldMatrix(true, false);
+    const fwd = p.aim.clone().sub(head.getWorldPosition(new THREE.Vector3())).normalize();
+    const world = head.getWorldQuaternion(new THREE.Quaternion()).premultiply(new THREE.Quaternion().setFromAxisAngle(fwd, roll));
+    head.quaternion.copy(head.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+  }
+
   update(dt, view = {}) {
     this._t = (this._t ?? 0) + dt;
     for (const [id, p] of this.persons) {
-      p.mixer?.update(dt);
+      if (p.aim) { if (p.root.visible) this._point(p, dt, view.still); }
+      else if (!p.body) p.mixer?.update(dt);   // a driven body (hands.js) holds its pose
+      if (p.grief && p.root.visible) this._grieve(p, dt, view.still);
+      if (p.smudge) {
+        p.smudge.sprite.visible = p.smudge.on && p.root.visible;
+        if (p.smudge.sprite.visible) { p.smudge.head.getWorldPosition(p.smudge.sprite.position); p.smudge.sprite.position.y += p.height * 0.06; }
+      }
       if (p.sprite && p.root.visible) {
         if ((this._s ??= 0) < this._t - 0.12) { this._s = this._t; p.sprite.redraw(Math.sin(this._t * 0.9)); }
         p.root.children[0].rotation.y = Math.sin(this._t * 0.35) * 0.06;

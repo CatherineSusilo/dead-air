@@ -32,22 +32,32 @@
   <div id="veil"><div><h4></h4><p></p></div></div>
   <div id="flash"><span></span></div>
 
+  <!-- over the live room: the deck with the title on its label, the memory
+       shelf, and a paper slip of options. ids are wired up in main.js -->
   <section id="title">
-    <p class="stamp">TAPE ONE OF ONE</p>
-    <h1>SAVE HIM</h1>
-    <p class="sub">DEAD AIR: PLAYBACK. A story in three endings.</p>
-    <p class="note">Content note: dementia, a parent's illness, grief and family conflict. Headphones recommended.</p>
-    <fieldset id="shelf">
-      <legend>Pick three things from the memory shelf. They stay with you tonight.</legend>
-      <div></div>
-    </fieldset>
-    <div class="settings"></div>
-    <div class="row">
-      <button id="begin" type="button" disabled>BEGIN THE NIGHT</button>
-      <button id="resume" type="button" hidden>RETURN TO THE FORK</button>
+    <p class="osd" aria-hidden="true"><i class="play"></i>PLAY <span>SP</span> <span>PM 8:04</span></p>
+    <p class="osd tape-no">TAPE ONE OF ONE</p>
+    <div class="deck">
+      <img src="./ui/deck.jpg" alt="The cassette deck, a tape behind its window">
+      <div class="label">
+        <h1>SAVE HIM</h1>
+        <p class="sub">DEAD AIR: PLAYBACK. A story in three endings.</p>
+      </div>
     </div>
-    <p id="found" class="note"></p>
-    <p class="credit">Nothing is generated while you play.</p>
+    <p class="sticky">Content note: dementia, a parent's illness, grief and family conflict. Headphones recommended.</p>
+    <div class="side">
+      <fieldset id="shelf">
+        <legend>Pick three things from the memory shelf. They stay with you tonight.</legend>
+        <div></div>
+      </fieldset>
+      <div class="slip">
+        <button id="begin" type="button" disabled><span class="k" aria-hidden="true">•</span><span>Begin the night<small>Pick three things from the shelf.</small></span></button>
+        <button id="resume" type="button" hidden><span class="k" aria-hidden="true">•</span><span>Return to the fork<small>1 AM, with the evening behind you.</small></span></button>
+        <div class="settings"></div>
+        <p id="found"></p>
+      </div>
+      <p class="credit">Nothing is generated while you play.</p>
+    </div>
   </section>
 
   <section id="ending" hidden></section>

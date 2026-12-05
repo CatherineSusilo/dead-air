@@ -121,19 +121,19 @@ export function buildRoom(scene) {
   for (let i = 0; i < 22; i++) {
     const x = -0.74 + i * 0.0673 + 0.0336;
     const inOct = i >= KEY_OCT && i < KEY_OCT + KEY_WHITES.length;
-    const w = box(0.0615, 0.024, 0.15, M(inOct ? 0xe4ddc8 : 0xcfc8b2), x, 0.746, 0.31);
+    const w = box(0.0615, 0.024, 0.15, inOct ? M(0xe4ddc8, {}) : M(0xcfc8b2), x, 0.746, 0.31);
     if (inOct) { w.userData.note = KEY_WHITES[i - KEY_OCT]; w.userData.y0 = 0.746; }
     piano.add(w);
     pkeys.push(w);
     if (![2, 6].includes(i % 7) && i < 21) {
-      const b = box(0.036, 0.02, 0.09, KEY_BLACKS[i] ? M(0x141519) : black, x + 0.0336, 0.766, 0.28);
+      const b = box(0.036, 0.02, 0.09, KEY_BLACKS[i] ? M(0x141519, {}) : black, x + 0.0336, 0.766, 0.28);
       if (KEY_BLACKS[i]) { b.userData.note = KEY_BLACKS[i]; b.userData.y0 = 0.766; }
       piano.add(b);
       pkeys.push(b);
     }
   }
   piano.add(box(0.7, 0.06, 0.28, woodD, 0, 0.47, 0.75), box(0.05, 0.44, 0.05, woodD, -0.3, 0.22, 0.75), box(0.05, 0.44, 0.05, woodD, 0.3, 0.22, 0.75));
-  thing('piano', 'The piano', piano, { spot: { pos: [0, 1.32, -1.42], look: [0, 0.74, -2.45] } });
+  thing('piano', 'The piano', piano, { spot: { pos: [0, 1.2, -1.9], look: [0, 0.7, -2.38] } });   // seated on the bench
 
   const monitor = group(-0.55, 1.272, -2.66);
   const led = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.005), new THREE.MeshBasicMaterial({ color: 0x4fbf7a }));
@@ -327,13 +327,23 @@ export function buildRoom(scene) {
   root.add(counter);
   const kdrawer = group(-2.38, 0.42, 0.9, box(0.04, 0.2, 0.6, M(0x32291f), 0, 0, 0), box(0.03, 0.025, 0.14, metal, 0.03, 0, 0));
   thing('kitchendrawer', 'The kitchen drawer', kdrawer, { hit: { size: [0.12, 0.26, 0.64], at: [0, 0, 0] }, spot: { pos: [-1.4, 1.35, 0.9], look: [-2.45, 0.42, 0.9] } });
-  const kettle = group(-hx + 0.32, 0.93, 1.7, cyl(0.07, 0.09, 0.18, metal, 0, 0.09, 0), box(0.02, 0.12, 0.05, black, 0.1, 0.1, 0));
+  // a dented steel stovetop kettle, eight-sided like everything else here:
+  // turned body, spout to the room, a bakelite handle over the lid
+  const steel = M(0x8e8f86, { flatShading: true });
+  const kbody = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.096, 0.03], [0.09, 0.11], [0.066, 0.16], [0.036, 0.178], [0.03, 0.19], [0, 0.19]].map(([r, y]) => new THREE.Vector2(r, y)), 8), steel);
+  const spout = cyl(0.011, 0.021, 0.13, steel, 0.1, 0.085, 0, 6);
+  spout.rotation.z = -0.85;
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 4, 8, Math.PI), black);
+  handle.position.y = 0.19;
+  handle.rotation.y = Math.PI / 2;
+  const kettle = group(-hx + 0.32, 0.93, 1.7, kbody, spout, handle, cyl(0.016, 0.016, 0.022, black, 0, 0.2, 0, 6));
   root.add(kettle);
 
   // ---------- memory-only dressing ----------
   const dust = group(0, 0, 0);
   const sheet = M(0xb9bcc0);
-  dust.add(box(2.2, 0.96, 0.92, sheet, -0.55, 0.48, hz - 0.52), box(0.86, 1.1, 0.7, sheet, -2.2, 0.55, -2.45), box(0.55, 0.55, 0.55, M(0x8a7050), 0.9, 0.28, -0.2), box(0.45, 0.4, 0.45, M(0x8a7050), 1.0, 0.76, -0.15, 0.4));
+  // the sofa's sheet is half pulled off: over the back, a fold on the floor
+  dust.add(box(2.2, 0.62, 0.34, sheet, -0.55, 0.62, hz - 0.22), box(0.8, 0.07, 0.55, sheet, 0.75, 0.035, hz - 0.95, 0.3), box(0.86, 1.1, 0.7, sheet, -2.2, 0.55, -2.45), box(0.55, 0.55, 0.55, M(0x8a7050), 0.9, 0.28, -0.2), box(0.45, 0.4, 0.45, M(0x8a7050), 1.0, 0.76, -0.15, 0.4));
   dust.visible = false;
   root.add(dust);
 

@@ -46,6 +46,7 @@ function applySettings() {
   world.settings.still = settings.still;
   world.postfx.calm(settings.gentle);
   document.body.classList.toggle('big', settings.big);
+  document.body.classList.toggle('still', settings.still);   // CSS stills the ending's glitch too
   for (const b of document.querySelectorAll('button[data-setting]')) b.setAttribute('aria-pressed', String(settings[b.dataset.setting]));
 }
 function toggles() {
@@ -66,14 +67,21 @@ $('#menu-btn').onclick = () => { menu.hidden = !menu.hidden; };
 applySettings();
 
 // ---------- title ----------
+// behind the title, the room at night: the lamp on, his shape close on the glass
+world.goTo({ pos: [0.9, 1.45, 1.9], look: [-2.6, 1.3, -0.7] }, true);
+Object.assign(world.view, { pose: 'close', lampOn: true });
+
+// the shelf: a photo of each object (renders of the hero models) on a strip of tape
 const picked = new Set();
 $('#shelf div').append(...SHELF.map((item) => {
-  const b = btn(item.label, () => {
+  const b = btn('', () => {
     if (picked.has(item.id)) picked.delete(item.id);
     else if (picked.size < 3) picked.add(item.id);
     b.setAttribute('aria-pressed', String(picked.has(item.id)));
     $('#begin').disabled = picked.size !== 3;
+    $('#begin small').textContent = picked.size === 3 ? 'Eight o\u2019clock. The van comes at nine tomorrow.' : `Pick ${3 - picked.size} more from the shelf.`;
   });
+  b.append(el('img', { src: `./ui/shelf_${item.id}.jpg`, alt: '' }), el('span', { textContent: item.label }));
   b.dataset.id = item.id;
   b.setAttribute('aria-pressed', 'false');
   return b;

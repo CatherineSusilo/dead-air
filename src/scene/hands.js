@@ -1,98 +1,144 @@
-// First-person hands: the Meshy pair of small hands parented to the camera.
-// They stay out of the way in free play and slide up into the bottom of the
-// frame when a scene puts the player's hands on something (the piano keys).
-// The box pair stands in until the GLB arrives.
+// Your own arms: the player model (the age-8 one in the oldest memory) under
+// the camera with its head hidden, both arms placed by two-bone IK. At the
+// piano they reach the keys and the hand nearer a key goes to it and presses;
+// on the fall tape they hold the phone.
+// Needs the 'player' / 'player8' rigs from public/models/manifest.json; with
+// no rig there are simply no arms.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { psxify, M } from './kit.js';
 
-const SKIN = 0xb98d6d;
+const V = () => new THREE.Vector3();
+const Q = () => new THREE.Quaternion();
 
-function boxHand(flip) {
-  const skin = psxify(M(SKIN));
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.024, 0.095), skin));
-  for (let i = 0; i < 4; i++) {
-    const f = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.016, 0.062), skin);
-    f.position.set(-0.026 + i * 0.0175, -0.002, -0.078);
-    f.rotation.x = -0.25;
-    g.add(f);
-  }
-  const th = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.045), skin);
-  th.position.set(flip * 0.046, 0, -0.015);
-  th.rotation.y = -flip * 0.7;
-  g.add(th);
-  if (flip < 0) g.scale.x = -1;
-  return g;
+// turn `bone` so its child lands on the line towards `target`
+export function aimTo(bone, child, target) {
+  bone.updateWorldMatrix(true, true);
+  const a = bone.getWorldPosition(V());
+  const now = child.getWorldPosition(V()).sub(a).normalize();
+  const want = target.clone().sub(a).normalize();
+  const world = bone.getWorldQuaternion(Q()).premultiply(Q().setFromUnitVectors(now, want));
+  bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(world));
 }
 
-export function buildHands(camera) {
-  const g = new THREE.Group();
-  const fallback = new THREE.Group();
-  const right = boxHand(1);
-  const left = boxHand(-1);
-  fallback.add(right, left);
-  right.position.set(0.15, 0, 0);
-  left.position.set(-0.15, 0, 0);
-  right.rotation.set(-0.9, 0.15, 0);
-  left.rotation.set(-0.9, -0.15, 0);
-  g.add(fallback);
-  camera.add(g);
+// shoulder-elbow-wrist onto `target`, the elbow bending towards `pole`;
+// `fingers` (world) turns the hand that way; null leaves it with the forearm
+export function reach(b, side, target, pole, fingers = null) {
+  const arm = b[side + 'Arm'], fore = b[side + 'ForeArm'], hand = b[side + 'Hand'];
+  arm.updateWorldMatrix(true, true);
+  const s = arm.getWorldPosition(V()), e = fore.getWorldPosition(V()), h = hand.getWorldPosition(V());
+  const l1 = s.distanceTo(e), l2 = e.distanceTo(h);
+  const d = Math.min(l1 + l2 - 1e-4, s.distanceTo(target));
+  const dir = target.clone().sub(s).normalize();
+  const a = Math.acos(THREE.MathUtils.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+  const bend = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
+  aimTo(arm, fore, s.add(dir.multiplyScalar(Math.cos(a) * l1)).add(bend.multiplyScalar(Math.sin(a) * l1)));
+  aimTo(fore, hand, target);
+  if (!fingers) return;
+  hand.updateWorldMatrix(true, false);
+  const wq = hand.getWorldQuaternion(Q());
+  const now = new THREE.Vector3(0, 1, 0).applyQuaternion(wq);
+  const want = fingers.clone().normalize();
+  hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(wq.premultiply(Q().setFromUnitVectors(now, want))));
+}
 
-  // rest pose: hovering over an invisible keyboard, just under the view
-  g.position.set(0, -0.5, -0.63);
-  g.visible = false;
-
-  new GLTFLoader().loadAsync('./models/furn/hands2.glb').then((gltf) => {
-    const pair = gltf.scene;
-    pair.traverse((c) => {
-      if (!c.isMesh) return;
-      const map = c.material.map ?? null;
-      if (map) { map.magFilter = THREE.NearestFilter; map.needsUpdate = true; }
-      c.material = psxify(new THREE.MeshLambertMaterial({ map, color: map ? 0xffffff : c.material.color }));
-      c.frustumCulled = false;
-    });
-    // palms down over the keys: sized for a child's hands, fingers away
-    const bb = new THREE.Box3().setFromObject(pair);
-    const size = bb.getSize(new THREE.Vector3());
-    pair.scale.setScalar(0.15 / Math.max(size.x, size.z, 0.01));
-    bb.setFromObject(pair);
-    const c = bb.getCenter(new THREE.Vector3());
-    pair.position.set(-c.x, -bb.min.y - 0.03, -c.z - 0.16);
-    // fingers natively point +y: pitched well past flat so the curled
-    // fingertips rest down on the keys, wrists angled out like a player's
-    pair.rotation.set(-1.75, 0, 0);
-    // each half dips on its own: the side of the keybed that gets pressed
-    h._half = { handL: pair.getObjectByName('handL'), handR: pair.getObjectByName('handR') };
-    // thumbs inward, wrists out: the way hands actually rest on a keybed
-    if (h._half.handL) h._half.handL.rotation.y = 0.28;
-    if (h._half.handR) h._half.handR.rotation.y = -0.28;
-    fallback.visible = false;
-    g.add(pair);
-  }).catch(() => {});
-
+export function buildHands(world) {
+  const BONES = ['LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'Head'];
+  const REST = { Left: 'D4', Right: 'A4' };
+  const UP = new THREE.Vector3(0, 1, 0);
   const h = {
-    group: g,
     _on: false,
-    _rise: 0,          // 0 hidden below frame, 1 in playing position
-    _dip: 0,           // brief push down onto a key
-    show(on) { this._on = on; if (on) g.visible = true; },
-    press(side = 0) { this._dip = 1; this._side = side; },
+    _phone: null,
+    _body: null,
+    _x: { Left: null, Right: null },
+    _dip: { Left: 0, Right: 0 },
+    show(on) {
+      this._on = on;
+      this._x = { Left: null, Right: null };
+      if (!on && !this._phone) this._drop();
+    },
+    // the fall tape: the phone held low in both hands, the right thumb doing
+    // the scrolling. pass the phone (scene/phone.js), or null to put it down
+    holdPhone(phone) {
+      if (this._phone && this._phone !== phone) this._phone.group.removeFromParent();
+      this._phone = phone;
+      if (phone) {
+        world.camera.add(phone.group);
+        phone.group.position.set(0.02, -0.11, -0.27);
+        phone.group.rotation.set(-0.39, -0.06, 0);   // screen square to your eye
+      } else if (!this._on) this._drop();
+    },
+    press(key) {
+      if (!key || !this._body) return;
+      const x = key.getWorldPosition(V()).x;
+      const side = Math.abs(x - this._x.Left) < Math.abs(x - this._x.Right) ? 'Left' : 'Right';
+      this._x[side] = x;
+      this._dip[side] = 1;
+    },
+    _drop() {
+      const b = this._body;
+      if (!b) return;
+      b.p.root.visible = false;
+      b.p.body = false;
+      b.bones.Head.scale.setScalar(1);
+      this._body = null;
+    },
+    // put the right body under the eye, holding its first frame still
+    _take() {
+      const id = world.era === 'a8' ? 'player8' : 'player';
+      if (this._body?.id === id) return this._body;
+      this._drop();
+      const people = world.people;
+      const p = people.persons.get(id);
+      if (!p) return null;
+      const bones = Object.fromEntries(BONES.map((n) => [n, p.root.getObjectByName(n)]));
+      if (BONES.some((n) => !bones[n])) return null;
+      people.place(id, [0, 0, 0], [0, 0, 1], null);
+      people.clip(id, 'idle', 0);
+      p.mixer?.update(0.001);
+      p.body = true;
+      p.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+      p.root.updateWorldMatrix(true, true);
+      // in the body's own space: the eye a little above and in front of the head bone
+      const eye = p.root.worldToLocal(bones.Head.getWorldPosition(V())).add(new THREE.Vector3(0, 0.04, 0.07));
+      bones.Head.scale.setScalar(0.001);
+      return (this._body = { id, p, bones, eye });
+    },
     update(dt) {
-      const target = this._on ? 1 : 0;
-      this._rise += (target - this._rise) * Math.min(1, dt * 5);
-      if (!this._on && this._rise < 0.02) { g.visible = false; this._rise = 0; }
-      this._dip = Math.max(0, this._dip - dt * 6);
-      for (const [n, m] of Object.entries(this._half ?? {})) {
-        const on = (n === 'handL' ? this._side < 0 : this._side > 0) || !this._side;
-        m.position.y = on ? -this._dip * 0.03 : 0;
+      if (!this._on && !this._phone) return;
+      const b = this._take();
+      if (!b) return;
+      // face wherever the camera faces, flat on the floor, eye on the lens
+      const look = world.camera.getWorldDirection(V());
+      const yaw = Math.atan2(look.x, look.z);
+      b.p.root.rotation.y = yaw;
+      b.p.root.position.copy(world.camera.position).sub(b.eye.clone().applyAxisAngle(UP, yaw));
+      b.p.root.updateWorldMatrix(true, true);
+      const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const left = new THREE.Vector3(fwd.z, 0, -fwd.x);   // the body's own left
+      const pole = (side) => left.clone().multiplyScalar(side === 'Left' ? 1 : -1).add(new THREE.Vector3(0, -0.7, 0)).addScaledVector(fwd, -0.3);
+      if (this._phone) {
+        this._phone.update(dt);
+        const g = this._phone.group;
+        g.updateWorldMatrix(true, false);
+        const along = new THREE.Vector3(0, 1, 0).transformDirection(g.matrixWorld);   // up the phone
+        const thumb = this._phone.swiping() ? 0.012 : 0;
+        for (const side of ['Left', 'Right']) {
+          const s = side === 'Left' ? -1 : 1;
+          // the right hand holds it from behind, the left steadies it lower
+          // down; both well behind its back so the screen stays clear
+          const grip = g.localToWorld(s > 0 ? new THREE.Vector3(0.025, -0.1 + thumb, -0.05) : new THREE.Vector3(-0.05, -0.15, -0.06));
+          reach(b.bones, side, grip, pole(side), along.clone().addScaledVector(left, s > 0 ? 0.15 : -0.45));
+        }
+        return;
       }
-      const y = -0.5 + this._rise * 0.32 - this._dip * 0.05;
-      g.position.y = y;
-      // a slow idle sway so they never look frozen
-      const t = performance.now() / 1000;
-      g.position.y += Math.sin(t * 1.2) * 0.004 * this._rise;
-      g.rotation.z = Math.sin(t * 0.9) * 0.01 * this._rise;
+      for (const side of ['Left', 'Right']) {
+        const rest = world.keyMesh(REST[side])?.getWorldPosition(V());
+        if (!rest) return;
+        this._x[side] ??= rest.x;
+        this._dip[side] = Math.max(0, this._dip[side] - dt * 7);
+        // the wrist rests just in front of the keys; the fingers lie on them
+        const target = new THREE.Vector3(this._x[side], rest.y + 0.045 - this._dip[side] * 0.025, rest.z + 0.12);
+        reach(b.bones, side, target, pole(side), fwd.clone().add(new THREE.Vector3(0, -0.35, 0)).addScaledVector(left, side === 'Left' ? -0.08 : 0.08));
+      }
     },
   };
   return h;
