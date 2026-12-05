@@ -75,3 +75,8 @@ real players will do; that needs playtests.
   than letting the Mimic pick a difference nobody can hear.
 - **Pause** on Escape, lost pointer lock or a hidden tab. The duel releases the
   pointer on purpose and does not pause.
+- **Static meshes are merged at boot** (`scene/merge.js`): anything the code holds
+  a reference to is left alone. Draw calls went from 161 to 91 (budget: under 120).
+- **The secrets check** matches whole keys in every file, and the bare `sk_` /
+  `msy_` prefixes and `API_KEY` only in text files: three random bytes of an mp3
+  can spell a prefix.

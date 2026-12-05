@@ -1,6 +1,7 @@
 // Browser smoke test in the installed Chrome.
 //   npm run e2e                 build, serve, play, assert
 //   E2E_SECONDS=15 npm run e2e  shorter bot soak
+//   E2E_TRAILER=1 npm run e2e   also wait for the whole trailer
 
 import { build, preview } from 'vite';
 import { mkdirSync } from 'node:fs';
@@ -13,6 +14,8 @@ const shots = `${root}test-results`;
 mkdirSync(shots, { recursive: true });
 const SOAK = Number(process.env.E2E_SECONDS || 60);
 const MIN_FPS = Number(process.env.E2E_MIN_FPS || 50);
+const MAX_CALLS = 120;
+const FULL_TRAILER = !!process.env.E2E_TRAILER;
 
 if (!process.argv.includes('--no-build')) await build({ root, logLevel: 'warn' });
 const server = await preview({ root, preview: { port: 4177 }, logLevel: 'warn' });
@@ -86,18 +89,48 @@ try {
   assert.equal(soak.seed, 'test');
   assert.ok(soak.t - t0 > SOAK * 0.8, 'the sim keeps real time');
   assert.ok(soak.fps >= MIN_FPS, `fps ${soak.fps.toFixed(0)} below ${MIN_FPS}`);
+  assert.ok(soak.calls < MAX_CALLS, `${soak.calls} draw calls`);
   await shot('06-bot');
 
-  step('duel, mod pick');
-  await b.evaluate('window.__da.sim.phase === "shift" || window.__da.start({ mode: "short" })');
-  await b.sleep(300);
-  await b.evaluate('window.__da.duel()');
-  await b.sleep(4500);
-  assert.equal(await b.evaluate('window.__da.sim.phase !== "dead"'), true);
-  await shot('07-duel');
+  step('a duel by keyboard, then the mod pick');
+  await b.goto(url);
+  await waitState('title');
+  let picked = false;
+  // a duel can be lost; the same seeds always play out the same way
+  for (const seed of ['duel-a', 'duel-b', 'duel-c', 'duel-d', 'duel-e', 'duel-f']) {
+    await b.evaluate(`window.__da.start({ mode: "short", seed: "${seed}" })`);
+    await waitState('shift');
+    await b.sleep(300);
+    await b.evaluate('window.__da.duel()');
+    await b.waitFor('!!document.querySelector(".duel.show")', 5000);
+    if (seed === 'duel-a') {
+      await b.sleep(4000);
+      await shot('07-duel');
+      const calls = await b.evaluate('window.__da.stats.calls');
+      assert.ok(calls < MAX_CALLS, `${calls} draw calls in the duel`);
+    }
+    for (let i = 0; i < 80 && await b.evaluate('window.__da.sim.phase') === 'duel'; i++) {
+      const mine = await b.evaluate('(d => !!d && d.s.phase === "turn" && d.s.turn === "player")(window.__da.night.duel)');
+      if (mine) await b.press('KeyX');
+      await b.sleep(80);
+      await b.evaluate('window.__da.skip(1)');
+    }
+    const phase = await b.evaluate('window.__da.sim.phase');
+    assert.notEqual(phase, 'duel', 'the duel ends');
+    if (phase !== 'modpick') continue;
+    await b.sleep(500);
+    await shot('07b-modpick');
+    await b.press('Digit1');
+    await b.sleep(500);
+    assert.equal(await b.evaluate('window.__da.sim.phase'), 'shift', 'a mod is picked and the shift resumes');
+    assert.equal(await b.evaluate('!!document.querySelector(".duel.show, .modpick.show")'), false);
+    picked = true;
+    break;
+  }
+  assert.ok(picked, 'at least one seeded duel is won by always transmitting');
 
   step('winning reaches the broadcast log');
-  await b.evaluate('window.__da.start({ mode: "short" })');
+  await b.evaluate('window.__da.start({ mode: "short", seed: "retry-me" })');
   await b.sleep(500);
   await b.evaluate('window.__da.win()');
   await waitState('results', 30000);
@@ -108,7 +141,7 @@ try {
   step('retry the seed, then die');
   await b.click('.results .primary');
   await waitState('shift');
-  assert.equal(await b.evaluate('window.__da.seed'), 'test');
+  assert.equal(await b.evaluate('window.__da.seed'), 'retry-me');
   await b.sleep(1200);
   await b.evaluate('window.__da.die("visitor")');
   await b.sleep(900);
@@ -117,6 +150,39 @@ try {
   await b.sleep(900);
   await shot('10-results-death');
   assert.match(await b.evaluate('document.querySelector(".results h2").textContent'), /DOOR/);
+
+  // count the bytes of whatever the page offers as a download
+  const watchBlobs = () => b.evaluate('(() => { window.__blobs = []; const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (x) => { window.__blobs.push(x.size); return make(x); }; HTMLAnchorElement.prototype.click = function () {}; })()');
+
+  step('?capture=1 records and offers a download');
+  await b.goto(`${url}?capture=1`);
+  await waitState('title');
+  await b.waitFor('!!document.querySelector(".capture-bar button")', 10000);
+  await watchBlobs();
+  await b.click('.capture-bar button');
+  await waitState('shift');
+  await b.sleep(5000);
+  await b.click('.capture-bar button');
+  await b.waitFor('window.__blobs.length > 0', 10000);
+  const captured = await b.evaluate('window.__blobs[0]');
+  console.log(`   ${(captured / 1e6).toFixed(1)} MB webm`);
+  assert.ok(captured > 100000, 'the recording has content');
+
+  step(`?trailer ${FULL_TRAILER ? 'runs to the end' : 'starts and drives the game'}`);
+  await b.goto(`${url}?trailer`);
+  await waitState('title');
+  await b.waitFor('!!document.querySelector(".capture-bar button")', 10000);
+  await watchBlobs();
+  await b.click('.capture-bar button');
+  await waitState('shift');
+  await b.sleep(16000);
+  assert.equal(await b.evaluate('window.__da.seed'), 'TRAILER');
+  assert.ok(await b.evaluate('window.__da.sim.stage') >= 2, 'the script walks down the record');
+  await shot('11-trailer');
+  if (FULL_TRAILER) {
+    await b.waitFor('window.__blobs.length > 0', 90000);
+    console.log(`   ${(await b.evaluate('window.__blobs[0]') / 1e6).toFixed(1)} MB webm`);
+  }
 
   assert.deepEqual(b.errors, [], 'no console errors');
   console.log(`\nok — screenshots in test-results/`);

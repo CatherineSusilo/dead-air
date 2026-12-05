@@ -7,6 +7,7 @@ import { buildStudio } from './scene/studio.js';
 import { buildLighting } from './scene/lighting.js';
 import { buildDust } from './scene/dust.js';
 import { makeHandheld } from './scene/handheld.js';
+import { collectReferences, mergeStatic } from './scene/merge.js';
 import { setupPostFX } from './postfx/horror.js';
 import { createSession } from './game/session.js';
 import { audio } from './audio/engine.js';
@@ -28,6 +29,8 @@ camera.lookAt(0.3, 0.95, -2.15);
 
 const { refs, interactables, hotspots } = buildRoom(scene);
 const studio = buildStudio(scene, refs);
+// before the lights go in: from here on the static set is a handful of meshes
+mergeStatic(scene, collectReferences(refs, studio, hotspots));
 const lighting = buildLighting(scene);
 const dust = buildDust(scene);
 const postfx = setupPostFX(renderer, scene, camera);

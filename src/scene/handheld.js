@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStatic } from './merge.js';
 import { TUNER } from '../data/balance.js';
 
 // The field tuner unit the player lifts to their face. Built from the same
@@ -118,6 +119,10 @@ export function makeHandheld(camera) {
     new THREE.MeshBasicMaterial({ color: 0x220505, toneMapped: false }));
   recLamp.position.set(0.115, 0.03, 0.045);
   body.add(recLamp);
+
+  // everything that doesn't move on its own becomes one mesh per color
+  for (const o of [disp, dial, fine, gauge, kRec, kPlay, kStop, recLamp]) o.userData.keep = true;
+  mergeStatic(dev);
 
   // tiny lamp so the unit stays readable as the room dies
   const glow = new THREE.PointLight(0xd8c9a0, 0.5, 1.2, 1.4);

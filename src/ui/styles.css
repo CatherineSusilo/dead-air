@@ -169,3 +169,5 @@ body.calm .rulecard, body.calm .subtitle { transition: none; }
   .pitch { font-size: 12px; }
   .captions { top: 92px; }
 }
+
+#ui:has(.rack.open) .subtitle { bottom: 232px; }
