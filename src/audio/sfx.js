@@ -667,8 +667,14 @@ export function handleRattle(bearing, seconds) {
 }
 
 export function boltSound(on) {
+  if (on) playFile('bolt', { bearing: -8, distance: 0.7 });
   burstAt(-8, 0.7, { type: 'lowpass', freq: on ? 300 : 700, q: 3, peak: on ? 1.1 : 0.4, dur: on ? 0.3 : 0.15 });
   burstAt(-8, 0.7, { freq: 2400, q: 6, peak: on ? 0.5 : 0.25, dur: 0.06 });
+}
+
+// the Caller arrives behind the glass; the file is the whole cue
+export function callerSting() {
+  playFile('caller_sting', { bearing: 20, distance: 1.2, gain: 0.8 });
 }
 
 // the mic feedback burst
@@ -704,7 +710,7 @@ export function neckBreath(bearing, seconds = 2.2, level = 1) {
 }
 
 export function cassette(kind) {
-  if (kind === 'insert') playFile('tape_insert', { bearing: 12, distance: 0.5, gain: 0.6 });
+  if (kind !== 'click') playFile(`tape_${kind}`, { bearing: 12, distance: 0.5, gain: 0.6 });
   const clack = (at, f, peak) => burstAt(12, 0.5, { freq: f, q: 5, peak, at, dur: 0.07 });
   if (kind === 'insert') { clack(0, 1500, 0.6); clack(0.14, 700, 0.8); }
   else if (kind === 'eject') { clack(0, 900, 0.8); clack(0.2, 2100, 0.5); }

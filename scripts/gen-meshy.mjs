@@ -19,7 +19,9 @@ const LOOK = 'Low poly, worn 1950s radio station equipment, muted colors, single
 
 const MODELS = [
   { id: 'caller',   polys: 6000, t: 'A thin seated mannequin in a worn dark suit and tie with a round antique loudspeaker instead of a head, hands resting forward, no face.' },
-  { id: 'cassette', polys: 1500, t: 'An audio cassette tape with a plain blank label and two reel hubs.' },
+  { id: 'cassette1', polys: 1500, t: 'An audio cassette tape with a faded cream paper label and two reel hubs.' },
+  { id: 'cassette2', polys: 1500, t: 'An audio cassette tape with a faded red striped label and two reel hubs.' },
+  { id: 'cassette3', polys: 1500, t: 'An audio cassette tape with a scratched green label and two reel hubs.' },
   { id: 'deck',     polys: 4000, t: 'A vintage open reel tape recorder body with a flat top panel and knobs, no reels.' },
   { id: 'mic',      polys: 3000, t: 'A vintage broadcast ribbon microphone on a short desk stand.' },
   { id: 'vent',     polys: 2000, t: 'A rectangular steel ventilation grille with horizontal slats and corner screws, flat.' },
@@ -82,11 +84,11 @@ async function finished(id) {
 async function shrink(bytes) {
   try {
     const { NodeIO } = await import('@gltf-transform/core');
-    const { textureCompress, dedup, prune } = await import('@gltf-transform/functions');
+    const { textureCompress, dedup, prune, weld } = await import('@gltf-transform/functions');
     const sharp = (await import('sharp')).default;
     const io = new NodeIO();
     const doc = await io.readBinary(bytes);
-    await doc.transform(dedup(), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512] }));
+    await doc.transform(dedup(), weld(), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [256, 256] }));
     return Buffer.from(await io.writeBinary(doc));
   } catch {
     return bytes;

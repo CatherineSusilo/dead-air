@@ -219,6 +219,7 @@ export function createAudioView({ captions }) {
         }
         break;
       case EV.DUEL_START:
+        sfx.callerSting();
         degrader.duck(-14, 0.8);
         degrader.setAnomaly(null); degrader.copyLevel(0); copyOn = !!n.threats.mimic.s.active;
         voice('s_duel');

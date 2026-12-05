@@ -155,19 +155,24 @@ changes these numbers; recount from `docs/ai-usage-log.md` before submitting,
 and tag a sponsor tool only for what is really in the build.
 
 ElevenLabs: voice lines for Station Control, a stranger and "the thing", and five
-impact sounds. Meshy: none yet. The script is ready for the Caller, cassette,
-tape recorder, microphone, vent grille, tape rack, VU lamp, talkback speaker and
+impact sounds. Meshy: none yet. The script is ready for the Caller, three cassette
+labels, tape recorder, microphone, vent grille, tape rack, VU lamp, talkback speaker and
 pipe valve.
 
 ## Licensing note
 
-Check the plan behind every generated file before publishing or entering a
-prize contest. ElevenLabs lists a commercial licence from its paid Starter plan
-up, and its Music API is for paid subscribers; **the plan used for the 23 files
-already in this repository is not recorded** (the old generator script chose its
-voices as "safe on free plan"). If they were made on a free plan, regenerate them
-on a paid one (delete the files, run the scripts). Check Meshy's terms for your
-plan too.
+**Generate with a paid ElevenLabs plan, and check the plan behind every file
+before publishing or entering a prize contest.** As read on 2026-12-04 from the
+ElevenLabs pricing page and the Eleven Music terms (dated 9 October 2026): a
+commercial licence is listed from the Starter plan up; the Music API is for paid
+subscribers; the music terms limit the lower tiers to individual use, so a team
+may need a higher tier; and some tiers restrict streaming distribution. Read the
+current terms yourself.
+
+**The plan used for the 23 files already in this repository is not recorded**
+(the old generator script chose its voices as "safe on free plan"). If they were
+made on a free plan, regenerate them on a paid one: delete the files and run the
+scripts. Check Meshy's terms for your plan too.
 
 ## Under the hood
 

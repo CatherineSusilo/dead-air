@@ -9,7 +9,8 @@ import { hasAsset } from '../util/assets.js';
 // model id → the objects it replaces, and the parts of them that must stay
 const slots = ({ refs, studio, interactables }) => ({
   caller: { targets: [studio.caller] },
-  cassette: { targets: studio.slots, keep: (t) => [t.userData.label] },
+  // three labels, dealt around the rack
+  ...Object.fromEntries([0, 1, 2].map((n) => [`cassette${n + 1}`, { targets: studio.slots.filter((_, i) => i % 3 === n), keep: (t) => [t.userData.label] }])),
   rack: { targets: [studio.deck], keep: () => studio.slots },
   deck: { targets: [interactables.recorder], keep: () => [refs.reelL, refs.reelR, refs.recLed] },
   mic: { targets: [refs.micHead] },

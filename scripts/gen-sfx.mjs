@@ -21,6 +21,9 @@ const SFX = [
   { id: 'neck_breath',   d: 2.2, use: 'Breather', t: 'one slow quiet exhale very close to the microphone, then a shaky inhale, no voice, no words' },
   { id: 'drip',          d: 0.8, use: 'ambience at high wear', t: 'a single water drop falling into a shallow puddle in a quiet concrete basement' },
   { id: 'tape_insert',   d: 0.8, use: 'loading a cassette', t: 'cassette tape pushed into an old tape deck and the door clicking shut, mechanical, close' },
+  { id: 'bolt',          d: 0.7, use: 'throwing the door bolt', t: 'heavy steel sliding bolt slammed shut on an old metal door, single clack, close, concrete room' },
+  { id: 'tape_eject',    d: 0.8, use: 'ejecting a cassette', t: 'old tape deck eject button pressed, spring clunk and cassette popping up, mechanical, close' },
+  { id: 'caller_sting',  d: 2.5, use: 'the Caller sits down', t: 'quiet unsettling swell of tape hiss and a low bowed metal tone behind glass, no voice, no melody' },
   { id: 'power_down',    d: 2.4, use: 'battery exhausted', t: 'old broadcast equipment losing power, electrical hum falling in pitch to silence, relay clunk' },
 ];
 
