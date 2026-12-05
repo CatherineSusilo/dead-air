@@ -16,4 +16,4 @@ export function scoreRun(tally, fidelity) {
   );
 }
 
-export const rankFor = (score) => RANKS.find(([, min]) => score >= min)[0];
+export const rankFor = (score, length = 'short') => (RANKS[length] || RANKS.short).find(([, min]) => score >= min)[0];

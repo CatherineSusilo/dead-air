@@ -97,6 +97,9 @@ export const SCORE = {
   cleanHour: 300,
 };
 
-export const RANKS = [
-  ['S', 14000], ['A', 11000], ['B', 8000], ['C', 5000], ['D', 2500], ['F', 0],
-];
+// A Full Shift pays out more (more to repel, more fidelity left to a good player),
+// so each length has its own ladder. S is a clean win. See docs/BALANCE.md.
+export const RANKS = {
+  short: [['S', 16500], ['A', 14000], ['B', 11000], ['C', 8000], ['D', 4000], ['F', 0]],
+  full:  [['S', 21000], ['A', 18000], ['B', 14000], ['C', 10000], ['D', 5000], ['F', 0]],
+};

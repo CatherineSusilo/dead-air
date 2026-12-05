@@ -296,5 +296,6 @@ test('endless goes past 6 AM', () => {
 test('score and rank', () => {
   const t = { ...emptyTally(), hours: 6, duelsWon: 2, repels: 20, mimicLocks: 3, cleanHours: 2, perfectKnocks: 4 };
   assert.equal(scoreRun(t, 50), 6000 + 1000 + 3000 + 2000 + 200 + 450 + 600);
-  assert.deepEqual([14000, 11000, 8000, 5000, 2500, 100].map(rankFor), ['S', 'A', 'B', 'C', 'D', 'F']);
+  assert.deepEqual([16500, 14000, 11000, 8000, 4000, 100].map((v) => rankFor(v, 'short')), ['S', 'A', 'B', 'C', 'D', 'F']);
+  assert.deepEqual([21000, 18000, 14000, 10000, 5000, 100].map((v) => rankFor(v, 'full')), ['S', 'A', 'B', 'C', 'D', 'F']);
 });

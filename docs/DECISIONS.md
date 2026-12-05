@@ -103,3 +103,5 @@ real players will do; that needs playtests.
 - **Saturation has unity gain for quiet signal.** The first curve was normalised
   to full scale, which made the record about 4 dB louder at stage II than at I.
   Found by `npm run verify:audio`.
+- **Ranks have a ladder per shift length** (the spec invited tuning): with one
+  ladder, nearly every Full Shift win was an S.

@@ -376,7 +376,7 @@ export function createNight({
       pressed = false;
     },
     drain() { const out = events; events = []; return out; },
-    score() { const v = scoreRun(s.tally, s.fidelity); return { score: v, rank: rankFor(v) }; },
+    score() { const v = scoreRun(s.tally, s.fidelity); return { score: v, rank: rankFor(v, MODES[s.mode]?.hour) }; },
     // debug helpers
     debug: {
       setStage(n) { s.stageFloor = clamp(n, 1, 6); s.stage = 0; updateStage(); },

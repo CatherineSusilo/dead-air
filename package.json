@@ -14,7 +14,8 @@
     "sfx": "node --env-file-if-exists=.env.local scripts/gen-sfx.mjs",
     "music": "node --env-file-if-exists=.env.local scripts/gen-music.mjs",
     "meshy": "node --env-file-if-exists=.env.local scripts/gen-meshy.mjs",
-    "verify:audio": "node scripts/verify-audio.mjs"
+    "verify:audio": "node scripts/verify-audio.mjs",
+    "package": "npm run build && node scripts/package.mjs"
   },
   "dependencies": {
     "@elevenlabs/elevenlabs-js": "^2.78.0",
@@ -22,5 +23,8 @@
   },
   "devDependencies": {
     "vite": "^5.4.8"
+  },
+  "engines": {
+    "node": ">=22.9"
   }
 }
