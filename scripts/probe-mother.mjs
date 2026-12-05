@@ -1,0 +1,25 @@
+import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import WebSocket from 'ws';
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=9228', '--autoplay-policy=no-user-gesture-required', '--use-angle=metal', '--window-size=1600,900', '--mute-audio', '--user-data-dir=/tmp/da-cdp-m', 'http://localhost:5199/'], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let page;
+for (let i = 0; i < 60 && !page; i++) { try { const l = await (await fetch('http://localhost:9228/json')).json(); page = l.find((t) => t.type === 'page' && t.url.includes('5199')); } catch {} await sleep(500); }
+const ws = new WebSocket(page.webSocketDebuggerUrl, { maxPayload: 64 * 1024 * 1024 });
+await new Promise((r) => ws.on('open', r));
+let mid = 0; const pending = new Map();
+const send = (m, p = {}) => new Promise((res, rej) => { const id = ++mid; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method: m, params: p })); });
+ws.on('message', (d) => { const m = JSON.parse(d); if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.rej(new Error(m.error.message)) : p.res(m.result); } });
+const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); return r.result?.value ?? r.exceptionDetails?.exception?.description; };
+await send('Page.enable');
+await sleep(3000);
+await ev(`(async()=>{ await window.__da.fork(); return 1; })()`);
+await sleep(2500);
+console.log('place:', await ev(`window.__da.world.people.place('mother',[1.55,0,-1.15],[0,1,-0.4],null)`));
+await sleep(800);
+await ev(`window.__da.world.goTo({pos:[0.6,1.3,-0.2],look:[1.55,0.9,-1.15]}, true)`);
+await sleep(600);
+const r = await send('Page.captureScreenshot', { format: 'png' });
+writeFileSync('/tmp/da-shots/mother.png', Buffer.from(r.data, 'base64'));
+chrome.kill(); process.exit(0);

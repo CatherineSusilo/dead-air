@@ -82,7 +82,7 @@ $('#shelf div').append(...SHELF.map((item) => {
 const saved = () => { try { return restore(localStorage.getItem(CHECKPOINT)); } catch { return null; } };
 $('#resume').hidden = !saved();
 const ids = found();
-$('#found').textContent = ids.length ? `Found ${ids.length} of 7: ${ids.map((id) => ENDINGS[id]?.name).filter(Boolean).join(', ')}` : '';
+$('#found').textContent = ids.length ? `Found ${ids.length} of 3: ${ids.map((id) => ENDINGS[id]?.name).filter(Boolean).join(', ')}` : '';
 
 let running = false;
 async function wake() {
@@ -101,6 +101,7 @@ async function wake() {
 function reset(state) {
   ui.clearAll();
   ui.veil(false);
+  world.cinematic(false);
   document.body.classList.remove('van');
   $('#ending').hidden = true;
   world.heroes.unmend();

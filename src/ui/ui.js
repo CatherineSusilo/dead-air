@@ -23,6 +23,7 @@ export class UI {
     this.sounds = $('#sounds');
     this.panelEl = $('#panel');
     this.veilEl = $('#veil');
+    this.flashEl = $('#flash');
     this.meterCtx = $('#meter canvas').getContext('2d');
     this._capTimer = 0;
     this.paused = false;
@@ -45,10 +46,11 @@ export class UI {
   clock(label) { $('#clock').textContent = label; }
   objective(text = '') { $('#objective').textContent = text; }
 
-  // a spoken line
+  // a spoken line — dismiss early by clicking it
   caption(speaker, text, seconds) {
     clearTimeout(this._capTimer);
-    this.captionEl.replaceChildren(this._name(speaker), text);
+    this.captionEl.replaceChildren(this._name(speaker), el('span', { textContent: text }));
+    this.captionEl.onclick = () => this.captionEl.replaceChildren();
     this._capTimer = setTimeout(() => this.captionEl.replaceChildren(), Math.max(1800, seconds * 1000 + 900));
   }
 
@@ -74,16 +76,12 @@ export class UI {
       const secs = hold ?? Math.min(11, Math.max(2.2, 1.4 + text.length * 0.042));
       const mine = {};
       this._narrateToken = mine;
-      const bar = el('i', { className: 'holdbar' });
       this.narration.replaceChildren(
         ...paragraphs.filter(Boolean).map((t) => (t.startsWith('~ ')
           ? el('p', { className: 'snd', textContent: t.slice(2) })
           : el('p', { textContent: t }))),
-        el('div', { className: 'hold' }, bar),
       );
       this.narration.scrollTop = 0;
-      bar.style.transitionDuration = `${secs}s`;
-      requestAnimationFrame(() => { bar.style.width = '100%'; });
       const done = () => {
         if (this._narrateToken !== mine) return;
         this._narrateToken = null;
@@ -143,10 +141,19 @@ export class UI {
     };
   }
 
-  async veil(on, caption = '') {
+  // a hard cut to black with a line of red text, then back. no fade.
+  async flash(text, seconds = 1.1) {
+    this.flashEl.querySelector('span').textContent = text;
+    this.flashEl.classList.add('on');
+    await sleep(seconds * 1000);
+    this.flashEl.classList.remove('on');
+  }
+
+  async veil(on, caption = '', title = '') {
     this.veilEl.querySelector('p').textContent = caption;
+    this.veilEl.querySelector('h4').textContent = title;
     this.veilEl.classList.toggle('on', on);
-    await sleep(0.65);
+    await sleep(1.05);
   }
 
   // captions and sound lines belong to the place they were heard
@@ -162,6 +169,7 @@ export class UI {
     this.hush();
     this.clearThings();
     this.panelEl.hidden = true;
+    this.flashEl.classList.remove('on');
     this.objective('');
   }
 

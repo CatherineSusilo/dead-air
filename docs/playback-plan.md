@@ -21,7 +21,7 @@ checkboxes as work lands.
 - [x] M1 spine: state + ending rules (tested), living room, captions, T1-T6, fork, endings, fork checkpoint, `__da` presets
 - [x] M2 core: Answer Keys, flashback eras, song stages from Wear, whine, dead-air room tone
 - [x] M3 mechanics: needle tuning, answering machine, Splice Bench, landline, fall + blame ledger, door taps, music box, Care Round, memory shelf
-- [x] M4 endings: NOTHING, ARCHIVE, WRONG NAME, DUET, VAN EARLY, EDIT, BATTERY, near misses
+- [x] M4 endings: DUET (best), WRONG NAME (mid), VAN EARLY (worst), near misses
 - [x] M5 polish: eight horror elements, gentle mode, reduce motion, captions, credits
 - [x] M6 verify: every ending in a real browser, build size
 - [ ] M7 assets

@@ -124,7 +124,9 @@ export class Heroes {
       const signals = holder.userData.signals ?? [];
       const fixed = holder.userData.fixed ?? []; // kept too, but placed by the game
       const keeps = (mesh) => [...signals, ...fixed].some((s) => s === mesh || s.getObjectById(mesh.id));
-      this.parts[id].forEach((m) => { m.visible = keeps(m); });
+      // kept parts keep whatever visibility the game gave them (the record
+      // player's meter starts hidden until the tuning moment needs it)
+      this.parts[id].forEach((m) => { if (!keeps(m)) m.visible = false; });
       for (const s of signals) {
         if (spec.signals) s.position.add(new THREE.Vector3(...spec.signals));
         if (spec.signalScale) s.scale.multiply(new THREE.Vector3(...[spec.signalScale].flat().length === 3 ? spec.signalScale : [spec.signalScale, spec.signalScale, spec.signalScale]));

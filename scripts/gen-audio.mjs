@@ -194,39 +194,61 @@ async function music() {
   console.log('\nApprove takes in previews/music/, copy the keeper to public/audio/music/lullaby_stage1.mp3 (and hum stems), then run: node scripts/gen-audio.mjs manifest');
 }
 
-// ffmpeg tone-deaf ladder: one approved a cappella take (dad's voice, no
-// instruments) filtered down six stages. Stage 1 is the take itself; each step
-// drifts flatter, wobbles more, thins out and crushes, like him losing the tune.
+// The one approved melody lives in hum_with_inst (hum + piano + music box). All
+// takes that need it without instruments extract the centered hum from that
+// file: mid channel, band-limited to the voice, then a denoiser and a gate to
+// drop the pad and piano that bleed between phrases.
+const EXTRACT = 'pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400';
+const RECORD_EXTRACT = 'pan=mono|c0=0.5*c0+0.5*c1,highpass=f=160,lowpass=f=2600,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,volume=1.6';
+
+// ffmpeg wear ladder: the pitch stays true — what grows is the corruption
+// around the voice: a pink-noise floor that swallows the room, band limiting,
+// bit-crush and soft clipping, until at stage 6 distortion is everywhere and
+// the voice is barely under it.
 const TONE_DEAF = [
   null,
-  'vibrato=f=4:d=0.3,asetrate={R}*0.997,aresample={R},atempo=1.003,lowpass=f=9000,volume=0.95',
-  'vibrato=f=4.5:d=0.5,asetrate={R}*0.985,aresample={R},atempo=1.015,lowpass=f=6000,volume=0.9',
-  'vibrato=f=5:d=0.65,asetrate={R}*0.97,aresample={R},atempo=1.031,chorus=0.6:0.9:55:0.4:0.35:1.5,lowpass=f=4500,volume=0.8',
-  'vibrato=f=5.5:d=0.85,asetrate={R}*0.95,aresample={R},atempo=1.053,lowpass=f=3200,acrusher=level_in=1:level_out=1:bits=12:mode=log:aa=0.5,volume=0.7',
-  'vibrato=f=6:d=1,asetrate={R}*0.92,aresample={R},atempo=1.087,lowpass=f=2200,acrusher=level_in=1:level_out=1:bits=9:mode=log:aa=0.5,volume=0.55',
+  { lp: 8500, vf: 3,   vd: 0.12, noise: 0.005, vol: 0.95 },
+  { lp: 6000, vf: 3.5, vd: 0.22, noise: 0.015, vol: 0.9 },
+  { lp: 4200, vf: 4,   vd: 0.3,  noise: 0.035, crush: 14, vol: 0.85 },
+  { lp: 3000, vf: 4.5, vd: 0.4,  noise: 0.04,  crush: 11, clip: true, vol: 0.75 },
+  { lp: 1900, vf: 5,   vd: 0.5,  noise: 0.07,  crush: 9,  clip: true, vol: 0.7 },
 ];
-function stages(take = 'hum_dad.mp3') {
+function stages(take = 'hum_with_inst.mp3') {
   const dir = `${ROOT}public/audio/music`;
   mkdirSync(dir, { recursive: true });
   const src = existsSync(`${dir}/${take}`) ? `${dir}/${take}` : `${ROOT}previews/music/${take}`;
   if (!existsSync(src)) { console.error(`no take named ${take} — check previews/music/ or public/audio/music/`); process.exit(1); }
-  const rate = execSync(`ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate -of csv=p=0 "${src}"`).toString().trim() || '44100';
-  copyFileSync(src, `${dir}/lullaby_stage1.mp3`);
-  console.log('lullaby_stage1.mp3 (source take)');
-  note({ tool: 'approved take', file: 'music/lullaby_stage1.mp3', from: take });
+  const probe = (sel) => execSync(`ffprobe -v error -show_entries ${sel} -of csv=p=0 "${src}"`).toString().trim();
+  const rate = probe('stream=sample_rate') || '48000';
+  const dur = probe('format=duration') || '45';
+  const run = (filter, out) => {
+    execSync(`ffmpeg -y -loglevel error -i "${src}" -af "${filter}" "${dir}/${out}"`);
+    console.log(out);
+    note({ tool: 'ffmpeg wear ladder', file: `music/${out}`, from: take, filter });
+  };
+  run(`${EXTRACT},volume=1.8`, 'lullaby_stage1.mp3');
   for (let i = 2; i <= 6; i++) {
-    const filter = TONE_DEAF[i - 1].replaceAll('{R}', rate);
-    execSync(`ffmpeg -y -loglevel error -i "${src}" -af "${filter}" "${dir}/lullaby_stage${i}.mp3"`);
+    const s = TONE_DEAF[i - 1];
+    const chain = [
+      EXTRACT,
+      `lowpass=f=${s.lp}`,
+      `vibrato=f=${s.vf}:d=${s.vd}`,
+      s.crush && `acrusher=level_in=1:level_out=1:bits=${s.crush}:mode=log:aa=0.6`,
+      s.clip && 'asoftclip=type=tanh',
+      `volume=${s.vol}`,
+    ].filter(Boolean).join(',');
+    const fc = `[0:a]${chain}[v];anoisesrc=d=${dur}:c=pink:r=${rate}:a=${s.noise},lowpass=f=${Math.min(6000, s.lp * 2)}[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]`;
+    execSync(`ffmpeg -y -loglevel error -i "${src}" -filter_complex "${fc}" -map "[out]" "${dir}/lullaby_stage${i}.mp3"`);
     console.log(`lullaby_stage${i}.mp3`);
-    note({ tool: 'ffmpeg tone-deaf ladder', file: `music/lullaby_stage${i}.mp3`, from: take, filter });
+    note({ tool: 'ffmpeg wear ladder', file: `music/lullaby_stage${i}.mp3`, from: take, filter: fc });
   }
-  // Mum's record: the younger voice, kept whole
-  const rec = `${ROOT}previews/music/hum_dad40.mp3`;
-  if (existsSync(rec)) {
-    copyFileSync(rec, `${dir}/record_take.mp3`);
-    console.log('record_take.mp3');
-    note({ tool: 'approved take', file: 'music/record_take.mp3', from: 'hum_dad40.mp3' });
-  }
+  // Mum's record: the same melody, gentler extraction — a little bleed is
+  // natural on a home-cut acetate
+  run(RECORD_EXTRACT, 'record_take.mp3');
+  // the age-8 memory: the song with its instruments — piano, music box, pad
+  copyFileSync(src, `${dir}/flashback_take.mp3`);
+  console.log('flashback_take.mp3');
+  note({ tool: 'approved take', file: 'music/flashback_take.mp3', from: take });
   manifest();
 }
 
@@ -262,6 +284,6 @@ function manifest() {
   console.log(`manifest: ${m.voice.length} voice, ${m.sfx.length} sfx, ${m.music.length} music`);
 }
 
-const run = { voices, cast, lines, sfx, music, manifest, stages: () => stages(process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'hum_dad.mp3'), humdraft }[step];
+const run = { voices, cast, lines, sfx, music, manifest, stages: () => stages(process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'hum_with_inst.mp3'), humdraft }[step];
 if (!run) { console.error('usage: node scripts/gen-audio.mjs voices|cast|lines|sfx|music|stages|humdraft|manifest'); process.exit(1); }
 await run();

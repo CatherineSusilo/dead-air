@@ -51,21 +51,30 @@ button[aria-pressed="true"] { border-color: var(--accent); background: #2b2416; 
 #dock { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(680px, calc(100vw - 260px)); min-width: 300px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; max-height: 82vh; }
 #sounds { display: flex; flex-direction: column; gap: 3px; align-items: center; }
 #sounds p { font-style: italic; color: #b6bbc0; font-size: calc(13px * var(--scale)); background: rgba(0,0,0,.62); padding: 2px 10px; }
-#caption { width: fit-content; max-width: 100%; margin: 0 auto; font-size: calc(22px * var(--scale)); line-height: 1.35; color: #f6dbe4; text-shadow: 1px 1px 0 #000, 0 0 4px #000, 0 0 12px #000; }
+/* spoken lines and story text read as subtitles, not panels: speaker's name
+   floats centred above the line, the line fades in under it, a click moves on */
+#caption { width: fit-content; max-width: 100%; margin: 0 auto; text-align: center; font-size: calc(22px * var(--scale)); line-height: 1.35; color: #f6dbe4; text-shadow: 1px 1px 0 #000, 0 0 4px #000, 0 0 12px #000; cursor: pointer; }
 #caption:not(:empty) { padding: 6px 28px; background: radial-gradient(ellipse at center, rgba(0,0,0,.66) 35%, transparent 75%); }
-.speaker { display: block; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.28em; color: #f08ab0; }
+.speaker { display: block; font-family: Georgia, "Times New Roman", serif; font-size: .82em; letter-spacing: .2em; text-transform: uppercase; color: #e8b8c8; margin-bottom: 2px; }
 .speaker[data-who^="Dad"] { color: #f2b266; }
 .speaker[data-who^="Dana"] { color: #8fc7e8; }
-#narration:not(:empty) { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); padding: 14px 18px; font-size: calc(16px * var(--scale)); line-height: 1.6; overflow-y: auto; min-height: 0; }
+#narration:not(:empty) { pointer-events: auto; cursor: pointer; background: radial-gradient(ellipse at center, rgba(0,0,0,.6) 25%, transparent 80%); border: 0; padding: 10px 34px; font-size: calc(18px * var(--scale)); line-height: 1.55; text-align: center; color: #efe6d2; text-shadow: 1px 1px 0 #000, 0 0 5px #000, 0 0 14px #000; overflow-y: auto; min-height: 0; }
 #narration p + p { margin-top: .8em; }
 #narration p.snd { font-style: italic; color: var(--dim); }
 #narration .row { margin-top: 12px; justify-content: flex-end; }
-#narration .hold { margin-top: 12px; height: 2px; background: var(--line); }
-#narration .holdbar { display: block; height: 100%; width: 0; background: var(--dim); transition-property: width; transition-timing-function: linear; }
-#choices { display: flex; flex-direction: column; gap: 6px; }
-#choices button { text-align: left; font-size: calc(15px * var(--scale)); }
-#choices button small { display: block; color: var(--dim); font-family: Georgia, serif; font-style: italic; margin-top: 2px; }
-#choices .k { color: var(--accent); margin-right: 10px; }
+/* dialogue options: a pale slip pinned to the top right of the room, the way
+   a note on a tape box would sit. the line under the cursor goes red */
+#choices:empty { display: none; }
+#choices { position: fixed; right: 18px; top: 88px; width: min(330px, 44vw); display: flex; flex-direction: column; z-index: 16;
+  background: rgba(232, 226, 206, .93); border: 1px solid #0d0b08; box-shadow: 0 5px 26px rgba(0,0,0,.7); padding: 4px 14px; }
+#choices button { background: transparent; border: 0; border-radius: 0; color: #28211a; text-align: left; padding: 9px 4px; font-size: calc(14px * var(--scale)); border-top: 1px solid rgba(40,33,26,.16); }
+#choices button:first-child { border-top: 0; }
+#choices button small { display: block; color: #6e6450; font-family: Georgia, serif; font-style: italic; margin-top: 2px; }
+#choices button:hover:not(:disabled), #choices button:focus-visible { border-color: transparent; color: #a1251b; outline: none; }
+#choices button:hover:not(:disabled) small { color: #a1251b; }
+#choices button:hover:not(:disabled) .k { color: #a1251b; }
+#choices button:disabled { opacity: .4; }
+#choices .k { color: #7c5a2c; margin-right: 10px; }
 
 #panel { position: fixed; inset: 0; z-index: 25; display: flex; align-items: safe center; justify-content: center; background: rgba(0,0,0,.5); padding: 16px; overflow: auto; }
 #panel .box { background: #171a20; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 20px 22px; width: min(640px, 100%); display: flex; flex-direction: column; gap: 14px; font-size: calc(15px * var(--scale)); line-height: 1.55; }
@@ -81,6 +90,11 @@ button[aria-pressed="true"] { border-color: var(--accent); background: #2b2416; 
 .lamps i { width: 22px; height: 8px; background: var(--line); }
 .lamps i.on { background: var(--green); }
 .lamps i.now { background: var(--accent); }
+.tapmeter { position: relative; width: 40px; height: 190px; margin: 6px auto; background: #0e0c06; border: 1px solid var(--line); cursor: pointer; }
+.tapmeter .zone { position: absolute; left: 4px; right: 4px; top: 26%; height: 48%; background: #16211a; border-top: 1px solid #31493a; border-bottom: 1px solid #31493a; }
+.tapmeter .ptr { position: absolute; left: -6px; right: -6px; height: 3px; background: var(--accent); transform: translateY(-50%); }
+.tapmeter .ptr.ok { background: var(--green); box-shadow: 0 0 9px #4fbf7a; }
+.tapmeter .ptr.bad { background: #b04030; box-shadow: 0 0 9px #b04030; }
 .meterbar { height: 10px; background: #0d0e0f; border: 1px solid var(--line); }
 .meterbar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
 .bench { position: relative; height: 92px; background: #0e0c06; border: 1px solid var(--line); }
@@ -89,10 +103,16 @@ button[aria-pressed="true"] { border-color: var(--accent); background: #2b2416; 
 .board div { background: #f3e17a; padding: 10px; font-size: .9em; }
 .board div:nth-child(2n) { background: #dfe3e6; }
 
-#veil { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; align-items: center; justify-content: center; padding: 30px; opacity: 0; pointer-events: none; transition: opacity .6s; }
+#veil { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; align-items: center; justify-content: center; padding: 30px; opacity: 0; pointer-events: none; transition: opacity 1.05s; }
 #veil.on { opacity: 1; pointer-events: auto; }
+#veil h4 { font-family: "Courier New", Courier, monospace; font-weight: 400; color: var(--accent); letter-spacing: .34em; text-align: center; font-size: calc(15px * var(--scale)); margin-bottom: 18px; }
+#veil h4:empty { display: none; }
 #veil p { color: #8c9196; font-style: italic; max-width: 30em; text-align: center; font-size: calc(18px * var(--scale)); }
 #veil.black p { color: #9a9fa4; }
+/* the blame flashes: a hard cut, red text, gone */
+#flash { position: fixed; inset: 0; z-index: 40; background: #000; display: none; align-items: center; justify-content: center; padding: 30px; }
+#flash.on { display: flex; }
+#flash span { font-family: "Courier New", Courier, monospace; color: #a01313; letter-spacing: .3em; text-align: center; font-size: calc(26px * var(--scale)); text-transform: uppercase; }
 /* over black the van is heard, and its captions still show */
 body.van #veil.on ~ * { }
 body.van #hud { z-index: 35; }
@@ -108,6 +128,7 @@ body.van #clock, body.van #objective, body.van #meter, body.van #things, body.va
 #menu { z-index: 20; }
 @media (max-width: 720px) {
   #dock { left: 8px; right: 8px; transform: none; width: auto; min-width: 0; bottom: 76px; max-height: 58vh; }
+  #choices { top: 60px; right: 8px; left: 8px; width: auto; }
   #things { top: calc(96px * var(--scale)); left: 8px; right: 8px; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; max-height: 24vh; }
   #objective { max-width: calc(100vw - 40px); }
   .keys button { height: 96px; }

@@ -82,20 +82,20 @@ export function checkVan(s) {
   return false;
 }
 
+// three endings: answer him as yourself (duet), answer him as Ruth (wrong), or
+// the van comes — for everyone who kept the tape running, sat too far away,
+// let him spiral, or simply waited.
 const GATES = {
   van: (s) => s.vanTriggered || s.calledVan,
   duet: (s) => s.finale === 'piano' && s.answers >= 6 && !s.recAfterReframe && s.aids &&
     s.bin === 'tohim' && s.roundDone && s.checklist === 'honest' && s.wear < 50,
-  battery: (s) => s.finale === 'recLast' && s.aids && s.answers >= 4,
   wrong: (s) => s.answers >= 3 && s.answeredRuth && (s.mumPlayed || s.bin === 'tohim'),
-  edit: (s) => s.rec && s.splice >= 100 && s.wear >= 40 && s.wear <= 69 && s.erased.length >= 2,
-  archive: (s) => s.rec && s.wear >= 70 && s.answers <= 2 && s.splice < 100,
 };
 
-export const ENDING_ORDER = ['van', 'duet', 'battery', 'wrong', 'edit', 'archive', 'nothing'];
+export const ENDING_ORDER = ['van', 'duet', 'wrong'];
 
 export function resolveEnding(s) {
-  return ENDING_ORDER.find((id) => GATES[id]?.(s)) ?? 'nothing';
+  return ENDING_ORDER.find((id) => GATES[id]?.(s)) ?? 'van';
 }
 
 // What kept the last scene from being the duet. Empty when nothing did.

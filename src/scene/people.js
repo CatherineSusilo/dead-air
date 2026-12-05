@@ -12,8 +12,31 @@
 // height scales the model so all four land at believable sizes.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { psxify } from './kit.js';
+import { psxify, drawnTex } from './kit.js';
 import { ROOM, HALL } from './room.js';
+
+// flat drawn figures — painted the way the house's other ghosts are
+function drawMother(g, w, h) {
+  g.clearRect(0, 0, w, h);
+  const cx = w / 2;
+  g.fillStyle = '#3d3428';                                     // hair, the loose bun
+  g.beginPath(); g.arc(cx, h * 0.11, w * 0.16, 0, 7); g.fill();
+  g.beginPath(); g.arc(cx + w * 0.13, h * 0.075, w * 0.07, 0, 7); g.fill();
+  g.fillStyle = '#9a8874';                                      // face, warm and half-forgotten
+  g.beginPath(); g.ellipse(cx, h * 0.145, w * 0.115, h * 0.075, 0, 0, 7); g.fill();
+  g.fillStyle = '#5a4a3c';                                      // cardigan, off the shoulders
+  g.beginPath();
+  g.moveTo(cx - w * 0.3, h * 0.32); g.lineTo(cx - w * 0.18, h * 0.2); g.lineTo(cx + w * 0.18, h * 0.2);
+  g.lineTo(cx + w * 0.3, h * 0.32); g.lineTo(cx + w * 0.26, h * 0.55); g.lineTo(cx - w * 0.26, h * 0.55);
+  g.closePath(); g.fill();
+  g.fillStyle = '#6b5a52';                                      // the housedress under it
+  g.beginPath();
+  g.moveTo(cx - w * 0.2, h * 0.28); g.lineTo(cx + w * 0.2, h * 0.28);
+  g.lineTo(cx + w * 0.34, h * 0.97); g.lineTo(cx - w * 0.34, h * 0.97);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(230,210,190,0.5)';                        // the faded print
+  for (let i = 0; i < 40; i++) g.fillRect(cx - w * 0.3 + Math.random() * w * 0.6, h * 0.35 + Math.random() * h * 0.55, 2, 2);
+}
 
 // Where each person can stand, in room coordinates. Anchors take the hall
 // group so 'threshold' and 'hall' track the long hall as it stretches.
@@ -45,6 +68,20 @@ export class People {
     const specs = manifest.people ?? {};
     const loader = new GLTFLoader();
     await Promise.all(Object.entries(specs).map(async ([id, spec]) => {
+      if (spec.sprite === 'mother') {
+        const ht = spec.height ?? 1.64;
+        const sh = drawnTex(48, 96, (g, w, h, sway = 0) => { g.save(); g.translate(sway * w * 0.02, 0); drawMother(g, w, h); g.restore(); });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(ht * 0.5, ht),
+          new THREE.MeshBasicMaterial({ map: sh.tex, color: 0xb0a696, transparent: true, side: THREE.DoubleSide }));
+        mesh.position.y = ht / 2;
+        const root = new THREE.Group();
+        root.add(mesh);
+        root.visible = false;
+        this.scene.add(root);
+        this.persons.set(id, { root, mixer: null, actions: new Map(), clipNames: {}, current: null, sprite: sh });
+        this.loaded++;
+        return;
+      }
       if (!spec.file) return;
       try {
         const gltf = await loader.loadAsync(`./models/${Array.isArray(spec.file) ? spec.file[0] : spec.file}`);
@@ -92,6 +129,19 @@ export class People {
     if (clip) this.clip(id, clip);
   }
 
+  // put someone at exact room coordinates facing a point (the blame scene)
+  place(id, pos, face, clip = 'idle') {
+    const p = this.persons.get(id);
+    if (!p) return false;
+    p.root.position.set(...pos);
+    p.root.rotation.y = Math.atan2(face[0] - pos[0], face[2] - pos[2]);
+    p.anchor = 'custom';
+    p.userManaged = true;
+    p.root.visible = true;
+    if (clip) this.clip(id, clip);
+    return true;
+  }
+
   hide(id) { const p = this.persons.get(id); if (p) p.root.visible = false; }
   visible(id) { return this.persons.get(id)?.root.visible ?? false; }
   setVisible(id, on) { const p = this.persons.get(id); if (p) p.root.visible = on; }
@@ -109,8 +159,13 @@ export class People {
   }
 
   update(dt, view = {}) {
+    this._t = (this._t ?? 0) + dt;
     for (const [id, p] of this.persons) {
       p.mixer?.update(dt);
+      if (p.sprite && p.root.visible) {
+        if ((this._s ??= 0) < this._t - 0.12) { this._s = this._t; p.sprite.redraw(Math.sin(this._t * 0.9)); }
+        p.root.children[0].rotation.y = Math.sin(this._t * 0.35) * 0.06;
+      }
       // the hall stretches with his agitation: anyone anchored there keeps up
       if (p.root.visible && (p.anchor === 'hall' || p.anchor === 'threshold') && this._hall) {
         const a = ANCHORS[p.anchor];

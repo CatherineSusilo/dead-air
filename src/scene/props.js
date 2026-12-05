@@ -109,24 +109,37 @@ export function buildHeroes() {
   H.musicbox.userData.signals = [comb];
 
   const rec = box(0.026, 0.012, 0.026, M(0x9b2b20, { emissive: 0x000000 }), -0.08, 0.085, 0.07);
+  const play = box(0.035, 0.012, 0.03, M(0x4d5157, { emissive: 0x000000 }), -0.035, 0.085, 0.07);
   const spools = [cyl(0.024, 0.024, 0.006, M(0x77797d), -0.03, 0.084, -0.02), cyl(0.024, 0.024, 0.006, M(0x77797d), 0.07, 0.084, -0.02)];
   for (const sp of spools) { sp.rotation.order = 'YXZ'; sp.rotation.x = 0; const spoke = box(0.006, 0.008, 0.04, M(0x4d5157), 0, 0.006, 0); sp.add(spoke); }
   H.recorder = group(0, 0, 0,
     box(0.3, 0.075, 0.19, dark, 0, 0.038, 0),
     box(0.18, 0.006, 0.08, M(0x0d0e0f), 0.02, 0.078, -0.02),
     ...spools,
-    rec, box(0.035, 0.012, 0.03, M(0x4d5157), -0.035, 0.085, 0.07), box(0.035, 0.012, 0.03, M(0x4d5157), 0.01, 0.085, 0.07));
+    rec, play, box(0.035, 0.012, 0.03, M(0x4d5157), 0.01, 0.085, 0.07));
   H.recorder.userData.rec = rec;
+  H.recorder.userData.play = play;
   H.recorder.userData.spools = spools;
-  H.recorder.userData.signals = [rec];
+  H.recorder.userData.signals = [rec, play];
   H.recorder.userData.fixed = spools;       // they sit in the model's cassette window
 
   const disc = group(-0.04, 0.115, 0, cyl(0.15, 0.15, 0.008, M(0x0c0c0c), 0, 0, 0, 20), cyl(0.04, 0.04, 0.011, brass, 0, 0, 0, 12), box(0.05, 0.012, 0.008, cream, 0.08, 0, 0));
+  disc.traverse((o) => { o.userData.rec = 'disc'; });
   const plid = box(0.46, 0.3, 0.015, M(0x4a2e18), 0, 0.24, -0.2);
   plid.rotation.x = -0.25;
   const arm = group(0.17, 0.14, -0.11, box(0.012, 0.012, 0.2, M(0xb5b5b5), -0.03, 0, 0.1, -0.35));
-  H.recordplayer = group(0, 0, 0, box(0.48, 0.105, 0.36, wood, 0, 0.053, 0), disc, arm, plid);
-  H.recordplayer.userData = { disc, arm, signals: [disc] };   // the model brings its own arm
+  arm.traverse((o) => { o.userData.rec = 'arm'; });
+  const meterTex = drawnTex(96, 14, (g, w, h, tune = 0, target = 63, clarity = 0) => {
+    g.fillStyle = '#0a0a08'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(120,160,90,0.5)'; g.fillRect(w * target / 100 - 4, 2, 8, h - 4);
+    g.fillStyle = '#cfc9b4'; g.fillRect(Math.round(w * tune / 100) - 1, 0, 3, h);
+    if (clarity > 0.9) { g.fillStyle = '#e8d06a'; g.fillRect(0, h - 2, w, 2); }
+  });
+  const meter = plane(0.32, 0.05, new THREE.MeshBasicMaterial({ map: meterTex.tex, transparent: true }), -0.04, 0.42, 0.1);
+  meter.rotation.x = -0.5;
+  meter.visible = false;
+  H.recordplayer = group(0, 0, 0, box(0.48, 0.105, 0.36, wood, 0, 0.053, 0), disc, arm, plid, meter);
+  H.recordplayer.userData = { disc, arm, meter, meterTex, signals: [disc], fixed: [arm, meter] };   // the model brings its own deck; the needle and meter stay ours
 
   const face = clockFace();
   const dial = new THREE.Mesh(new THREE.CircleGeometry(0.085, 18), basic(face.tex));

@@ -1,0 +1,23 @@
+import { spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import WebSocket from 'ws';
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const PORT = 9224;
+const url = 'http://localhost:5199/meshy_output/view.html?files=/meshy_output/props/player_age8_blur.glb,/meshy_output/props/player_adult_blur.glb,/meshy_output/props/player_age8.glb';
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--use-angle=metal', '--window-size=1200,800', '--hide-scrollbars', '--mute-audio', '--user-data-dir=/tmp/da-cdp-view2', url], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let page;
+for (let i = 0; i < 40 && !page; i++) { try { const l = await (await fetch(`http://localhost:${PORT}/json`)).json(); page = l.find((t) => t.type === 'page' && t.url.includes('view.html')); } catch {} await sleep(500); }
+if (!page) throw new Error('no target');
+const ws = new WebSocket(page.webSocketDebuggerUrl, { maxPayload: 64 * 1024 * 1024 });
+await new Promise((r) => ws.on('open', r));
+let mid = 0; const pending = new Map();
+const send = (m, p = {}) => new Promise((res, rej) => { const id = ++mid; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method: m, params: p })); });
+ws.on('message', (d) => { const m = JSON.parse(d); if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.rej(new Error(m.error.message)) : p.res(m.result); } });
+await sleep(6000);
+const r = await send('Page.captureScreenshot', { format: 'png' });
+mkdirSync('/tmp/da-shots', { recursive: true });
+writeFileSync('/tmp/da-shots/faces.png', Buffer.from(r.data, 'base64'));
+console.log('saved /tmp/da-shots/faces.png');
+chrome.kill();
+process.exit(0);

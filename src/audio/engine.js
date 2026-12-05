@@ -146,6 +146,16 @@ class AudioEngine {
 
   now() { return this.ctx ? this.ctx.currentTime : 0; }
   resume() { if (this.ctx?.state === 'suspended') this.ctx.resume(); }
+
+  // the recorded lullaby, tracked so nobody hums or talks over it. `gain` is
+  // null for the synth fallback (already scheduled; it can be marked but not
+  // ducked).
+  setArrangement(gain, level, until) { this.arrangement = { gain, level, until }; }
+  duckArrangement(factor) {
+    const a = this.arrangement;
+    if (a?.gain) a.gain.gain.setTargetAtTime(a.level * factor, this.now(), 0.25);
+  }
+  arrangementActive() { return !!this.arrangement && this.now() < this.arrangement.until; }
 }
 
 export const audio = new AudioEngine();

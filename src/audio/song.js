@@ -75,11 +75,19 @@ export function playPhrase(i, { voice = 'hum', stage = 1, at = 0, gain, dest, lo
 export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 1, phrases = phraseOrder(stage), file = `lullaby_stage${stage}` } = {}) {
   if (!audio.ctx) return 0;
   if (audio.has('music', file)) {
-    audio.buffer(audio.file('music', file)).then((b) => b && audio.play(b, dest, { gain: level }));
+    const node = audio.ctx.createGain();
+    node.gain.value = level;
+    node.connect(dest);
+    audio.buffer(audio.file('music', file)).then((b) => {
+      if (!b) return;
+      audio.play(b, node, {});
+      audio.setArrangement(node, level, audio.now() + b.duration);
+    });
     return 20;
   }
   if (stage >= 6) {
     tone(dest, { freq: 65.4, dur: 9, gain: 0.07 * level, attack: 2, type: 'sawtooth' });
+    audio.setArrangement(null, level, audio.now() + 9);
     return 9;
   }
   let t = at;
@@ -92,5 +100,6 @@ export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 
     if (stage <= 2) tone(dest, { freq: FREQ[BASS[i]], at: t, dur: len, gain: 0.09 * level, attack: 0.3 });
     t += len + 0.35;
   }
+  audio.setArrangement(null, level, audio.now() + t - at);
   return t - at;
 }

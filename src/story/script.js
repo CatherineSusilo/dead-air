@@ -30,7 +30,7 @@ export const LINES = {
   a8_yours: L('dad40', "It's not wrong. It's yours. Your mum's tune, your five notes.", { tts: "[laughs softly] It's not wrong. It's yours. Your mum's tune, your five notes." }),
   a8_mum: L('mum', 'Is that the same five notes again? I can hear it from here.', { fx: 'wall' }),
   a8_rest: L('kid8', 'Dad? Will you sing the rest?'),
-  a8_later: L('dad40', "Not tonight. There's a second verse. It's for later.", { tts: "Not tonight. [pause] There's a second verse. It's for later." }),
+  a8_later: L('dad40', "Not tonight. It's the second verse. It's for later.", { tts: "Not tonight. [pause] It's the second verse. [short soft chuckle] It's for later." }),
 
   // the music box
   box_teeth: L('mum', 'Twenty-five little teeth. One for every note. Your dad picked them out himself, if you can believe it. He sat up one whole evening with a tuning fork.'),
@@ -38,19 +38,19 @@ export const LINES = {
   box_keeps: L('mum', "That's your dad's. He keeps it."),
 
   // 10 PM, through the monitor
-  isthatyou: L('dad', "Is that you, love? Ruth? No. No. You've got her hands, though.", { fx: 'monitor', tts: "Is that you, love? [pause] Ruth? [pause] No. No. [laughs quietly] You've got her hands, though." }),
+  isthatyou: L('dad', 'What was that? Was that you, Ruth? No. No. Where is she?', { fx: 'monitor', tts: 'What was that? [pause] Was that you, Ruth? [pause] No. No. [sighs] Where is she?' }),
   mine: L('dad', "You're the... You're mine. That I know.", { fx: 'monitor', tts: "You're the... [long pause] You're mine. [warmly] That I know." }),
   lid: L('dad', 'Did you put the... the thing on. The, for the tea. The lid. Never mind. Never mind.', { fx: 'monitor', tts: 'Did you put the... [pause] the thing on. The, for the tea. The lid. [pause] Never mind. [warmly] Never mind.' }),
 
   // age 11
-  a11_cant: L('dad40', "I can't. I can't get through it.", { tts: "[quietly] I can't. [voice breaking] I can't get through it." }),
-  a11_try: L('kid11', 'Try again.'),
-  a11_please: L('kid11', 'Please.'),
-  a11_alright: L('dad40', '...Alright.', { tts: '[shaky exhale] ...Alright.' }),
+  a11_cant: L('dad40', "I can't. I can't get through it.", { tts: "[quietly] I can't. [holding in sobs] I can't get through it." }),
+  a11_try: L('kid11', 'Please. Please, try again.', { tts: '[pleading] Please. [pause] Please, try again.' }),
+  a11_alright: L('dad40', '...Alright.', { tts: '[shaky breath while holding in tears] Alright.' }),
+  a11_sings: L('dad40', '(he sings it, catching on the third line)', { tts: '[sings the lullaby softly, voice thick with tears] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm-mm-mm. [a sob catches in it] [hums on, faltering] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm. [voice breaks, stops]' }),
 
   // two weeks ago
-  rug: L('you', "I'll fix the rug tomorrow. Note to self. Rug.", { fx: 'muffled', tts: "[tired] I'll fix the rug tomorrow. Note to self. Rug." }),
-  down: L('dad', "Oh. Oh, I'm down. Well.", { fx: 'wall', tts: "[surprised, calm] Oh. [pause] Oh, I'm down. [small laugh] Well." }),
+  rug: L('you', "I'll fix the rug tomorrow.", { fx: 'muffled', tts: "[tired, distracted, speaking into a phone] [pause] I'll fix the rug tomorrow. [long sigh]" }),
+  down: L('dad', 'Oh! I fell. I fell? Where… am I?', { fx: 'wall', tts: "[calm, a little confused] Oh! [pause] I fell. [pause] I fell? [small chuckle] Where… am I?" }),
 
   // age 14
   teen: L('teen14', 'Dad. Can you not? Just, stop. Please.', { tts: '[sighs] Dad. Can you not? Just, stop. Please.' }),
@@ -63,6 +63,9 @@ export const LINES = {
   echo: L('teen14', 'Can you not? Just, stop. Please.', { fx: 'monitor' }),
   ruth: L('dad', 'Ruth. There you are.', { tts: '[relieved, tender] Ruth. [pause] There you are.' }),
   here: L('you', '...Here.'),
+  you_askname: L('you', 'Dad? Do you remember my name?', { tts: '[lightly, carefully] Dad? [pause] Do you remember my name?' }),
+  you_itsme: L('you', "It's me, Dad.", { tts: "[gently] It's me, Dad." }),
+  you_bitofboth: L('you', 'A bit of both.', { tts: '[quietly] A bit of both.' }),
   alright_now: L('dad', 'Alright, love.', { fx: 'monitor', tts: '[very quietly] Alright, love.' }),
   verse2a: L('dad', 'Leave the door a little open, leave the lamp a little low.', { fx: 'wall', sung: true, tts: '[sings softly] Leave the door a little open, leave the lamp a little low.' }),
   verse2b: L('dad', "If you wake and can't find me, hum, and I will know.", { fx: 'wall', sung: true, tts: "[sings softly] If you wake and can't find me, hum, and I will know." }),

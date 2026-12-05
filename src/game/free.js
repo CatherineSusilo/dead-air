@@ -14,7 +14,7 @@ const LAST = hhmm(2, 55);
 function conclude(g, finale, { tried = false, extra = [] } = {}) {
   g.s.finale = finale;
   const id = resolveEnding(g.s);
-  const nearMiss = tried && id === 'nothing' ? [...extra, ...nearMisses(g.s)] : null;
+  const nearMiss = tried && id === 'van' ? [...extra, ...nearMisses(g.s)] : null;
   return { id, nearMiss };
 }
 
@@ -32,11 +32,11 @@ export async function fork(g) {
   g.world.home();
   g.world.view.pose = 'close';
   g.stamp('Choose where to stand.', 1, 0);
-  await g.narrate('The room offers three places to stand: the deck, where the work was. The door, where he is. Or the phone.', 'None of them is the right one.');
+  await g.narrate('The room offers three places to stand: the deck, where the work was. The door, where he is. Or the phone.', 'Only one of them puts you next to him.');
   const c = await g.choose([
-    { id: 'deck', label: 'The Deck', small: 'Arm the recorder and keep archiving.' },
-    { id: 'door', label: 'The Door', small: 'Put the recorder down. Go to the piano and to his door.' },
-    { id: 'phone', label: 'The Phone', small: 'Pick up the landline.' },
+    { id: 'deck', label: 'The Deck', small: 'Keep him on tape. It is not the same as answering him.' },
+    { id: 'door', label: 'The Door', small: 'Put the recorder down. Answer him while he can hear you.' },
+    { id: 'phone', label: 'The Phone', small: 'The night line. Or the number on the fridge, if the night is done.' },
   ]);
   g.free = true;
   let result;
@@ -339,7 +339,7 @@ async function openDoor(g, { greeting }) {
     s.answeredRuth = true;
     await g.say('here');
   } else {
-    g.ui.caption('You', "It's me, Dad.", 3);
+    await g.say('you_itsme');
     await g.narrate('You say it gently. He takes his hands back, politely, to think about it.');
   }
   return conclude(g, 'door');
@@ -369,6 +369,7 @@ async function lastScene(g) {
   if (c === 'rec') {
     s.rec = true;
     s.recAfterReframe = true;
+    await g.look([{ id: 'rec:rec', label: 'Press REC', primary: true }]);
     g.wear(WEAR.record);
     await g.sound('clunk', {}, 0.5);
     return conclude(g, 'recLast', { tried: true });
@@ -386,7 +387,7 @@ async function deck(g) {
   g.ui.objective('The deck.');
   if (first) {
     await g.narrate('You choose the machine. It has never once asked you to say anything.');
-    await g.choose([{ id: 'rec', label: 'Press REC' }]);
+    await g.look([{ id: 'rec:rec', label: 'Press REC', primary: true }]);
   }
   s.rec = true;
   s.recAfterReframe = true;
@@ -544,7 +545,7 @@ async function nightLine(g) {
   await g.say('dana_pickup', { pan: 0.3 });
   await g.narrate('She is not asleep. Nobody on the night line is.');
   await g.say('dana_who', { pan: 0.3 });
-  g.ui.caption('You', 'A bit of both.', 3);
+  await g.say('you_bitofboth');
   await g.narrate('You have no good answer to that.');
   await g.say('dana_honest', { pan: 0.3 });
   const c = await g.choose([

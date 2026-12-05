@@ -55,35 +55,21 @@ test('van outranks duet', () => {
   assert.equal(resolveEnding(duet({ vanTriggered: true })), 'van');
 });
 
-test('battery: aids, four answers, REC during the last phrase', () => {
-  assert.equal(resolveEnding(mk({ aids: true, answers: 4, finale: 'recLast', recAfterReframe: true })), 'battery');
-  assert.equal(resolveEnding(mk({ aids: false, answers: 6, finale: 'recLast' })), 'nothing');
-  assert.equal(resolveEnding(mk({ aids: true, answers: 3, finale: 'recLast' })), 'nothing');
+test('van catches everything that is not duet or wrong', () => {
+  assert.equal(resolveEnding(mk({ aids: true, answers: 4, finale: 'recLast', recAfterReframe: true })), 'van');
+  assert.equal(resolveEnding(mk({ aids: false, answers: 6, finale: 'recLast' })), 'van');
+  assert.equal(resolveEnding(mk({ rec: true, splice: 100, wear: 55, erased: ['mum', 'his'], finale: 'splice' })), 'van');
+  assert.equal(resolveEnding(mk({ rec: true, wear: 72, answers: 0, finale: 'tape' })), 'van');
+  assert.equal(resolveEnding(mk({ finale: 'dawn' })), 'van');
 });
 
 test('wrong name: three answers, her greeting or the bin tape, and answering to Ruth', () => {
   const base = { answers: 3, answeredRuth: true, finale: 'door' };
   assert.equal(resolveEnding(mk({ ...base, mumPlayed: true })), 'wrong');
   assert.equal(resolveEnding(mk({ ...base, bin: 'tohim' })), 'wrong');
-  assert.equal(resolveEnding(mk(base)), 'nothing');
-  assert.equal(resolveEnding(mk({ ...base, mumPlayed: true, answers: 2 })), 'nothing');
-  assert.equal(resolveEnding(mk({ ...base, mumPlayed: true, answeredRuth: false })), 'nothing');
-});
-
-test('edit: armed, seam 100, wear 40-69, two messages erased', () => {
-  const base = { rec: true, splice: 100, wear: 55, erased: ['mum', 'his'], finale: 'splice' };
-  assert.equal(resolveEnding(mk(base)), 'edit');
-  assert.equal(resolveEnding(mk({ ...base, wear: 39 })), 'nothing');
-  assert.equal(resolveEnding(mk({ ...base, wear: 70 })), 'nothing');
-  assert.equal(resolveEnding(mk({ ...base, erased: ['mum'] })), 'nothing');
-});
-
-test('archive: armed to the end, wear 70+, answers 0-2, no seamless splice', () => {
-  const base = { rec: true, wear: 72, answers: 0, finale: 'tape' };
-  assert.equal(resolveEnding(mk(base)), 'archive');
-  assert.equal(resolveEnding(mk({ ...base, wear: 69 })), 'nothing');
-  assert.equal(resolveEnding(mk({ ...base, answers: 3 })), 'nothing');
-  assert.equal(resolveEnding(mk({ ...base, rec: false })), 'nothing');
+  assert.equal(resolveEnding(mk(base)), 'van');
+  assert.equal(resolveEnding(mk({ ...base, mumPlayed: true, answers: 2 })), 'van');
+  assert.equal(resolveEnding(mk({ ...base, mumPlayed: true, answeredRuth: false })), 'van');
 });
 
 test('near misses name the missing piece', () => {
@@ -101,7 +87,7 @@ test('checkpoint round-trips', () => {
   assert.equal(restore('not json'), null);
 });
 
-test('a careful run can reach edit, archive and duet wear windows', () => {
+test('a careful run stays under the duet wear gate', () => {
   const base = WEAR.needle + WEAR.record + WEAR.firstPlay * 3;
   assert.ok(base <= 20, `careful baseline ${base}`);
   const atBench = base + WEAR.armDeck + WEAR.fragment * 2;

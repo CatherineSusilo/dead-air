@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildRoom, HALL, ROOM } from './room.js';
 import { Heroes } from './hero.js';
 import { People } from './people.js';
+import { buildHands } from './hands.js';
 import { setupPostFX } from '../postfx/horror.js';
 import { snapUniform, M } from './kit.js';
 import { hhmm } from '../game/state.js';
@@ -47,6 +48,7 @@ export class World {
     this.heroes = new Heroes(this.r.heroes);
     this.people = new People(scene);
     this.people._hall = this.r.hallBody;
+    this.hands = buildHands(camera);
     this.heroes.onFigure = (img, spec) => this.r.sil.sheet(img, spec);
     this.heroes.onImage = (name, img, spec) => {
       if (name === 'photo') this.r.heroes.photo.userData.photo.setPicture(img, spec.faces);
@@ -81,11 +83,19 @@ export class World {
   _bind() {
     const cv = this.renderer.domElement;
     let down = null;
-    cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, drag: false }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointerdown', (e) => {
+      down = { x: e.clientX, y: e.clientY, drag: false };
+      if (this._recordMode) down.rec = this._castRec(e.clientX, e.clientY);
+      cv.setPointerCapture(e.pointerId);
+    });
     cv.addEventListener('pointermove', (e) => {
       if (down) {
         const dx = e.clientX - down.x, dy = e.clientY - down.y;
-        if (down.drag || Math.hypot(dx, dy) > 5) {
+        if (down.rec === 'disc' && (down.drag || Math.hypot(dx, dy) > 4)) {
+          down.drag = true;
+          this._recordMode?.({ type: 'spin', dx });
+          down.x = e.clientX; down.y = e.clientY;
+        } else if (!down.rec && (down.drag || Math.hypot(dx, dy) > 5)) {
           down.drag = true;
           this.turn(dx * 0.0042, dy * 0.0034);
           down.x = e.clientX; down.y = e.clientY;
@@ -93,13 +103,25 @@ export class World {
       }
       this._hover = this._cast(e.clientX, e.clientY);
       const item = this._pick?.list.find((t) => t.id === this._hover);
-      cv.style.cursor = item && !item.disabled ? 'pointer' : down?.drag ? 'grabbing' : 'grab';
+      cv.style.cursor = (item && !item.disabled) || (this._keyMode && this._castNote(e.clientX, e.clientY)) || (this._recordMode && this._castRec(e.clientX, e.clientY)) ? 'pointer' : down?.drag ? 'grabbing' : 'grab';
       this.ui.tooltip(item ? (item.disabled ? `${item.label}: ${item.why ?? 'not now'}` : item.label) : null, e.clientX, e.clientY);
     });
     cv.addEventListener('pointerup', (e) => {
       const wasClick = down && !down.drag;
+      const rec = down?.rec;
       down = null;
-      if (!wasClick || !this._pick) return;
+      if (!wasClick) return;
+      if (this._recordMode) {
+        const hit = rec || this._castRec(e.clientX, e.clientY);
+        if (hit) this._recordMode({ type: hit === 'arm' ? 'needle' : 'spin', dx: 0 });
+        return;
+      }
+      if (this._keyMode) {
+        const note = this._castNote(e.clientX, e.clientY);
+        if (note) { const m = this.keyMesh(note); this.hands?.press(m && m.position.x > 0 ? 1 : -1); this._keyMode(note); }
+        return;
+      }
+      if (!this._pick) return;
       const id = this._cast(e.clientX, e.clientY);
       if (this._pick.list.some((t) => t.id === id && !t.disabled)) this._choose(id);
     });
@@ -111,8 +133,34 @@ export class World {
   }
 
   turn(dyaw, dpitch) {
+    if (this.locked) return;   // a scene is driving the camera — hands off
     this.goalYaw += dyaw;
     this.goalPitch = Math.max(-1.1, Math.min(0.9, this.goalPitch + dpitch));
+  }
+
+  // scenes that stage their own shots take the camera; free play gives it back
+  cinematic(on) { this.locked = !!on; }
+
+  // when a scene hands note input to the 3D world (the piano), the player's
+  // hands come into frame too
+  set keyMode(fn) {
+    this._keyMode = fn;
+    this.hands?.show(!!fn);
+  }
+  get keyMode() { return this._keyMode; }
+
+  // the record player hands its needle and disc to a scene the same way
+  set recordMode(fn) { this._recordMode = fn; }
+  get recordMode() { return this._recordMode; }
+
+  _castRec(x, y) {
+    const ray = (this._ray ??= new THREE.Raycaster());
+    ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), this.camera);
+    for (const h of ray.intersectObjects(this.scene.children, true)) {
+      if (h.distance > 7) break;
+      if (h.object.userData.rec) return h.object.userData.rec;
+    }
+    return null;
   }
 
   resize() {
@@ -137,6 +185,24 @@ export class World {
     return null;
   }
 
+  _castNote(x, y) {
+    const ray = (this._ray ??= new THREE.Raycaster());
+    ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), this.camera);
+    for (const h of ray.intersectObjects(this.scene.children, true)) {
+      if (h.distance > 7) break;
+      if (h.object.userData.note) return h.object.userData.note;
+    }
+    return null;
+  }
+
+  keyMesh(note) {
+    this._keyMap ??= new Map((this.r.pkeys ?? []).filter((m) => m.userData.note).map((m) => [m.userData.note, m]));
+    return this._keyMap.get(note);
+  }
+
+  // is this id one of the live pick targets? the glowing buttons use it
+  _pickHas(id) { return !!this._pick?.list.some((t) => t.id === id && !t.disabled); }
+
   // ---------- views ----------
   goTo(spot, snap = false) {
     this.goal.set(...spot.pos);
@@ -160,6 +226,19 @@ export class World {
 
   home(snap = false) {
     this.goTo({ pos: [HOME.pos[0], ERAS[this.era].eye, HOME.pos[2]], look: HOME.look }, snap);
+  }
+
+  // down at his door, eyes on the floorboards
+  crouch(snap = false) {
+    const x = -ROOM.W / 2 - this.r.hallBody.scale.x;
+    this.goTo({ pos: [Math.max(x + 1.35, -2.45), 0.58, 0.05], look: [x - 0.05, 0.1, 0] }, snap);
+  }
+
+  // the crying blur: CSS filter on the canvas, cleared under the veil
+  setBlur(px = 0, secs = 2.5) {
+    const cv = this.renderer.domElement;
+    cv.style.transition = `filter ${secs}s ease`;
+    cv.style.filter = px > 0 ? `blur(${px}px) brightness(0.85)` : '';
   }
 
   // ---------- picking ----------
@@ -288,13 +367,23 @@ export class World {
     const e = ERAS[this.era];
     const present = this.era === 'now' || this.era === 'dawn';
     const still = this.settings.still;
-    const k = still ? 1 : 1 - Math.exp(-dt * 4.5);
+    // crossing the room reads as walking, not a cut: a slower glide when the
+    // spot is far, and a small stride bob while the floor is moving under you
+    const far = this.pos.distanceTo(this.goal) > 1.1;
+    const k = still ? 1 : 1 - Math.exp(-dt * (far ? 1.6 : 3.4));
     this.pos.lerp(this.goal, k);
     this.yaw += (this.goalYaw - this.yaw) * (still ? 1 : 1 - Math.exp(-dt * 7));
     this.pitch += (this.goalPitch - this.pitch) * (still ? 1 : 1 - Math.exp(-dt * 7));
+    const dx = this.pos.x - (this._px ?? this.pos.x), dz = this.pos.z - (this._pz ?? this.pos.z);
+    this._px = this.pos.x; this._pz = this.pos.z;
+    const spd = dt > 0 ? Math.hypot(dx, dz) / dt : 0;
+    const wk = still ? 0 : Math.min(1, spd / 0.55);
+    this._walk = (this._walk ?? 0) + spd * dt * 10.5;
     this.camera.position.copy(this.pos);
+    this.camera.position.y += Math.sin(this._walk) * 0.014 * wk;
     const sway = still ? 0 : 1;
-    this.camera.rotation.set(this.pitch + Math.sin(t * 0.7) * 0.0025 * sway, this.yaw + Math.sin(t * 0.43) * 0.003 * sway, 0);
+    this.camera.rotation.set(this.pitch + Math.sin(t * 0.7) * 0.0025 * sway, this.yaw + Math.sin(t * 0.43) * 0.003 * sway, Math.sin(this._walk * 0.5) * 0.005 * wk);
+    this.hands?.update(dt);
 
     const wear = present ? s.wear : 0;
     this.heroes.setWear(s.wear);
@@ -342,11 +431,21 @@ export class World {
     this._doorK = (this._doorK ?? 0) + ((v.doorOpen ? 1 : 0) - (this._doorK ?? 0)) * (still ? 1 : 1 - Math.exp(-dt * 2.2));
     r.leaf.rotation.y = -1.55 * this._doorK;
     r.underLight.visible = this._doorK < 0.5;
+    // once he's actually in the doorway there's no one left on the glass —
+    // fading it also stops the pane plane clipping through the swinging leaf
+    if (r.glassMat) r.glassMat.opacity = Math.max(0, 1 - this._doorK * 2.2);
     const rp = r.heroes.recordplayer.userData;
     if (v.spinning && !still) rp.disc.rotation.y -= dt * 3.4;
     rp.arm.rotation.y += ((v.spinning ? -0.45 : 0.62) - rp.arm.rotation.y) * (still ? 1 : 1 - Math.exp(-dt * 2));
     const rec = r.heroes.recorder.userData;
-    rec.rec.material.emissive.setHex(v.recording ? 0xff3a28 : 0x000000);
+    // the deck's buttons glow when the story asks for a finger on them
+    const bpulse = 0.5 + 0.5 * Math.sin(t * 5);
+    rec.rec.material.emissive.setRGB(
+      v.recording ? 1 : this._pickHas('rec:rec') ? 0.28 + 0.3 * bpulse : 0,
+      v.recording ? 0.23 : 0.05,
+      v.recording ? 0.16 : 0.04,
+    );
+    if (rec.play) rec.play.material.emissive.setRGB(this._pickHas('rec:play') ? 0.3 + 0.28 * bpulse : 0, this._pickHas('rec:play') ? 0.18 + 0.16 * bpulse : 0, 0.03);
     if (v.recording && !still) for (const sp of rec.spools ?? []) sp.rotation.y += dt * 2.4;
     r.redLight.visible = !present || Math.sin(t * 4) > -0.2 || still;
 

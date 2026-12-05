@@ -101,13 +101,13 @@ export function makeCrtScreen() {
         const img = g.createImageData(96, 72);
         for (let i = 0; i < img.data.length; i += 4) {
           const v = Math.random() < 0.5 ? 20 + Math.random() * 40 : 0;
-          img.data[i] = v * 0.3; img.data[i + 1] = v; img.data[i + 2] = v * 0.4;
+          img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v;
           img.data[i + 3] = 255;
         }
         g.putImageData(img, 0, 0);
       } else if (mode === 'sine') {
-        g.fillStyle = '#031003'; g.fillRect(0, 0, 96, 72);
-        g.strokeStyle = '#4fd44f'; g.lineWidth = 2;
+        g.fillStyle = '#030303'; g.fillRect(0, 0, 96, 72);
+        g.strokeStyle = '#d8d8d8'; g.lineWidth = 2;
         g.beginPath();
         const t = performance.now() / 300;
         for (let x = 0; x < 96; x++) {
@@ -116,7 +116,7 @@ export function makeCrtScreen() {
         }
         g.stroke();
       } else {
-        g.fillStyle = '#020a02'; g.fillRect(0, 0, 96, 72);
+        g.fillStyle = '#050505'; g.fillRect(0, 0, 96, 72);
       }
       tex.needsUpdate = true;
     },

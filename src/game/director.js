@@ -5,6 +5,7 @@ import { cue } from '../audio/sfx.js';
 import { line, stopVoice } from '../audio/voice.js';
 import { sleep, btn, el } from '../ui/ui.js';
 import { SHELF } from '../story/shelf.js';
+import { LINES } from '../story/script.js';
 import { CUES } from '../story/cues.js';
 
 export const CHECKPOINT = 'playback_fork';
@@ -78,9 +79,18 @@ export class Director {
   }
 
   // ---------- speaking and showing ----------
+  // Dad's tonight-voice always comes from his room: the camera turns to the
+  // door when he speaks. Any recorded lullaby already playing ducks under the
+  // line and comes back after.
   async say(id, opts) {
-    const dur = await line(id, opts);
-    await sleep(dur + 0.25);
+    if (LINES[id]?.who === 'dad' && this.world.era === 'now') this.world.focus('door');
+    audio.duckArrangement?.(0.08);
+    try {
+      const dur = await line(id, opts);
+      await sleep(dur + 0.25);
+    } finally {
+      audio.duckArrangement?.(1);
+    }
   }
   async sound(id, opts, wait) {
     const dur = cue(id, opts);
@@ -97,27 +107,28 @@ export class Director {
     this.ui.objective(label);
   }
 
-  // a memory: brighter or colder light at a child's eye height. You hear the
-  // place first — a sound, a voice — and only then does the picture come.
+  // a memory: brighter or colder light at a child's eye height. The screen
+  // fades to black slowly, its when written on the dark; you hear the place
+  // first — a sound, a voice — and only then does the picture come.
   async flashback(era, { enter, back, spot, cue: enterCue, backCue }, scene) {
     stopVoice();
     this.world.cancelPick(null);
+    this.world.cinematic(true);   // the memory stages its own shots
     this.ui.hush();
     this.ui.objective('');
-    await this.ui.veil(true, '');
+    const when = era === 'fall' ? 'A TUESDAY' : 'A LONG TIME AGO';
+    await this.ui.veil(true, '', when);
     this.amb.present = false;
     // under the black: the sound of the memory before it is shown
     if (enterCue) await this.sound(enterCue, { caption: false }, Math.min(3.4, CUES[enterCue].sec * 0.75));
     this.ui.veilEl.querySelector('p').textContent = enter;
-    const clock = this.ui.hud.querySelector('#clock');
-    clock.textContent = 'A LONG TIME AGO';
-    if (era === 'fall') clock.textContent = 'A TUESDAY';
+    this.ui.hud.querySelector('#clock').textContent = when;
     this.world.setEra(era);
     this.world.goTo(spot, true);
-    await sleep(1.5);
+    await sleep(1.6);
     await this.ui.veil(false);
     await scene();
-    await this.ui.veil(true, '');
+    await this.ui.veil(true, '', 'BACK TO TONIGHT');
     this.ui.hush();
     this.amb.present = true;
     // and back: tonight's sound returns before the room does
@@ -125,6 +136,8 @@ export class Director {
     this.ui.veilEl.querySelector('p').textContent = back;
     this.world.setEra('now');
     this.world.home(true);
+    this.world.setBlur(0, 0.4);
+    this.world.cinematic(false);
     this._clock();
     await sleep(1.4);
     await this.ui.veil(false);

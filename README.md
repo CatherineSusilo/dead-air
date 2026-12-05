@@ -4,7 +4,7 @@
 
 A browser game about one night: the last one your father sleeps at home. You
 have one recorder, one blank tape and seven hours. First person, one living
-room, 8 PM to 3 AM, seven endings. Low-poly, PS1-era, built with Three.js and
+room, 8 PM to 3 AM, three endings. Low-poly, PS1-era, built with Three.js and
 the Web Audio API.
 
 > **Work in progress.** Voices, sound effects and lullaby mixes are made with
@@ -40,7 +40,7 @@ replays the endings without replaying the evening.
 | `src/game/state.js` | save state, Wear, Agitation and the ending rules (pure, tested) |
 | `src/game/night.js` | 8:04 PM to 12:58 AM: tasks one to five and the four memories |
 | `src/game/free.js` | the fork: the deck, the door, the phone |
-| `src/game/endings.js` | the seven endings and the near-miss scene |
+| `src/game/endings.js` | the three endings and the near-miss scene |
 | `src/game/panels.js` | needle tuning, Answer Keys, door taps, Splice Bench, pills, checklist |
 | `src/story/` | dialogue, sound cues, lullaby notes, memory shelf |
 | `src/scene/`, `src/postfx/` | the room, hero objects, memory eras, the PS1 pass |

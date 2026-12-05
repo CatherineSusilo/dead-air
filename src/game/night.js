@@ -4,7 +4,7 @@ import { WEAR } from './state.js';
 import { el } from '../ui/ui.js';
 import { tunePanel, keysPanel, tapPanel } from './panels.js';
 import { MESSAGES, BLAME } from '../story/script.js';
-import { playPhrase } from '../audio/song.js';
+import { playPhrase, playArrangement } from '../audio/song.js';
 import { audio } from '../audio/engine.js';
 import { PHRASES, BEAT } from '../story/lullaby.js';
 
@@ -50,28 +50,44 @@ export async function locate(g) {
   await g.narrate('The piano is exactly the right size again, which feels like a small unfairness.');
   await keysPanel(g, 0, { canLeave: false, intro: 'He hums it again. Play his phrase.' });
   await g.sound('taps', { pan: -0.8 });
-  await g.narrate('The first time he has answered you all night.', 'The music box could check the tune. Or you could trust your hands.');
-  const c = await g.choose([
-    { id: 'wind', label: "Wind Mum's music box and check the tune", small: 'Each winding costs teeth.' },
-    { id: 'trust', label: 'Leave it. Trust your hands.' },
-  ]);
-  if (c === 'wind') await musicBox(g, { memory: true });
+  await g.narrate('The first time he has answered you all night.', "You don't really remember what it's supposed to sound like. Maybe the music box does.");
+  await musicBox(g, { memory: true });
 }
 
 async function ageEight(g) {
   await g.flashback('a8', { enter: 'a kettle starting to boil, a radio low in the next room', back: 'the monitor hiss, then the whine, creeping back under everything', cue: 'kettle', backCue: 'fridge', spot: THING.stool }, async () => {
+    if (audio.ctx) playArrangement({ file: 'flashback_take', level: 0.3 });
+    const dad = g.world.people?.has('fatherYoung') ? 'fatherYoung' : 'father';
+    const KEYFACE = [0.32, 0.7, -2.6], YOU = [0.02, 0.75, -1.95];
+    g.world.people?.place(dad, [0.32, 0, -2.02], KEYFACE, 'rock');
+    g.world.people?.place('mother', [1.55, 0, -1.15], [0.1, 0.8, -2.2], null);
     await g.narrate('The piano is bigger. Your feet hang above the pedals. Dad beside you, forty and enormous and warm.');
+    g.world.goTo({ pos: [-0.3, 1.05, -1.75], look: [0.55, 0.85, -2.45] });
+    g.world.people?.place(dad, [0.32, 0, -2.02], YOU, 'rock');
     await g.say('a8_right', { pan: -0.4 });
-    if (audio.ctx) { g.ui.sound('he hums them low, rolling each one off his thumb', 6); await g.sleep(playPhrase(0, { hoarse: 0 })); }
+    g.world.people?.place(dad, [0.32, 0, -2.02], KEYFACE, 'rock');
+    if (audio.ctx) {
+      g.ui.sound('he hums them low, rolling each one off his thumb', 6);
+      await g.sleep(audio.has('music', 'dad_hum_p1') ? playArrangement({ file: 'dad_hum_p1' }) : playPhrase(0, { hoarse: 0 }));
+    }
+    g.world.people?.place(dad, [0.32, 0, -2.02], YOU, 'rock');
     await g.say('a8_now', { pan: -0.4 });
-    await keysPanel(g, 0, { title: 'DAD\'S PIANO', intro: 'Watch his hand. Five notes.', canLeave: false, fromMonitor: false });
+    g.world.goTo({ pos: THING.stool.pos, look: [0.35, 0.75, -2.4] });
+    g.world.people?.place(dad, [0.32, 0, -2.02], KEYFACE, 'rock');
+    await keysPanel(g, 0, { intro: 'Watch his hand. Five notes.', canLeave: false, fromMonitor: false, humFile: audio.has('music', 'dad_hum_p1') ? 'dad_hum_p1' : null, answerVoice: 'piano' });
     await g.say('a8_like', { pan: 0 });
+    g.world.people?.place(dad, [0.32, 0, -2.02], YOU, 'rock');
     await g.say('a8_yours', { pan: -0.4 });
+    g.world.people?.setVisible('mother', true);
+    g.world.goTo({ pos: [0.4, 1.2, -1.5], look: [1.55, 1.1, -1.15] });
     await g.say('a8_mum', { pan: 0.8 });
+    g.world.goTo({ pos: THING.stool.pos, look: [0.35, 0.75, -2.4] });
     await g.narrate('You are eight, and it is the best sound in the world.');
     await g.say('a8_rest', { pan: 0 });
     await g.say('a8_later', { pan: -0.4 });
     await g.narrate('He touches your hair.');
+    g.world.people?.hide(dad);
+    g.world.people?.hide('mother');
   });
 }
 
@@ -137,7 +153,7 @@ export async function record(g) {
   }[gone]);
 
   g.world.focus('recorder');
-  await g.choose([{ id: 'rec', label: 'Press REC' }]);
+  await g.look([{ id: 'rec:rec', label: 'Press REC', primary: true }]);
   await g.sound('clunk', {}, 0.5);
   g.wear(WEAR.record);
   g.world.view.recording = true;
@@ -149,8 +165,7 @@ export async function record(g) {
   if (ask === 'ask') {
     g.s.asked = true;
     g.agitate(8);
-    g.ui.caption('You', 'Dad? Do you remember my name?', 4);
-    await g.narrate('You ask it into the monitor, lightly as you can.');
+    await g.say('you_askname');
     await g.say('mine', { pan: -0.3 });
     await g.narrate('A good answer. The last time the question will be easy.');
   } else {
@@ -175,7 +190,7 @@ export async function play(g) {
   await g.narrate('Before you press play, the monitor interrupts.');
   await g.say('lid', { pan: -0.3 });
   await g.narrate('You go and check the lid on a kettle that is not on. It is the sort of thing he would have laughed at too.');
-  await g.choose([{ id: 'play', label: 'Press play' }]);
+  await g.look([{ id: 'rec:play', label: 'Press play', primary: true }]);
   await g.sound('clunk', {}, 0.5);
   g.wear(WEAR.firstPlay);
   await funeralWeek(g, 1);
@@ -192,7 +207,7 @@ export async function play(g) {
   }
 
   g.stamp('The second tape has a strip of masking tape across it. Tues.', 23, 32);
-  await g.choose([{ id: 'tues', label: 'Play the tape marked Tues' }]);
+  await g.look([{ id: 'rec:play', label: 'Play the tape marked Tues', primary: true }]);
   await g.sound('clunk', {}, 0.5);
   g.wear(WEAR.firstPlay);
   await theFall(g);
@@ -203,29 +218,35 @@ async function funeralWeek(g) {
   await g.flashback('a11', { enter: 'a hall after a funeral: low murmurs, a cough, a teacup on a saucer', back: 'the tape clicks off', cue: 'funeral', backCue: 'tapeStop', spot: { pos: [-1.3, 1.15, -0.4], look: [-3.4, 0.85, -0.8] } }, async () => {
     g.ui.sound('low voices through the kitchen wall: "Auntie", "the casserole", "Ruth"', 8);
     await g.sound('funeral', { pan: 0.7, caption: false }, 3);
-    await g.narrate('The house is all dust sheets and boxes. He sits at the bottom of the stairs, smaller than the man at the piano, looking at his hands.');
+    // TODO: dress this memory as the funeral — the same room for now; murmurs,
+    // rain and a teacup carry it. Models (pews/chairs, flowers, family shapes)
+    // could come from Meshy when the cast GLBs land.
+    const dad11 = g.world.people?.has('fatherYoung') ? 'fatherYoung' : 'father';
+    g.world.people?.place(dad11, [-2.9, 0, -0.85], [-1.3, 1.0, -0.4], 'sit');
+    await g.narrate('The house is all dust sheets and boxes. Rain on the windows. He sits at the bottom of the stairs, smaller than the man at the piano, looking at his hands.');
     await g.say('a11_cant', { pan: -0.4 });
-    await g.narrate('You are eleven. You hold the banister. You have no idea what a person says.');
+    await g.narrate('You are eleven. You hold the banister. You have no idea what a person says, so you say the only thing you have.');
     await g.say('a11_try');
-    await g.narrate('And then, because it is the only other thing you have:');
-    await g.say('a11_please');
     await g.say('a11_alright', { pan: -0.4 });
+    await g.say('a11_sings', { pan: -0.4, quiet: true });
     if (audio.ctx) {
-      g.ui.sound('he hums. The first phrase. The second. On the third his voice cracks, and he stops', 14);
-      let t = playPhrase(0, { hoarse: 0.3, gain: 0.17 });
-      t += playPhrase(1, { at: t + 0.3, hoarse: 0.4, gain: 0.17 }) + 0.3;
-      t += playPhrase(2, { at: t + 0.3, hoarse: 1, gain: 0.15, upTo: 2 });
+      g.ui.sound('the third phrase falls apart in his mouth, and he stops', 5);
+      const t = playPhrase(2, { hoarse: 1, gain: 0.15, upTo: 2 });
       await g.sleep(t + 1);
     }
     await g.narrate('You sit down on the stair beside him and say nothing. It is the best thing you ever did.');
+    g.world.people?.hide(dad11);
   });
 }
 
 async function theFall(g) {
   const sofa = { pos: [-0.4, 1.15, 1.95], look: [-1.1, 0.75, 0.2] };
+  // TODO: show the player on the sofa scrolling a phone — the handset and its
+  // glowing screen in the same PS1 grunge style. Needs a Meshy model (phone +
+  // lit screen); until then the recorder on the arm carries the scene.
   await g.flashback('fall', { enter: 'a mantel clock ticking in a silent room', back: 'the tape runs on into hiss', cue: 'clockTick', spot: sofa }, async () => {
     g.sound('clockTick', { pan: 0.7 }, 0);
-    await g.narrate('Headphones on, laptop warm. The recorder on the arm of the sofa, taking in everything. You are not really listening.');
+    await g.narrate('Headphones on, phone in hand, thumb moving on its own. The recorder on the arm of the sofa, taking in everything. You are not really listening.');
     await g.say('rug', { pan: 0 });
     await g.narrate('You say it into your phone, and then you forget it.');
     await g.sound('thud', { pan: -0.8 }, 1.2);
@@ -255,7 +276,15 @@ async function theFall(g) {
       : 'You are in the hall before you have decided to move.',
     'His door is open an inch. The tape has no pictures, so you do not look in.');
     await g.say('down', { pan: -0.6 });
-    await g.narrate('He is not badly hurt. The mantel clock stopped at the minute it happened. It will not start again until you go to him.');
+    await g.narrate(
+      'He is not badly hurt. The mantel clock stopped at the minute it happened. It will not start again until you go to him.',
+      'You sink down at his door and look at the floorboards. They keep going out of focus.',
+    );
+    // down at the door, vision going to water — the tape ends here because you did
+    g.world.crouch();
+    g.sound('sobs', { pan: 0 }, 4.4);
+    g.world.setBlur(7, 4);
+    await g.sleep(4.6);
   });
 }
 
@@ -265,12 +294,18 @@ async function whiteboard(g) {
   g.world.view.pose = 'reach';
   await g.sound('wallSlide', { pan: -0.8 }, 3.4);
   await g.narrate('You tap twice, the way you would knock on someone you did not want to wake.');
-  // learning the knock: rushing costs a little, once; stepping back is allowed
+  // learning the knock: rushing or hitting too hard costs a little; stepping back is allowed
   let knock = await tapPanel(g);
-  for (let tries = 0; knock === 'rushed'; tries++) {
-    if (!tries) g.agitate(5);
+  for (let tries = 0; knock && knock !== 'soft'; tries++) {
+    g.agitate(knock === 'hard' ? 8 : tries ? 0 : 5);
     await g.sound('wallSlide', { pan: -0.8 }, 1.5);
-    await g.narrate('Too quick. The hand keeps moving. Two taps, with a breath between them.');
+    if (knock === 'hard') {
+      g.world.view.pose = 'away';
+      await g.narrate('Too hard. It bangs through the hall like something falling. Behind the glass, the shape flinches from the door.', 'Two taps, softly. Like you are not really there.');
+      g.world.view.pose = 'reach';
+    } else {
+      await g.narrate('Too quick. The hand keeps moving. Two taps, with a breath between them.');
+    }
     knock = await tapPanel(g);
   }
   if (knock === 'soft') {
@@ -315,11 +350,11 @@ async function ageFourteen(g) {
   const kitchen = { pos: [-0.8, 1.4, 1.1], look: [-2.8, 1.0, 1.6] };
   await g.flashback('a14', { enter: 'teenagers laughing behind a wall, a television on', back: 'the fridge hum, and then the whine, tearing through it', cue: 'friends', backCue: 'fridge', spot: kitchen }, async () => {
     g.sound('friends', { pan: 0.8, caption: false }, 0);
+    g.world.people?.show(g.world.people?.has('fatherYoung') ? 'fatherYoung' : 'father', 'kitchen', 'stand');
     await g.narrate('The tube light makes everyone look ill. He is at the kettle, sleeves rolled, humming. He has not noticed the laughter through the wall.');
     if (audio.ctx) {
       g.ui.sound('he hums the first phrase, then the second, close and unembarrassed', 10);
-      const t = playPhrase(0, { gain: 0.16 });
-      await g.sleep(t + playPhrase(1, { at: t + 0.3, gain: 0.16 }) * 0.7);
+      await g.sleep(audio.has('music', 'dad_hum') ? playArrangement({ file: 'dad_hum' }) * 0.8 : playPhrase(0, { gain: 0.16 }));
     }
     await g.narrate('On the other side of the wall, your friends go quiet. They can hear him.', 'You are fourteen, and your face is burning.');
     const start = performance.now();
@@ -331,6 +366,8 @@ async function ageFourteen(g) {
     await g.say('a14_alright', { pan: -0.6 });
     await g.sound('fridge', { pan: -0.6 }, 3);
     await g.narrate('He pours the tea. He never sings that song again.');
+    g.world.people?.hide('father');
+    g.world.people?.hide('fatherYoung');
   });
 }
 

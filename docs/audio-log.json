@@ -942,5 +942,349 @@
     "tool": "approved take",
     "file": "music/record_take.mp3",
     "from": "hum_dad40.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/lullaby_stage1.mp3",
+    "from": "lullaby_hum.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage2.mp3",
+    "from": "lullaby_hum.mp3",
+    "filter": "[0:a]lowpass=f=8500,vibrato=f=3:d=0.12,volume=0.95[v];anoisesrc=d=30.024000:c=pink:r=48000:a=0.005[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage3.mp3",
+    "from": "lullaby_hum.mp3",
+    "filter": "[0:a]lowpass=f=6000,vibrato=f=3.5:d=0.22,volume=0.9[v];anoisesrc=d=30.024000:c=pink:r=48000:a=0.015[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage4.mp3",
+    "from": "lullaby_hum.mp3",
+    "filter": "[0:a]lowpass=f=4200,vibrato=f=4:d=0.3,acrusher=level_in=1:level_out=1:bits=14:mode=log:aa=0.6,volume=0.85[v];anoisesrc=d=30.024000:c=pink:r=48000:a=0.035[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage5.mp3",
+    "from": "lullaby_hum.mp3",
+    "filter": "[0:a]lowpass=f=3000,vibrato=f=4.5:d=0.4,acrusher=level_in=1:level_out=1:bits=11:mode=log:aa=0.6,asoftclip=type=tanh,volume=0.75[v];anoisesrc=d=30.024000:c=pink:r=48000:a=0.07[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage6.mp3",
+    "from": "lullaby_hum.mp3",
+    "filter": "[0:a]lowpass=f=1900,vibrato=f=5:d=0.5,acrusher=level_in=1:level_out=1:bits=9:mode=log:aa=0.6,asoftclip=type=tanh,volume=0.6[v];anoisesrc=d=30.024000:c=pink:r=48000:a=0.13[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/record_take.mp3",
+    "from": "hum_bright.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/flashback_take.mp3",
+    "from": "hum_with_inst.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage1.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,volume=1.8"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage2.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=8500,vibrato=f=3:d=0.12,volume=0.95[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.005[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage3.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=6000,vibrato=f=3.5:d=0.22,volume=0.9[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.015[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage4.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=4200,vibrato=f=4:d=0.3,acrusher=level_in=1:level_out=1:bits=14:mode=log:aa=0.6,volume=0.85[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.035[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage5.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=3000,vibrato=f=4.5:d=0.4,acrusher=level_in=1:level_out=1:bits=11:mode=log:aa=0.6,asoftclip=type=tanh,volume=0.75[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.07[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage6.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=1900,vibrato=f=5:d=0.5,acrusher=level_in=1:level_out=1:bits=9:mode=log:aa=0.6,asoftclip=type=tanh,volume=0.6[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.13[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/record_take.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "pan=mono|c0=0.5*c0+0.5*c1,highpass=f=160,lowpass=f=2600,afftdn=nr=8:nf=-40,volume=1.6"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/flashback_take.mp3",
+    "from": "hum_with_inst.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage1.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,volume=1.8"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage2.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=8500,vibrato=f=3:d=0.12,volume=0.95[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.005[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage3.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=6000,vibrato=f=3.5:d=0.22,volume=0.9[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.015[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage4.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=4200,vibrato=f=4:d=0.3,acrusher=level_in=1:level_out=1:bits=14:mode=log:aa=0.6,volume=0.85[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.035[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage5.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=3000,vibrato=f=4.5:d=0.4,acrusher=level_in=1:level_out=1:bits=11:mode=log:aa=0.6,asoftclip=type=tanh,volume=0.75[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.05[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage6.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=1900,vibrato=f=5:d=0.5,acrusher=level_in=1:level_out=1:bits=9:mode=log:aa=0.6,asoftclip=type=tanh,volume=0.65[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.09[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/record_take.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "pan=mono|c0=0.5*c0+0.5*c1,highpass=f=160,lowpass=f=2600,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,volume=1.6"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/flashback_take.mp3",
+    "from": "hum_with_inst.mp3"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage1.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,volume=1.8"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage2.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=8500,vibrato=f=3:d=0.12,volume=0.95[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.005,lowpass=f=6000[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage3.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=6000,vibrato=f=3.5:d=0.22,volume=0.9[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.015,lowpass=f=6000[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage4.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=4200,vibrato=f=4:d=0.3,acrusher=level_in=1:level_out=1:bits=14:mode=log:aa=0.6,volume=0.85[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.035,lowpass=f=6000[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage5.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=3000,vibrato=f=4.5:d=0.4,acrusher=level_in=1:level_out=1:bits=11:mode=log:aa=0.6,asoftclip=type=tanh,volume=0.75[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.04,lowpass=f=6000[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/lullaby_stage6.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "[0:a]pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200,lowpass=f=2400,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,lowpass=f=1900,vibrato=f=5:d=0.5,acrusher=level_in=1:level_out=1:bits=9:mode=log:aa=0.6,asoftclip=type=tanh,volume=0.7[v];anoisesrc=d=45.024000:c=pink:r=48000:a=0.07,lowpass=f=3800[n];[v][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85[out]"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "ffmpeg wear ladder",
+    "file": "music/record_take.mp3",
+    "from": "hum_with_inst.mp3",
+    "filter": "pan=mono|c0=0.5*c0+0.5*c1,highpass=f=160,lowpass=f=2600,afftdn=nr=14:nf=-42,agate=threshold=0.006:attack=15:release=400,volume=1.6"
+  },
+  {
+    "date": "2026-12-04",
+    "tool": "approved take",
+    "file": "music/flashback_take.mp3",
+    "from": "hum_with_inst.mp3"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a8_later.mp3",
+    "voice": "dad40",
+    "tts": "Not tonight. [pause] It's the second verse. [short soft chuckle] It's for later."
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/isthatyou.mp3",
+    "voice": "dad",
+    "tts": "What was that? [pause] Was that you, Ruth? [pause] No. No. [sighs] Where is she?"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/you_askname.mp3",
+    "voice": "you",
+    "tts": "[lightly, carefully] Dad? [pause] Do you remember my name?"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/you_itsme.mp3",
+    "voice": "you",
+    "tts": "[gently] It's me, Dad."
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/you_bitofboth.mp3",
+    "voice": "you",
+    "tts": "[quietly] A bit of both."
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/clunk.mp3",
+    "sec": 1,
+    "prompt": "cassette tape deck play button pressed, short crisp plastic mechanical click with a soft spring release, close, quiet, no impact"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/tap1.mp3",
+    "sec": 1,
+    "prompt": "single soft knuckle tap on a wooden interior door, quiet house at night"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/hardKnock.mp3",
+    "sec": 1,
+    "prompt": "single hard loud knuckle knock on a wooden interior door, sharp bang, startling"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/sobs.mp3",
+    "sec": 5,
+    "prompt": "a young woman crying quietly to herself, soft restrained sobs, close, intimate"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/thud.mp3",
+    "sec": 1.5,
+    "prompt": "heavy adult body tripping over a rug and falling hard onto carpeted floor, loud muffled thump with a skid, heard through a wall"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/funeral.mp3",
+    "sec": 10,
+    "prompt": "quiet murmuring relatives in a cold house after a funeral, steady rain falling against the windows, one soft cough, a teacup rattling on a saucer, indistinct words"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_cant.mp3",
+    "voice": "dad40",
+    "tts": "[quietly] I can't. [holding in sobs] I can't get through it."
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_try.mp3",
+    "voice": "kid11",
+    "tts": "[pleading] Please. [pause] Please, try again."
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_alright.mp3",
+    "voice": "dad40",
+    "tts": "[shaky breath while holding in tears] Alright."
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_sings.mp3",
+    "voice": "dad40",
+    "tts": "[sings the lullaby softly, voice thick with tears] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm-mm-mm. [a sob catches in it] [hums on, faltering] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm. [voice breaks, stops]"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/rug.mp3",
+    "voice": "you",
+    "tts": "[tired, distracted, speaking into a phone] [pause] I'll fix the rug tomorrow. [long sigh]"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/down.mp3",
+    "voice": "dad",
+    "tts": "[calm, a little confused] Oh! [pause] I fell. [pause] I fell? [small chuckle] Where… am I?"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/sobscream.mp3",
+    "sec": 8,
+    "prompt": "a young woman sobbing hard, grief breaking into a short muffled scream through clenched teeth, then ragged crying, close, intimate"
   }
 ]

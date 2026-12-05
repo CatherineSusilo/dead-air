@@ -1,26 +1,449 @@
 {
-  "figure": {"file": "figure.png", "frames": 12, "rows": ["sit", "rock", "stand", "reach", "close", "away"]},
+  "people": {
+    "father": {
+      "file": "people/father.glb",
+      "height": 1.72,
+      "clips": {
+        "idle": "stand",
+        "sit": "sit",
+        "rock": "rock",
+        "reach": "reach",
+        "walk": "walk"
+      }
+    },
+    "player8": {
+      "file": "people/age8_rig.glb",
+      "height": 1.05,
+      "clips": {
+        "point": "retarget_clip",
+        "idle": "retarget_clip"
+      }
+    },
+    "player14": {
+      "file": "people/teen_rig.glb",
+      "height": 1.5,
+      "clips": {
+        "point": "retarget_clip",
+        "idle": "retarget_clip"
+      }
+    },
+    "player": {
+      "file": "people/adult_rig.glb",
+      "height": 1.74,
+      "clips": {
+        "point": "retarget_clip",
+        "idle": "retarget_clip"
+      }
+    },
+    "fatherYoung": {
+      "file": "people/father_young.glb",
+      "height": 1.78,
+      "clips": {
+        "idle": "stand",
+        "sit": "sit",
+        "rock": "rock",
+        "reach": "reach",
+        "walk": "walk"
+      }
+    },
+    "mother": {
+      "sprite": "mother",
+      "height": 1.64
+    }
+  },
+  "figure": {
+    "file": "figure.png",
+    "frames": 12,
+    "rows": [
+      "sit",
+      "rock",
+      "stand",
+      "reach",
+      "close",
+      "away"
+    ]
+  },
   "images": {
-    "photo": {"file": "img_photo.jpg", "faces": [[25, 21, 9, 12], [61, 27, 8, 10], [85, 47, 8, 9]]},
-    "paper_now": {"file": "img_paper_now.jpg"},
-    "paper_a8": {"file": "img_paper_a8.jpg"},
-    "drawing": {"file": "img_drawing.jpg"},
-    "poster1": {"file": "img_poster1.jpg"},
-    "poster2": {"file": "img_poster2.jpg"},
-    "sleeve": {"file": "img_sleeve.jpg"}
+    "photo": {
+      "file": "img_photo.jpg",
+      "faces": [
+        [
+          25,
+          21,
+          9,
+          12
+        ],
+        [
+          61,
+          27,
+          8,
+          10
+        ],
+        [
+          85,
+          47,
+          8,
+          9
+        ]
+      ]
+    },
+    "paper_now": {
+      "file": "img_paper_now.jpg"
+    },
+    "paper_a8": {
+      "file": "img_paper_a8.jpg"
+    },
+    "drawing": {
+      "file": "img_drawing.jpg"
+    },
+    "poster1": {
+      "file": "img_poster1.jpg"
+    },
+    "poster2": {
+      "file": "img_poster2.jpg"
+    },
+    "sleeve": {
+      "file": "img_sleeve.jpg"
+    }
   },
   "heroes": {
-    "recorder": {"lods": ["recorder_4000.glb", "recorder_1500.glb", "recorder_600.glb", "recorder_300.glb", "recorder_150.glb", "recorder_100.glb"], "rotX": -1.5708, "signals": [0.083, 0, -0.017]},
-    "flatcap": {"lods": ["flatcap_4000.glb", "flatcap_1500.glb", "flatcap_600.glb", "flatcap_300.glb", "flatcap_150.glb", "flatcap_100.glb"], "eras": {"a8": "flatcap_a8.jpg", "a11": "flatcap_a11.jpg", "a14": "flatcap_a14.jpg"}},
-    "mug": {"lods": ["mug_4000.glb", "mug_1500.glb", "mug_600.glb", "mug_300.glb", "mug_150.glb", "mug_100.glb"], "eras": {"a8": "mug_a8.jpg", "a11": "mug_a11.jpg", "a14": "mug_a14.jpg"}},
-    "cardigan": {"lods": ["cardigan_4000.glb", "cardigan_1500.glb", "cardigan_600.glb", "cardigan_300.glb", "cardigan_150.glb", "cardigan_100.glb"], "eras": {"a8": "cardigan_a8.jpg", "a11": "cardigan_a11.jpg", "a14": "cardigan_a14.jpg"}, "scale": 0.62},
-    "photo": {"lods": ["photo_4000.glb", "photo_1500.glb", "photo_600.glb", "photo_300.glb", "photo_150.glb", "photo_100.glb"], "eras": {"a8": "photo_a8.jpg", "a11": "photo_a11.jpg", "a14": "photo_a14.jpg"}, "stretch": true, "signals": [0, 0.015, -0.0075], "signalScale": [0.97, 0.92, 1]},
-    "whistle": {"lods": ["whistle_4000.glb", "whistle_1500.glb", "whistle_600.glb", "whistle_300.glb", "whistle_150.glb", "whistle_100.glb"]},
-    "aidcase": {"lods": ["aidcase_4000.glb", "aidcase_1500.glb", "aidcase_600.glb", "aidcase_300.glb", "aidcase_150.glb", "aidcase_100.glb"]},
-    "musicbox": {"lods": ["musicbox_4000.glb", "musicbox_1500.glb", "musicbox_600.glb", "musicbox_300.glb", "musicbox_150.glb", "musicbox_100.glb"], "eras": {"a8": "musicbox_a8.jpg", "a11": "musicbox_a11.jpg", "a14": "musicbox_a14.jpg"}, "signals": [-0.007, 0, 0.013]},
-    "recordplayer": {"lods": ["recordplayer_4000.glb", "recordplayer_1500.glb", "recordplayer_600.glb", "recordplayer_300.glb", "recordplayer_150.glb", "recordplayer_100.glb"], "eras": {"a8": "recordplayer_a8.jpg", "a11": "recordplayer_a11.jpg", "a14": "recordplayer_a14.jpg"}, "signals": [-0.051, 0.035, 0.029]},
-    "clock": {"lods": ["clock_4000.glb", "clock_1500.glb", "clock_600.glb", "clock_300.glb", "clock_150.glb", "clock_100.glb"], "eras": {"a8": "clock_a8.jpg", "a11": "clock_a11.jpg", "a14": "clock_a14.jpg"}, "signals": [0, 0.093, -0.03], "signalScale": 0.79},
-    "rug": {"lods": ["rug_4000.glb", "rug_1500.glb", "rug_600.glb", "rug_300.glb", "rug_150.glb", "rug_100.glb"], "eras": {"a8": "rug_a8.jpg", "a11": "rug_a11.jpg", "a14": "rug_a14.jpg"}},
-    "pills": {"lods": ["pills_4000.glb", "pills_1500.glb", "pills_600.glb", "pills_300.glb", "pills_150.glb", "pills_100.glb"], "stretch": true, "signals": [0, 0.006, 0]}
+    "recorder": {
+      "lods": [
+        "furn/tape.glb"
+      ],
+      "rotX": -1.5708,
+      "signals": [
+        0.083,
+        0,
+        -0.017
+      ]
+    },
+    "flatcap": {
+      "lods": [
+        "flatcap_4000.glb",
+        "flatcap_1500.glb",
+        "flatcap_600.glb",
+        "flatcap_300.glb",
+        "flatcap_150.glb",
+        "flatcap_100.glb"
+      ],
+      "eras": {
+        "a8": "flatcap_a8.jpg",
+        "a11": "flatcap_a11.jpg",
+        "a14": "flatcap_a14.jpg"
+      }
+    },
+    "mug": {
+      "lods": [
+        "mug_4000.glb",
+        "mug_1500.glb",
+        "mug_600.glb",
+        "mug_300.glb",
+        "mug_150.glb",
+        "mug_100.glb"
+      ],
+      "eras": {
+        "a8": "mug_a8.jpg",
+        "a11": "mug_a11.jpg",
+        "a14": "mug_a14.jpg"
+      }
+    },
+    "cardigan": {
+      "lods": [
+        "cardigan_4000.glb",
+        "cardigan_1500.glb",
+        "cardigan_600.glb",
+        "cardigan_300.glb",
+        "cardigan_150.glb",
+        "cardigan_100.glb"
+      ],
+      "eras": {
+        "a8": "cardigan_a8.jpg",
+        "a11": "cardigan_a11.jpg",
+        "a14": "cardigan_a14.jpg"
+      },
+      "scale": 0.62
+    },
+    "photo": {
+      "lods": [
+        "photo_4000.glb",
+        "photo_1500.glb",
+        "photo_600.glb",
+        "photo_300.glb",
+        "photo_150.glb",
+        "photo_100.glb"
+      ],
+      "eras": {
+        "a8": "photo_a8.jpg",
+        "a11": "photo_a11.jpg",
+        "a14": "photo_a14.jpg"
+      },
+      "stretch": true,
+      "signals": [
+        0,
+        0.015,
+        -0.0075
+      ],
+      "signalScale": [
+        0.97,
+        0.92,
+        1
+      ]
+    },
+    "whistle": {
+      "lods": [
+        "whistle_4000.glb",
+        "whistle_1500.glb",
+        "whistle_600.glb",
+        "whistle_300.glb",
+        "whistle_150.glb",
+        "whistle_100.glb"
+      ]
+    },
+    "aidcase": {
+      "lods": [
+        "aidcase_4000.glb",
+        "aidcase_1500.glb",
+        "aidcase_600.glb",
+        "aidcase_300.glb",
+        "aidcase_150.glb",
+        "aidcase_100.glb"
+      ]
+    },
+    "musicbox": {
+      "lods": [
+        "musicbox_4000.glb",
+        "musicbox_1500.glb",
+        "musicbox_600.glb",
+        "musicbox_300.glb",
+        "musicbox_150.glb",
+        "musicbox_100.glb"
+      ],
+      "eras": {
+        "a8": "musicbox_a8.jpg",
+        "a11": "musicbox_a11.jpg",
+        "a14": "musicbox_a14.jpg"
+      },
+      "signals": [
+        -0.007,
+        0,
+        0.013
+      ]
+    },
+    "recordplayer": {
+      "lods": [
+        "recordplayer_4000.glb",
+        "recordplayer_1500.glb",
+        "recordplayer_600.glb",
+        "recordplayer_300.glb",
+        "recordplayer_150.glb",
+        "recordplayer_100.glb"
+      ],
+      "eras": {
+        "a8": "recordplayer_a8.jpg",
+        "a11": "recordplayer_a11.jpg",
+        "a14": "recordplayer_a14.jpg"
+      },
+      "signals": [
+        -0.051,
+        0.035,
+        0.029
+      ]
+    },
+    "clock": {
+      "lods": [
+        "clock_4000.glb",
+        "clock_1500.glb",
+        "clock_600.glb",
+        "clock_300.glb",
+        "clock_150.glb",
+        "clock_100.glb"
+      ],
+      "eras": {
+        "a8": "clock_a8.jpg",
+        "a11": "clock_a11.jpg",
+        "a14": "clock_a14.jpg"
+      },
+      "signals": [
+        0,
+        0.093,
+        -0.03
+      ],
+      "signalScale": 0.79
+    },
+    "rug": {
+      "lods": [
+        "rug_4000.glb",
+        "rug_1500.glb",
+        "rug_600.glb",
+        "rug_300.glb",
+        "rug_150.glb",
+        "rug_100.glb"
+      ],
+      "eras": {
+        "a8": "rug_a8.jpg",
+        "a11": "rug_a11.jpg",
+        "a14": "rug_a14.jpg"
+      }
+    },
+    "pills": {
+      "lods": [
+        "pills_4000.glb",
+        "pills_1500.glb",
+        "pills_600.glb",
+        "pills_300.glb",
+        "pills_150.glb",
+        "pills_100.glb"
+      ],
+      "stretch": true,
+      "signals": [
+        0,
+        0.006,
+        0
+      ]
+    }
+  },
+  "furniture": {
+    "lamp": {
+      "file": "furn/lamp.glb",
+      "height": 1.62,
+      "at": [
+        2.52,
+        0,
+        -2.5
+      ],
+      "hides": "lamp",
+      "thing": "lamp"
+    },
+    "window": {
+      "file": "furn/window.glb",
+      "height": 1.3,
+      "at": [
+        1.95,
+        0.95,
+        -2.99
+      ],
+      "hides": [
+        "winFrame",
+        "curtains"
+      ],
+      "thing": "curtains"
+    },
+    "fireplace": {
+      "file": "furn/fireplace.glb",
+      "height": 1.26,
+      "at": [
+        2.62,
+        0,
+        -0.9
+      ],
+      "rotY": -1.5708,
+      "hides": "mantel"
+    },
+    "sidetable": {
+      "file": "furn/sidetable.glb",
+      "height": 0.75,
+      "at": [
+        2.45,
+        0,
+        2.55
+      ],
+      "hides": "phoneTable",
+      "thing": "phone"
+    },
+    "cabinet": {
+      "file": "furn/cabinet.glb",
+      "height": 1.6,
+      "at": [
+        -2.7,
+        0,
+        0.9
+      ],
+      "rotY": 1.5708,
+      "hides": "counter",
+      "thing": "kitchendrawer"
+    },
+    "stove": {
+      "file": "furn/stove.glb",
+      "height": 0.92,
+      "at": [
+        -2.7,
+        0,
+        1.7
+      ],
+      "rotY": 1.5708,
+      "label": "The stove",
+      "face": [
+        1,
+        0,
+        0
+      ]
+    },
+    "stool": {
+      "file": "furn/stool.glb",
+      "height": 0.5,
+      "at": [
+        0,
+        0,
+        -2.1
+      ],
+      "label": "Dad's piano stool",
+      "face": [
+        0,
+        0,
+        1
+      ],
+      "rotY": 3.1416
+    },
+    "phone": {
+      "file": "furn/phone.glb",
+      "height": 0.22,
+      "at": [
+        2.45,
+        0.74,
+        2.55
+      ],
+      "rotY": 3.91,
+      "thing": "phone",
+      "hides": "phone"
+    },
+    "tv": {
+      "file": "furn/tv.glb",
+      "height": 0.9,
+      "at": [
+        -2.25,
+        0,
+        -2.5
+      ],
+      "rotY": 0.35,
+      "hides": "tvBody"
+    },
+    "radio": {
+      "file": "furn/radio.glb",
+      "height": 0.22,
+      "at": [
+        -1.25,
+        0.72,
+        -2.75
+      ],
+      "hides": "radioBody",
+      "thing": "radio"
+    },
+    "coatrack": {
+      "file": "furn/coatrack.glb",
+      "height": 0.85,
+      "at": [
+        2.2,
+        1,
+        2.9
+      ],
+      "rotY": 3.1416,
+      "label": "The coats",
+      "face": [
+        0,
+        0,
+        -1
+      ]
+    }
   }
 }

@@ -1,19 +1,17 @@
-// The seven endings, and the near-miss scene that plays when the last scene
-// tries to happen and does not.
+// The three endings — the duet (best), the wrong name (mid), the van (worst) —
+// and the near-miss scene that plays when the last scene tries to happen and
+// does not.
+import * as THREE from 'three';
 import { keysPanel } from './panels.js';
 import { playBox } from './night.js';
 import { audio } from '../audio/engine.js';
-import { playPhrase, playArrangement, humNote } from '../audio/song.js';
+import { playPhrase, humNote } from '../audio/song.js';
 import { tone } from '../audio/synth.js';
 import { BLAME } from '../story/script.js';
 
 export const ENDINGS = {
-  archive: { name: 'THE ARCHIVE', card: 'SAVED HIM' },
-  edit: { name: 'THE EDIT', card: 'SAVED HIM', note: 'Printed beside a flawless waveform.' },
-  nothing: { name: 'NOTHING', card: 'ANSWER HIM' },
-  wrong: { name: 'WRONG NAME', card: 'ANSWER HIM' },
-  battery: { name: 'THE BATTERY', card: 'ANSWER HIM' },
   duet: { name: 'THE DUET', card: 'ANSWERED', note: 'The tape counter stays at zero. The whine stays gone.' },
+  wrong: { name: 'WRONG NAME', card: 'ANSWER HIM' },
   van: { name: 'VAN EARLY', card: null },
 };
 
@@ -37,60 +35,71 @@ export async function nearMissScene(g, missing) {
 
 const quiet = (g) => { g.amb.humming = false; };
 
+// ---------- the blame: the van ending's horror beat ----------
+// each younger self appears, the screen cuts to a red accusation, and the last
+// cut holds a breath longer. then the tears take the picture and the sobs
+// carry into the black, where the van is only heard.
+const BLAME_FLASHES = ["YOU DIDN'T SAVE HIM.", "YOU'RE TOO LATE.", "WHY DIDN'T YOU ANSWER HIM?"];
+const SELVES = [
+  { id: 'player8', pos: [-0.85, 0, -1.45], h: 1.05 },
+  { id: 'player14', pos: [0.95, 0, -1.15], h: 1.5 },
+  { id: 'player', pos: [0.05, 0, -0.6], h: 1.74 },
+];
+const BLAME_CAM = [0.15, 1.5, 0.95];
+
+// a standing figure, arm raised in accusation, in case the model is not here
+function accuser(h) {
+  const m = new THREE.MeshBasicMaterial({ color: 0x0a0c0f });
+  const g = new THREE.Group();
+  const mk = (geo, x, y, z) => { const b = new THREE.Mesh(geo, m); b.position.set(x, y, z); return b; };
+  g.add(
+    mk(new THREE.BoxGeometry(h * 0.2, h * 0.44, h * 0.13), 0, h * 0.22, 0),
+    mk(new THREE.BoxGeometry(h * 0.28, h * 0.34, h * 0.15), 0, h * 0.61, 0),
+    mk(new THREE.SphereGeometry(h * 0.09, 8, 6), 0, h * 0.87, 0),
+    mk(new THREE.BoxGeometry(h * 0.06, h * 0.06, h * 0.34), h * 0.12, h * 0.7, h * 0.2),
+    mk(new THREE.BoxGeometry(h * 0.05, h * 0.05, h * 0.12), h * 0.12, h * 0.7, h * 0.42),
+  );
+  return g;
+}
+
+async function blameScene(g) {
+  quiet(g);
+  document.body.classList.remove('van');
+  g.world.setEra('now', true);
+  g.world.view.pose = 'none';
+  g.world.view.doorOpen = false;
+  g.world.goTo({ pos: BLAME_CAM, look: [0, 1.1, -1.3] }, true);
+
+  // the selves gather — real models when the manifest has them, dark
+  // stand-ins until then. either way they face you, and they point.
+  const nodes = SELVES.map((sel) => {
+    if (g.world.people?.place(sel.id, sel.pos, BLAME_CAM, 'point')) return g.world.people.persons.get(sel.id).root;
+    const f = accuser(sel.h);
+    f.position.set(...sel.pos);
+    f.rotation.y = Math.atan2(BLAME_CAM[0] - sel.pos[0], BLAME_CAM[2] - sel.pos[2]);
+    f.visible = false;
+    g.world.scene.add(f);
+    return f;
+  });
+  nodes.forEach((n) => { n.visible = false; });
+
+  for (let i = 0; i < SELVES.length; i++) {
+    nodes[i].visible = true;
+    await g.sleep(0.9);
+    await g.ui.flash(BLAME_FLASHES[i], i === SELVES.length - 1 ? 2.4 : 1.1);
+  }
+  // they hold the point. the room starts to swim.
+  g.ui.sound('three of you, and every hand finds you', 4);
+  g.sound('sobs', {}, 4);
+  g.world.setBlur(9, 4.5);
+  await g.sleep(4.6);
+  await g.ui.veil(true);
+  g.world.setBlur(0, 0);
+  for (const sel of SELVES) g.world.people?.hide(sel.id);
+  for (const n of nodes) n.removeFromParent();
+}
+
 const SCENES = {
-  async archive(g) {
-    g.world.view.recording = true;
-    g.world.view.pose = 'away';
-    g.world.focus('recorder');
-    await g.narrate('You keep the red light on.', 'By three you hold a reel full of him, in the sense that a drawer is full of a person\'s keys.');
-    g.s.wear = Math.max(g.s.wear, 90);
-    await g.sound('clunk', {}, 0.6);
-    await g.sleep(g.amb.callPhrase(0, { upTo: 3 }) * 0.6);
-    await g.narrate('You play it back. Mostly it is hiss. The pad is gone, the bass is gone, the bright mix is a thing you could describe and nothing more.', 'The one clear voice on the tape is your own. Fourteen, embarrassed, perfect — never replayed, so it never wore:');
-    quiet(g);
-    await g.say('teen', { pan: 0 });
-    g.amb.present = false;
-    g.silence();
-    g.ui.sound('the room tone falls away, cut, not faded: three seconds of dead air', 3);
-    await g.sleep(3.4);
-    if (audio.ctx) playArrangement({ stage: 6 });
-    await g.narrate('At nine you will give the tape to Dana and tell her he is all on there. She will hold it the way you hold something that is being asked to be a person.');
-  },
-
-  async edit(g) {
-    g.world.focus('recorder');
-    quiet(g);
-    await g.narrate('Sixty. Eighty. A joint you cannot see. Ninety-two. A last nudge, a tick of silence closed, and the meter reads a hundred.');
-    await g.sound('razor', {}, 0.8);
-    if (audio.ctx) { playArrangement({ stage: 1, level: 0.9 }); }
-    g.ui.sound('a whole lullaby with no wrong note, and one slow breath at each join', 10);
-    await g.narrate('You press play.', 'It is perfect. A whole lullaby with no wrong note. He never sang it like that, not once.');
-    await g.narrate('The tell is the same breath repeated at each join.', 'Behind the door he is asleep, humming in his sleep, a few feet away. You are not listening.');
-  },
-
-  async nothing(g) {
-    const s = g.s;
-    quiet(g);
-    g.world.focus('door');
-    g.world.view.pose = 'none';
-    g.world.view.recording = false;
-    g.ui.sound('the monitor hiss ducks away. Under it, quiet and slow, the sound of him asleep', 6);
-    await g.narrate(
-      s.roundDone ? 'You finish the Round. You sit on the floor outside his door, your back against it, and wait.' : 'The list is not finished. You sit outside his door anyway, and wait.',
-      'It is a good sound. Only a person breathing in a room.',
-    );
-    g.amb.monitorOn = false;
-    g.world.view.dawn = true;
-    g.world.setEra('dawn');
-    g.time(6, 40);
-    await g.sound('birds', { pan: 0.6 }, 4);
-    await g.narrate(
-      s.door !== null ? 'You opened the door late. The dawn comes anyway, with the first sparse birds.' : 'You do not open the door. The dawn comes anyway, with the first sparse birds.',
-      'You did nothing wrong tonight, and nothing right. You are not sure which is worse to be able to say.',
-      s.wound < 4 && 'On the mantel the music box still has most of its teeth.',
-    );
-  },
-
   async wrong(g) {
     quiet(g);
     g.world.focus('door');
@@ -104,21 +113,6 @@ const SCENES = {
     await g.narrate('The kindness costs you your name, and you pay it without being asked.');
     if (audio.ctx) tone(audio.song, { freq: 146.8 * Math.pow(2, -1 / 12), type: 'triangle', dur: 20, gain: 0.05, attack: 2 });
     g.ui.sound('one note held a semitone flat, looping under the credits', 8);
-  },
-
-  async battery(g) {
-    g.world.view.recording = true;
-    quiet(g);
-    g.world.focus('recorder');
-    await g.sound('batteryClick', {}, 0.7);
-    await g.narrate('The aids are in, the whine is gone, the room is open to the smallest sound.', 'He stops. Mid-bar, on the fifth note.');
-    g.silence();
-    await g.sleep(3.2);
-    await g.narrate('Silence. Your thumb on the button feels like a thing that is not yours.', 'Then he goes on, in a voice that has lost none of its warmth. He finishes the song anyway. He never minds.');
-    g.ui.sound('the last phrase comes through the monitor, whole', 5);
-    await g.sleep(g.amb.callPhrase(5, { gain: 0.2 }));
-    await g.narrate('You listen with your thumb still on the red button.', 'The tape kept the whole song except one bar — the bar the click cost. The bar you could not keep because you were keeping it.', 'You got both. You learn which one stopped him.');
-    g.world.heroes.mend(keepsake(g));
   },
 
   async duet(g) {
@@ -154,17 +148,19 @@ const SCENES = {
     if (audio.ctx) await g.sleep(playPhrase(0, { gain: 0.12, low: false }));
   },
 
-  // no closing card; the screen stays black and everything is heard
+  // no closing card; after the blame the screen stays black and everything
+  // is heard — the sobbing, then the van taking him.
   async van(g) {
-    const style = g.s.vanStyle ?? 'quietly';
+    const style = g.s.vanStyle ?? (g.s.rec ? 'calling' : 'quietly');
     g.world.cancelPick(null);
     g.ui.clearAll();
+    await blameScene(g);
     document.body.classList.add('van');
-    await g.ui.veil(true, 'The screen goes black and stays black. What follows is only what you can hear.');
     g.world.setEra('black');
     g.amb.present = false;
-    await g.sleep(3);
-    g.ui.veilEl.querySelector('p').textContent = '';
+    await g.sleep(2);
+    g.ui.veilEl.querySelector('p').textContent = 'What follows is only what you can hear.';
+    await g.sound('sobscream', {}, 7);
     await g.sound('porch', { pan: 0.4 }, 5);
     await g.sound('knock', { pan: 0.4 }, 2.5);
     await g.narrate('You let them in. A low voice, the kind one from the phone all week, at the door of his room.');
@@ -210,18 +206,22 @@ function remember(id) {
 export async function runEnding(g, { id, nearMiss }) {
   g.free = false;
   g.world.cancelPick(null);
+  g.world.cinematic(true);   // the ending drives every shot until it lets go
   g.ui.clearAll();
   g.ui.objective('');
   if (nearMiss?.length) await nearMissScene(g, nearMiss);
   await SCENES[id](g);
   remember(id);
 
+  // the van ending ends in sobs and black; there is no card to come back to
+  if (id === 'van') return 'again';
+
   const e = ENDINGS[id];
   const box = document.querySelector('#ending');
   const add = (tag, props) => { const n = Object.assign(document.createElement(tag), props); box.append(n); return n; };
   box.replaceChildren();
   box.dataset.ending = id;
-  add('p', { className: 'stamp', textContent: `ENDING ${found().length} OF 7 FOUND` });
+  add('p', { className: 'stamp', textContent: `ENDING ${found().length} OF 3 FOUND` });
   add('h2', { textContent: e.name });
   if (e.card) {
     if (g.s.blame) add('p', { textContent: BLAME[g.s.blame].tail });
