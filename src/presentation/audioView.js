@@ -6,6 +6,7 @@ import { speak, playLine, whisper, cutSpeech } from '../audio/voice.js';
 import { renderWaltz } from '../audio/music/proceduralWaltz.js';
 import { createDegrader, loadTapeWorklet } from '../audio/music/degrader.js';
 import { loadMusicTrack } from '../audio/music/tracks.js';
+import { preloadSfx } from '../audio/files.js';
 import { createRng } from '../core/rng.js';
 import { EV } from '../core/bus.js';
 import { THREATS } from '../data/threats.js';
@@ -44,6 +45,7 @@ export function createAudioView({ captions }) {
     if (generated) track = generated;
     else await prepare();
     ambience = sfx.startAmbience();
+    preloadSfx();
   }
 
   async function voice(id, { corrupt = 0, when = 0, gain = 0.9, rate = 1 } = {}) {

@@ -11,6 +11,7 @@ import { collectReferences, mergeStatic } from './scene/merge.js';
 import { setupPostFX } from './postfx/horror.js';
 import { createSession } from './game/session.js';
 import { audio } from './audio/engine.js';
+import { assetsIn } from './util/assets.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -58,6 +59,10 @@ function warmUp() {
   for (const o of hidden) o.visible = false;
 }
 warmUp();
+// generated models, if any were made; fetched in the background
+const models = assetsIn('models/').length
+  ? import('./scene/models.js').then((m) => m.loadModels({ refs, studio, interactables })).then((done) => { warmUp(); return done; })
+  : Promise.resolve([]);
 
 const clock = new THREE.Clock();
 const stats = { calls: 0, triangles: 0, fps: 0, frames: 0, time: 0 };
@@ -78,7 +83,7 @@ tick();
 
 // debug and automation handle, also the trailer's control surface
 window.__da = {
-  session, audio, camera, refs, studio, scene, renderer, stats,
+  session, models, audio, camera, refs, studio, scene, renderer, stats,
   get night() { return session.night; },
   get sim() { return session.night?.s; },
   get seed() { return session.night?.s.seed; },

@@ -17,6 +17,9 @@ function publicFiles(dir = root) {
 
 export default defineConfig({
   base: './',
+  // Three from its source modules, so classes only the model loader needs stay in
+  // the lazy chunk and the first download stays under 700 kB
+  resolve: { alias: [{ find: /^three$/, replacement: 'three/src/Three.js' }] },
   define: { __PUBLIC_FILES__: JSON.stringify(publicFiles()) },
   server: { port: 5173, open: false },
   build: { target: 'es2022' },

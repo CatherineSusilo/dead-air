@@ -1,24 +1,22 @@
-// Generate the game's radio voice lines with ElevenLabs TTS.
-// Run:  npm run voice   (loads ELEVENLABS_API_KEY from .env.local)
-// Output: public/voice/<id>.mp3 — fetched by the game as static assets.
-// Files that already exist are skipped (delete them to regenerate).
+// Voice lines with ElevenLabs text-to-speech.
+//   npm run voice -- --dry-run
+//   npm run voice [-- --only=c_01,c_02]
+// Output: public/voice/<id>.mp3. A line without a file is spoken by the
+// built-in synthesizer, and the subtitle always carries the words.
 
-import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js';
-import { createWriteStream, mkdirSync, existsSync } from 'node:fs';
-import { Readable } from 'node:stream';
-import { join } from 'node:path';
+import { options, pending, requireKey, save, logUsage } from './lib/gen.mjs';
+import { LINES } from '../src/game/script.js';
 
-const OUT = new URL('../public/voice/', import.meta.url).pathname;
-mkdirSync(OUT, { recursive: true });
+const MODEL = 'eleven_v4';
 
-// premade voices (safe on free plan)
-const DANIEL = 'onwK4e9ZLuTAKqWW03F9'; // authoritative male  — STATION CONTROL
-const SARAH = 'EXAVITQu4vr4xnSDxMaL';  // soft female         — the stranger / her tape
-const GEORGE = 'JBFqnCBsd6RMkjVDRZzb'; // narrative male      — the thing's whisper
+// premade voices
+const DANIEL = 'onwK4e9ZLuTAKqWW03F9'; // authoritative male: Station Control
+const SARAH = 'EXAVITQu4vr4xnSDxMaL';  // soft female: the stranger and her tape
+const GEORGE = 'JBFqnCBsd6RMkjVDRZzb'; // narrative male: the thing
 
-// natural-case text reads better than the ALL-CAPS HUD transcript
-const LINES = [
-  // STATION CONTROL — flat, procedural
+// Already recorded. The text here is what those files say; a test holds the
+// subtitles to it. Natural-case text reads better than the on-screen version.
+const RECORDED = [
   { id: 'a_greeting', v: DANIEL, fx: 'radio', t: 'Good evening, technician. This is station control. Shift begins oh-three-hundred. Expect sporadic traffic.' },
   { id: 'a_tune',     v: DANIEL, fx: 'radio', t: 'Calibration required. Tune the receiver to eighty-seven point four megahertz.' },
   { id: 'a_lock',     v: DANIEL, fx: 'radio', t: 'Band check confirmed. Log all anomalous traffic. Reminder: the facility is automated. You are alone on site.' },
@@ -28,90 +26,78 @@ const LINES = [
   { id: 'a_recdone',  v: DANIEL, fx: 'radio', t: 'Recording accepted. A secondary layer was detected. It is classified as tape artifact. Disregard.' },
   { id: 'a_pest',     v: DANIEL, fx: 'radio', t: 'Advisory. Audio-reactive pest mitigation is active in ventilation. Minimize transmission noise.' },
   { id: 'a_hoax',     v: DANIEL, fx: 'radio', t: 'Dispose of recovered media. Trust only facility traffic.' },
-  // the thing wearing control's voice — same voice, engine distorts it
+  // the thing wearing Control's voice: same voice, the game distorts it
   { id: 'a_mimic',    v: DANIEL, fx: 'radio', t: 'This is station control. Remain at your post. Open the door, technician.' },
-  // THE STRANGER — urgent, breathy
   { id: 'b_outside',  v: SARAH, fx: 'radio', t: "It's outside your door now. Stay quiet. Stay absolutely quiet. Don't make another sound." },
-  // her tape — found in the trash, phone-memo style
   { id: 'b_tape',     v: SARAH, fx: 'phone', t: "If anyone finds this — day nine, I think. They sealed sub-level three, and station control kept answering. It repeats things. It learned my voice off the tapes. Do not answer it. Do not record it. Whatever it asks — keep the door shut." },
-  // the thing wearing her voice — engine distorts it
   { id: 'x_mimicb',   v: SARAH, fx: 'radio', t: "It's me. The technician. Open the door. I'm so cold out here." },
-  // whispered over the open door
   { id: 'x_door',     v: GEORGE, fx: null, t: '[whispers] thank you for listening' },
-  // THE FINAL MOMENT — the shift ends itself
   { id: 'end_thanks', v: DANIEL, fx: 'radio', t: 'Task complete. Thank you for your cooperation.' },
   { id: 'end_onemore',v: DANIEL, fx: 'radio', t: 'One more thing. Please stop making noise.' },
-  // your own voice, played back at you — it was never yours
   { id: 'end_rec',    v: GEORGE, fx: 'radio', t: 'You can stop recording now.' },
   { id: 'end_room',   v: GEORGE, fx: null, t: "[whispers] I'm already in the room." },
 ];
 
+// Everything else in the script, cast by who is speaking.
+function cast(key) {
+  if (key === 'v_itsme') return { v: SARAH, fx: 'radio' };
+  if (key === 'v_relief' || LINES[key].timbre === 'A') return { v: DANIEL, fx: 'radio' };
+  if (key.startsWith('m_')) return { v: GEORGE, fx: 'radio', tag: '[whispers] ' };
+  return { v: GEORGE, fx: null };
+}
+const done = new Set(RECORDED.map((r) => r.id));
+const ADDED = Object.keys(LINES).filter((k) => !done.has(k)).map((k) => {
+  const c = cast(k);
+  return { id: k, v: c.v, fx: c.fx, t: `${c.tag || ''}${LINES[k].text}` };
+});
+
+const opts = options();
+const todo = pending([...RECORDED, ...ADDED].map((l) => ({ ...l, file: `public/voice/${l.id}.mp3` })), opts);
+const chars = todo.reduce((n, l) => n + l.t.length, 0);
+console.log(`\n${todo.length} lines to record with ${MODEL}, ${chars} characters.`);
+if (opts.dryRun) {
+  for (const l of todo) console.log(`  ${l.id.padEnd(12)} ${l.t}`);
+  process.exit(0);
+}
+if (!todo.length) process.exit(0);
+requireKey('ELEVENLABS_API_KEY');
+
+const { ElevenLabsClient } = await import('@elevenlabs/elevenlabs-js');
 const client = new ElevenLabsClient();
 
-// pick a radio/phone filter preset from the account's effects catalog
-let radioFx = null, phoneFx = null;
+// radio and phone filters, if the account has them
+const presets = { radio: null, phone: null };
 try {
   const cat = await client.audioEffects.getCatalog();
   const ids = (cat.filterPresets || cat.filter_presets || []).map((p) => p.filterPresetId || p.filter_preset_id || p.id);
-  radioFx = ['old_radio', 'radio', 'walkie_talkie', 'intercom', 'phone'].find((x) => ids.includes(x)) || null;
-  phoneFx = ['phone', 'telephone', 'old_radio'].find((x) => ids.includes(x)) || null;
-  console.log('effects catalog:', radioFx ? `radio='${radioFx}'` : 'no radio preset', phoneFx ? `phone='${phoneFx}'` : 'no phone preset');
+  presets.radio = ['old_radio', 'radio', 'walkie_talkie', 'intercom', 'phone'].find((x) => ids.includes(x)) || null;
+  presets.phone = ['phone', 'telephone', 'old_radio'].find((x) => ids.includes(x)) || null;
 } catch {
-  console.log('effects catalog unavailable — generating dry voices');
+  console.log('effects catalog unavailable: recording dry');
 }
 
-for (const L of LINES) {
-  const file = join(OUT, `${L.id}.mp3`);
-  if (existsSync(file)) { console.log(`skip  ${L.id}`); continue; }
-  const fxId = L.fx === 'radio' ? radioFx : L.fx === 'phone' ? phoneFx : null;
-  const req = {
-    text: L.t,
-    modelId: 'eleven_v4',
-    outputFormat: 'mp3_44100_128',
-    voiceSettings: { stability: L.v === DANIEL ? 0.75 : 0.45, similarityBoost: 0.75 },
+let failed = 0;
+for (const line of todo) {
+  const request = {
+    text: line.t, modelId: MODEL, outputFormat: 'mp3_44100_128',
+    voiceSettings: { stability: line.v === DANIEL ? 0.75 : 0.45, similarityBoost: 0.75 },
   };
-  if (fxId) req.audioEffects = { filterPresetId: fxId };
+  const preset = presets[line.fx];
   try {
-    const stream = await client.textToSpeech.convert(L.v, req);
-    await new Promise((res, rej) =>
-      Readable.fromWeb(stream).pipe(createWriteStream(file)).on('finish', res).on('error', rej));
-    console.log(`wrote ${L.id}.mp3${fxId ? ` (${fxId})` : ''}`);
-  } catch (e) {
-    // retry without effects if the preset isn't usable on this plan
-    delete req.audioEffects;
+    let audio, used = preset;
     try {
-      const stream = await client.textToSpeech.convert(L.v, req);
-      await new Promise((res, rej) =>
-        Readable.fromWeb(stream).pipe(createWriteStream(file)).on('finish', res).on('error', rej));
-      console.log(`wrote ${L.id}.mp3 (no fx)`);
-    } catch (e2) {
-      console.error(`FAIL  ${L.id}: ${e2.message}`);
+      audio = await client.textToSpeech.convert(line.v, preset ? { ...request, audioEffects: { filterPresetId: preset } } : request);
+    } catch (e) {
+      if (!preset) throw e;
+      used = null;
+      audio = await client.textToSpeech.convert(line.v, request);
     }
-  }
-}
-
-// ---- sound effects (text-to-sfx) — the thing's physical sounds ----
-const SFX_OUT = new URL('../public/sfx/', import.meta.url).pathname;
-mkdirSync(SFX_OUT, { recursive: true });
-const SFX = [
-  { id: 'shriek',     t: 'monstrous inhuman creature shriek, guttural distorted scream, terrifying horror, sudden loud', d: 2.2 },
-  { id: 'door_burst', t: 'heavy industrial metal door violently smashed open, loud impact bang, concrete room reverb',   d: 1.6 },
-  { id: 'wall_clank', t: 'heavy metallic clanging and banging inside concrete walls, pipes struck hard, industrial',     d: 2.0 },
-  { id: 'growl',      t: 'low guttural creature growl with wet breathing, menacing, close to microphone',                d: 3.0 },
-  { id: 'boom',       t: 'deep cinematic sub-bass impact boom, horror stinger, floor-shaking thud',                      d: 1.5 },
-];
-for (const S of SFX) {
-  const file = join(SFX_OUT, `${S.id}.mp3`);
-  if (existsSync(file)) { console.log(`skip  sfx/${S.id}`); continue; }
-  try {
-    const stream = await client.textToSoundEffects.convert({
-      text: S.t, durationSeconds: S.d, promptInfluence: 0.6, outputFormat: 'mp3_44100_128',
-    });
-    await new Promise((res, rej) =>
-      Readable.fromWeb(stream).pipe(createWriteStream(file)).on('finish', res).on('error', rej));
-    console.log(`wrote sfx/${S.id}.mp3`);
+    await save(line.file, audio);
+    logUsage({ tool: 'ElevenLabs text-to-speech', model: MODEL, prompt: `voice ${line.v}${used ? `, effect ${used}` : ''}: "${line.t}"`, file: line.file, usedIn: `spoken line ${line.id}` });
+    console.log(`wrote  ${line.file}`);
   } catch (e) {
-    console.error(`FAIL  sfx/${S.id}: ${e.message}`);
+    failed++;
+    console.error(`FAIL   ${line.id}: ${e.message}`);
   }
 }
-console.log('done.');
+process.exit(failed ? 1 : 0);

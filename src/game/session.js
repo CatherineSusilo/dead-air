@@ -5,7 +5,6 @@ import { createFsm } from '../core/fsm.js';
 import { createFixedLoop } from '../core/loop.js';
 import { EV } from '../core/bus.js';
 import { createNight } from '../sim/night.js';
-import { createBot, BOTS } from '../sim/bots.js';
 import { CMD } from '../sim/inputs.js';
 import { MODES, dailySeed } from '../data/modes.js';
 import { THREATS } from '../data/threats.js';
@@ -39,6 +38,9 @@ export function createSession(world) {
   const trailer = params.trailer !== undefined;
   const capture = params.capture === '1';
   if (capture) params.seed ||= 'BROADCAST';
+  // the autopilots only load when something asks for one
+  let bots = null;
+  const botsReady = params.bot || trailer ? import('../sim/bots.js').then((m) => { bots = m; }) : Promise.resolve();
   const ui = document.getElementById('ui');
   const screen = document.getElementById('screen');
 
@@ -104,7 +106,7 @@ export function createSession(world) {
   // called from a click: the moment audio is allowed to start
   async function begin(options) {
     show(false);
-    await audioView.unlock();
+    await Promise.all([audioView.unlock(), botsReady]);
     applySettings();
     if (options.mode === 'custom' || params.bot || trailer || capture || store.data.headphonesDone) return fsm.go('shift', options);
     fsm.go('headphones', options);
@@ -114,7 +116,7 @@ export function createSession(world) {
   function startNight(options) {
     const mode = MODES[options.mode] ? options.mode : 'short';
     const seed = options.seed || (mode === 'daily' ? dailySeed() : params.seed || randomSeed());
-    const kind = trailer ? 'oracle' : BOTS[params.bot] ? params.bot : null;
+    const kind = trailer ? 'oracle' : bots?.BOTS[params.bot] ? params.bot : null;
     const custom = options.custom || null;
     lastStart = { mode, seed, custom };
     const tutorial = !kind && !capture && (mode === 'short' || mode === 'full') && store.data.shifts === 0;
@@ -126,7 +128,7 @@ export function createSession(world) {
         ? THREATS.mimic.anomalies.filter((a) => a !== 'organSwap') : undefined,
     });
     night.s.mic.enabled = settings().realMic && mic.enabled;
-    bot = kind ? createBot(kind, seed) : null;
+    bot = kind && bots ? bots.createBot(kind, seed) : null;
     paused = false; winT = 0; result = null; foundTape = false; autopilot = true;
     refs.trashTape.visible = true;
     input.reset(); sceneView.reset(); captions.clear(); hud.reset(); jumpscare.cancel(); loop.reset();

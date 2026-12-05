@@ -80,3 +80,23 @@ real players will do; that needs playtests.
 - **The secrets check** matches whole keys in every file, and the bare `sk_` /
   `msy_` prefixes and `API_KEY` only in text files: three random bytes of an mp3
   can spell a prefix.
+
+## Generated assets (M3)
+- **Meshy: one-call request, not preview then refine.** The current docs
+  deprecate `mode: preview/refine` and have retired the low-poly mode, so the
+  script asks `meshy-t2.5` (Smart Topology, set face count) with `meshy-n1`
+  textures. Generated textures are cut to 256 px with nearest filtering in the
+  browser.
+- **ElevenLabs models:** voice `eleven_v4` (the one the existing lines were made
+  with), effects `eleven_text_to_sound_v3` (v2 is being removed), music
+  `music_v2_5`.
+- **New effects are layered over the synthesized cues**, so a missing file
+  changes the texture and never the information.
+- **Generated music is a single mixed stem.** With it the Mimic cannot use the
+  organ swap, and the melody cannot be thinned separately as the record wears.
+  The procedural waltz keeps both abilities.
+- **The bar grid of a generated track is the requested tempo**, not a measured
+  one. `npm run music -- --retime=…` corrects it by ear at no cost.
+- **Three.js is built from its source modules** so the classes only GLTFLoader
+  needs stay in the lazy model chunk; otherwise the first download passes 700 kB
+  as soon as a model exists.

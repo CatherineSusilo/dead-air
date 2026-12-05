@@ -586,6 +586,7 @@ function burstAt(bearing, distance, { type = 'bandpass', freq = 800, q = 1, peak
 
 // claws dragging in the duct; louder the closer it is
 export function ventScrape(bearing, db) {
+  playFile('vent_scrape', { bearing, gain: Math.min(1.4, dbGain(db) * 3) });
   const g = dbGain(db) * 5;
   for (let i = 0; i < 5; i++) {
     burstAt(bearing, 1.4, { freq: 900 + Math.random() * 2200, q: 9, peak: g * (0.5 + Math.random() * 0.5), at: i * 0.16 + Math.random() * 0.08, attack: 0.05, dur: 0.18 });
@@ -593,6 +594,7 @@ export function ventScrape(bearing, db) {
 }
 
 export function grilleRattle(bearing) {
+  playFile('grille_rattle', { bearing, gain: 0.9, distance: 0.9 });
   for (let i = 0; i < 9; i++) burstAt(bearing, 0.9, { freq: 2600 + Math.random() * 1500, q: 14, peak: 0.9, at: i * 0.11 + Math.random() * 0.04, dur: 0.07 });
 }
 
@@ -615,6 +617,7 @@ export function pipeKnock(bearing, beats, fake = false) {
     burstAt(0, 1, { freq: 1800, q: 0.6, peak: 0.1, dur: beats[beats.length - 1] + 0.4, attack: 0.1, dest: input });
   }
   for (const b of beats) {
+    playFile('pipe_knock', { dest, gain: 0.8, at: 0.05 + b });
     const t = c.currentTime + 0.05 + b;
     for (const [f, peak] of [[196, 0.9], [523, 0.35], [1390, 0.18]]) {
       const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f, t);
@@ -634,6 +637,7 @@ export function deskKnock() {
 }
 
 export function drip(bearing) {
+  playFile('drip', { bearing, gain: 0.5, distance: 1.3 });
   const c = ctx(), t = c.currentTime;
   const o = c.createOscillator();
   o.frequency.setValueAtTime(1500 + Math.random() * 700, t);
@@ -649,11 +653,13 @@ export function drip(bearing) {
 
 export function corridorStep(bearing, step) {
   const distance = Math.max(0.8, 6 - step);
+  for (const at of [0, 0.45]) playFile('step', { bearing, distance, gain: 0.8, at });
   footstep(bearing, distance, 0);
   footstep(bearing, distance, 0.45);
 }
 
 export function handleRattle(bearing, seconds) {
+  playFile('handle', { bearing, distance: 0.8 });
   for (let t = 0; t < seconds - 0.2; t += 0.19 + Math.random() * 0.09) {
     burstAt(bearing, 0.8, { freq: 1700 + Math.random() * 1400, q: 11, peak: 0.55 + (t / seconds) * 0.6, at: t, dur: 0.1 });
     burstAt(bearing, 0.8, { type: 'lowpass', freq: 220, peak: 0.4, at: t + 0.03, dur: 0.12 });
@@ -692,11 +698,13 @@ export function chargeTone() {
 
 // one slow breath, right at the neck
 export function neckBreath(bearing, seconds = 2.2, level = 1) {
+  playFile('neck_breath', { bearing, distance: 0.5, gain: level });
   burstAt(bearing, 0.5, { freq: 520, q: 1.1, peak: 0.9 * level, attack: seconds * 0.4, dur: seconds * 0.48 });
   burstAt(bearing, 0.5, { freq: 330, q: 1.3, peak: 0.75 * level, at: seconds * 0.55, attack: seconds * 0.15, dur: seconds * 0.4 });
 }
 
 export function cassette(kind) {
+  if (kind === 'insert') playFile('tape_insert', { bearing: 12, distance: 0.5, gain: 0.6 });
   const clack = (at, f, peak) => burstAt(12, 0.5, { freq: f, q: 5, peak, at, dur: 0.07 });
   if (kind === 'insert') { clack(0, 1500, 0.6); clack(0.14, 700, 0.8); }
   else if (kind === 'eject') { clack(0, 900, 0.8); clack(0.2, 2100, 0.5); }
@@ -709,6 +717,7 @@ export function liveHit() {
 }
 
 export function powerDown() {
+  playFile('power_down', { bearing: 0, gain: 0.8 });
   const c = ctx(), t = c.currentTime;
   const o = c.createOscillator(); o.type = 'sawtooth';
   o.frequency.setValueAtTime(220, t);

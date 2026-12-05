@@ -1,5 +1,5 @@
 import { audio } from './engine.js';
-import { hasAsset } from '../util/assets.js';
+import { hasAsset, assetsIn } from '../util/assets.js';
 
 // ElevenLabs-generated sound effects, served from /sfx/*.mp3.
 // Lazy-fetched and decoded on first use; if a file is missing the synth
@@ -22,10 +22,12 @@ function load(id) {
 
 // fire-and-forget. bearing/distance route through the room panner;
 // omit them for a full-width master hit.
-export function playFile(id, { gain = 1, bearing = null, distance = 1, rate = 1, dest = null } = {}) {
+export function playFile(id, { gain = 1, bearing = null, distance = 1, rate = 1, dest = null, at = 0 } = {}) {
+  const c = audio.ctx;
+  if (!c) return;
+  const when = c.currentTime + at; // fixed now, so a slow first decode keeps the rhythm
   load(id).then((buf) => {
     if (!buf) return;
-    const c = audio.ctx;
     const src = c.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = rate;
@@ -42,11 +44,11 @@ export function playFile(id, { gain = 1, bearing = null, distance = 1, rate = 1,
     } else {
       g.connect(audio.scareBus);
     }
-    src.start();
+    src.start(Math.max(when, c.currentTime));
   });
 }
 
 // warm the cache during boot so the first scare isn't delayed by a fetch
 export function preloadSfx() {
-  for (const id of ['shriek', 'door_burst', 'wall_clank', 'growl', 'boom']) load(id);
+  for (const path of assetsIn('sfx/')) load(path.slice(4, -4));
 }
