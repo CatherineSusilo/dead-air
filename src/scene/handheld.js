@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TUNER, SIGNALS } from '../config.js';
+import { TUNER } from '../data/balance.js';
 
 // The field tuner unit the player lifts to their face. Built from the same
 // low-poly parts as the room — flat-shaded boxes, a chunky dial with knurl
@@ -121,12 +121,13 @@ export function makeHandheld(camera) {
 
   // tiny lamp so the unit stays readable as the room dies
   const glow = new THREE.PointLight(0xd8c9a0, 0.5, 1.2, 1.4);
-  glow.position.set(0, 0.16, 0.02);
-  dev.add(glow);
+  // it lives on the camera, not the device: hiding a light rebuilds every shader
+  glow.intensity = 0;
+  camera.add(glow);
 
   // ---------- state ----------
   const S = {
-    freq: 87.4, sig: 0, micDeg: 0, micSig: 0,
+    freq: TUNER.base, sig: 0, micDeg: 0, micSig: 0,
     rec: 'IDLE', recSub: '', open: 0, wantOpen: false,
     pressRec: 0, pressPlay: 0, dirty: true,
   };
@@ -135,9 +136,6 @@ export function makeHandheld(camera) {
   dev.scale.setScalar(0.82);
   dev.position.copy(HIDE);
   dev.rotation.set(0.1, 0.12, -0.06);
-
-  // target tick position on the band (the lock freq of the control band)
-  const target = SIGNALS.control?.freq ?? 87.4;
 
   function draw() {
     const w = cv.width, h = cv.height;
@@ -150,10 +148,10 @@ export function makeHandheld(camera) {
     g2.fillStyle = '#ff5a3a';
     g2.font = 'bold 34px "Courier New", monospace';
     g2.textAlign = 'left';
-    g2.fillText(S.freq.toFixed(1), 10, 40);
+    g2.fillText(S.freq.toFixed(2), 10, 40);
     g2.font = '13px "Courier New", monospace';
     g2.fillStyle = '#7a4438';
-    g2.fillText('MHz', 108, 40);
+    g2.fillText('MHz', 116, 40);
 
     // deck state
     g2.font = 'bold 13px "Courier New", monospace';
@@ -166,14 +164,12 @@ export function makeHandheld(camera) {
     const bx = 10, bw = w - 20, by = 62;
     g2.fillStyle = '#161c12'; g2.fillRect(bx, by, bw, 16);
     g2.strokeStyle = '#3d4a34'; g2.strokeRect(bx, by, bw, 16);
-    for (let i = 0; i <= 22; i++) {
-      const x = bx + (i / 22) * bw;
+    for (let i = 0; i <= 32; i++) {
+      const x = bx + (i / 32) * bw;
       g2.strokeStyle = i % 2 ? '#4a5a3e' : '#7a8a60';
       g2.beginPath(); g2.moveTo(x, by + 12); g2.lineTo(x, by + (i % 2 ? 16 : 8)); g2.stroke();
     }
-    const t = (S.freq - TUNER.MIN) / (TUNER.MAX - TUNER.MIN);
-    const tx = bx + ((target - TUNER.MIN) / (TUNER.MAX - TUNER.MIN)) * bw;
-    g2.fillStyle = '#cc3a2a'; g2.fillRect(tx - 1, by - 3, 3, 22);
+    const t = (S.freq - TUNER.min) / (TUNER.max - TUNER.min);
     g2.fillStyle = '#e8e4c8';
     g2.fillRect(bx + t * bw - 1, by - 4, 2, 24);
 
@@ -187,7 +183,7 @@ export function makeHandheld(camera) {
     }
     // mic azimuth readout
     g2.fillStyle = '#8aa070'; g2.font = '11px "Courier New", monospace';
-    g2.fillText(`MIC ${String(Math.round(S.micDeg)).padStart(3, '0')}°`, 10, 118);
+    g2.fillText(`MIC ${Math.round(S.micDeg)}°`, 10, 118);
     for (let i = 0; i < 8; i++) {
       const on = S.micSig * 8 > i;
       g2.fillStyle = on ? '#9fd48a' : '#16200f';
@@ -221,7 +217,7 @@ export function makeHandheld(camera) {
     group: dev,
     show(on) { S.wantOpen = on; },
     // it's on you — the unit falls out of your hands, this frame
-    drop() { S.wantOpen = false; S.open = 0; dev.visible = false; },
+    drop() { S.wantOpen = false; S.open = 0; dev.visible = false; glow.intensity = 0; },
     setFreq(f) { if (Math.abs(f - S.freq) > 0.005) { S.freq = f; S.dirty = true; } },
     setSignal(c) { if (Math.abs(c - S.sig) > 0.02) { S.sig = c; S.dirty = true; } },
     setMic(deg, s) { if (Math.abs(deg - S.micDeg) > 0.5 || Math.abs(s - S.micSig) > 0.02) { S.micDeg = deg; S.micSig = s; S.dirty = true; } },
@@ -240,11 +236,13 @@ export function makeHandheld(camera) {
       dev.position.y += Math.sin(t * 1.7) * 0.004 * e; // held-in-hand sway
       dev.rotation.x = 0.1 + e * 0.42;   // face tilts up toward your eyes
       dev.visible = S.open > 0.02;
+      glow.position.copy(dev.position).y += 0.14;
+      glow.intensity = dev.visible ? 0.5 * e : 0;
 
       // physical state
-      const ft = (S.freq - TUNER.MIN) / (TUNER.MAX - TUNER.MIN);
-      dial.rotation.y = ft * Math.PI * 4.5;
-      fine.rotation.y = S.freq * 2.6;
+      const ft = (S.freq - TUNER.min) / (TUNER.max - TUNER.min);
+      dial.rotation.y = ft * Math.PI * 12;
+      fine.rotation.y = S.freq * 22;
       S.pressRec = Math.max(0, S.pressRec - dt * 6);
       S.pressPlay = Math.max(0, S.pressPlay - dt * 6);
       kRec.position.y = 0.028 - S.pressRec * 0.01;

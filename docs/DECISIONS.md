@@ -53,3 +53,25 @@ The bots' reaction times and error rates were set by hand and then nudged along
 with the game values until all three landed in the target bands. They are useful
 for catching regressions and impossible budgets. They are not evidence about how
 real players will do; that needs playtests.
+
+## Presentation (M2)
+- **Sim and picture are separate.** Views only read sim state and react to its
+  events, so the same night runs headless in tests and with sound in the browser.
+- **Studio window** sits at about +20° from the seat, not the suggested +28°: at
+  +28° it ran into the shelf and the east wall corner.
+- **No shadow maps.** The room is lit by a few point lights; dropping shadows
+  keeps the frame cheap at the low render resolution.
+- **Lights are never hidden, only zeroed.** Toggling a light's visibility makes
+  Three.js rebuild every shader, which stalled input for most of a second. All
+  shaders are also compiled once at boot.
+- **No numbers on the HUD for record health.** Only lamp brightness and the music
+  itself say how worn the record is. The results graph shows it afterwards.
+- **"Describe the carriers" is an opt-in setting.** The default captions never
+  name the Mimic's anomaly, because that would answer the puzzle; players who
+  cannot rely on hearing can turn the description on.
+- **Recorded voice lines keep their exact text**, so the captions match the audio
+  already in `public/voice`.
+- **A music track without an organ stem drops the "organ swap" anomaly**, rather
+  than letting the Mimic pick a difference nobody can hear.
+- **Pause** on Escape, lost pointer lock or a hidden tab. The duel releases the
+  pointer on purpose and does not pause.

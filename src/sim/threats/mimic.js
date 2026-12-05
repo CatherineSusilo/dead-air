@@ -5,7 +5,7 @@ import { TUNER } from '../../data/balance.js';
 
 const C = THREATS.mimic;
 
-export function createMimic(rng) {
+export function createMimic(rng, anomalies = C.anomalies) {
   const s = { next: 0, retreat: 0, active: null, shift: 0 };
   s.next = rng.float(...C.interval);
 
@@ -69,7 +69,7 @@ export function createMimic(rng) {
       const { truth, copy } = place(x.freq);
       s.shift = truth - TUNER.base - x.drift();
       s.active = {
-        freq: copy, anomaly: rng.pick(C.anomalies), age: 0, exposure: 0,
+        freq: copy, anomaly: rng.pick(anomalies), age: 0, exposure: 0,
         expire: C.expire * Math.max(1, x.telegraphMult), since: x.now, heard: false, warned: false, onCopy: false,
       };
       x.cue('mimicSpawn', { anomaly: s.active.anomaly });

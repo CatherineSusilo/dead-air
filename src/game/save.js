@@ -10,6 +10,7 @@ export const defaultSettings = () => ({
   scare: 'full',            // full | reduced | off
   reducedFlashing: false,
   holdToggle: false,
+  describeCarrier: false,   // caption what is wrong with a false station
   difficulty: 'normal',
   realMic: false,
   vertexSnap: false,
@@ -18,6 +19,7 @@ export const defaultSettings = () => ({
 export const defaultSave = () => ({
   version: SAVE_VERSION, settings: defaultSettings(), bests: {},
   unlocks: { endless: false, custom: false }, shifts: 0, wins: 0,
+  headphonesDone: false,
 });
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -39,6 +41,7 @@ export function migrate(raw) {
   if (Number.isFinite(raw.shifts)) out.shifts = raw.shifts;
   if (Number.isFinite(raw.wins)) out.wins = raw.wins;
   if (isObject(raw.unlocks)) Object.assign(out.unlocks, raw.unlocks);
+  out.headphonesDone = raw.headphonesDone === true;
   return applyUnlocks(out);
 }
 

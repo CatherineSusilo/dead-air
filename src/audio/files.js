@@ -1,4 +1,5 @@
 import { audio } from './engine.js';
+import { hasAsset } from '../util/assets.js';
 
 // ElevenLabs-generated sound effects, served from /sfx/*.mp3.
 // Lazy-fetched and decoded on first use; if a file is missing the synth
@@ -8,6 +9,7 @@ const buffers = new Map();
 
 function load(id) {
   let p = buffers.get(id);
+  if (!p && !hasAsset(`sfx/${id}.mp3`)) p = Promise.resolve(null);
   if (!p) {
     p = fetch(`./sfx/${id}.mp3`)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))

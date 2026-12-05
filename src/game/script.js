@@ -78,15 +78,3 @@ export const CALLER = {
 // one rule per newly woken threat
 export const UNLOCK_LINES = { crawler: 'a_pest', knocker: 's_knock', visitor: 's_door', mimic: 's_mimic', breather: 'end_onemore' };
 export const STAGE_LINES = { 2: 'a_rectask', 4: 's_smear', 6: 's_deadair' };
-
-// Legacy names for the old six-task director; removed with it.
-export const SYS = {
-  boot: ['MERIDIAN RELAY FACILITY — SUB-LEVEL 1', 'TERMINAL 7 — NIGHT SHIFT 03:12', 'ALL SYSTEMS NOMINAL'],
-};
-export const X = {
-  whisper1: 'i can do the voice too',
-  whisper2: 'the more you listen, the closer i get',
-  whisper3: 'you have such a quiet room',
-  door: LINES.x_door.text,
-};
-export const TAPE = { line: LINES.b_tape.text, hiddenLine: 'i am still down here. it wears me now.' };

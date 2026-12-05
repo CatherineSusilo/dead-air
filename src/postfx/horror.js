@@ -89,6 +89,11 @@ export function setupPostFX(renderer, scene, camera) {
     composer,
     setTime(t) { pass.uniforms.time.value = t; },
     setGlitch(v) { pass.uniforms.glitch.value = v; },
+    // 0..1: how much the picture has worn along with the record
+    setDamage(v) {
+      pass.uniforms.aberr.value = 0.0022 + v * 0.0042;
+      pass.uniforms.grain.value = 0.045 + v * 0.085;
+    },
     resize(w, h) { composer.setSize(w, h); },
   };
 }

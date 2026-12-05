@@ -1,4 +1,4 @@
-// Shared constants.
+// Room palette and where things are. Gameplay numbers live in src/data/.
 
 export const PALETTE = {
   concrete: 0x4a4a42,
@@ -15,52 +15,9 @@ export const PALETTE = {
   black: 0x0c0d0c,
 };
 
-export const TUNER = {
-  MIN: 30.0,
-  MAX: 120.0,
-  START: 61.0,
-  // lock bandwidth: within this => audible, tighter => clear
-  LOCK_RANGE: 2.6,
-  CLEAR_RANGE: 0.55,
-};
-
-// Named broadcast signals on the band.
-export const SIGNALS = {
-  control: { freq: 87.4, kind: 'voiceA', label: 'STATION CONTROL' },
-  stranger: { freq: 87.4, kind: 'voiceB', label: 'UNKNOWN' }, // shares band early on
-  mech:     { freq: 41.2, kind: 'mech',  label: 'MECHANICAL' },
-  scratch:  { freq: 104.7, kind: 'scratch', label: 'INTERFERENCE' },
-  whisper:  { freq: 96.9, kind: 'whisper', label: '???' },
-};
-
-// ATTENTION thresholds (0-100). The thing in the facility hears you.
-export const ATTENTION = {
-  TUNE_OPEN: 2,
-  SCAN: 5,          // per large dial sweep
-  LOCK: 3,          // locking onto a signal
-  RECORD: 8,
-  PLAYBACK: 10,
-  TRANSMIT: 12,
-  PICKUP: 3,
-  DECAY_PER_SEC: 0.55,
-  MAX: 100,
-  L1: 22,   // distant metal + interference
-  L2: 45,   // footsteps outside + breathing
-  L3: 68,   // knocking, something at the window, light stress
-  L4: 88,   // it imitates the voices; door; finale
-};
-
-// Mic azimuth ranges (deg). 0 = facing desk/door wall... we define:
-// mic world yaw 0 points at the DOOR wall (+z toward player faces -z to desk).
-// Sound source bearings relative to the player's seat (deg, 0 = straight ahead at desk).
+// Bearings relative to the seat, degrees, 0 = straight ahead at the desk.
 export const SOURCES = {
-  vent:   { bearing: -55, label: 'VENT',          world: [-2.35, 2.1, -1.2] },
-  pipes:  { bearing: 62,  label: 'PIPES',         world: [2.42, 1.6, -0.6] },
-  door:   { bearing: -8,  label: 'DOOR',          world: [-0.8, 1.2, -2.9] },
-  window: { bearing: 28,  label: 'WINDOW',        world: [1.35, 1.7, -2.9] },
-  behind: { bearing: 178, label: 'BEHIND YOU',    world: [0.2, 1.35, 2.9] },
-  trash:  { bearing: -52, label: 'TRASH CAN',     world: [-1.7, 0.35, -1.3] },
+  vent:  { bearing: -55 },
+  pipes: { bearing: 62 },
+  door:  { bearing: -8 },
 };
-
-// The event bus lives in core/ now; re-exported for existing imports.
-export { bus } from './core/bus.js';

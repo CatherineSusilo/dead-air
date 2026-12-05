@@ -30,13 +30,14 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export function createNight({
   seed = 'dead-air', mode = 'short', difficulty = 'normal', custom = null, tutorial = false, startStage = 1,
+  anomalies, // limit the false station to what the loaded music can express
 } = {}) {
   const rng = createRng(seed);
   const diff = DIFFICULTY[difficulty] || DIFFICULTY.normal;
   const modeDef = MODES[mode] || MODES.short;
   const hourSeconds = custom?.hourSeconds || HOUR_SECONDS[modeDef.hour];
   const endless = mode === 'endless';
-  const threats = Object.fromEntries(THREAT_IDS.map((id) => [id, FACTORY[id](rng.fork(id))]));
+  const threats = Object.fromEntries(THREAT_IDS.map((id) => [id, FACTORY[id](rng.fork(id), id === 'mimic' ? anomalies : undefined)]));
   const director = createDirector(rng.fork('director'));
   const duelRng = rng.fork('duel');
   const nightRng = rng.fork('night');

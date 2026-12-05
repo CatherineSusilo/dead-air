@@ -55,10 +55,23 @@ export function buildRoom(scene) {
   ceil.position.y = H;
   room.add(ceil);
 
-  const wallN = new THREE.Mesh(new THREE.PlaneGeometry(W, H), concrete);
-  wallN.position.set(0, H / 2, -hz);
-  wallN.receiveShadow = true;
-  room.add(wallN);
+  // the north wall is built around the studio glass
+  const WIN = { x: 1.72, y: 1.62, w: 1.0, h: 0.8 };
+  const wallPiece = (x0, x1, y0, y1) => {
+    const geo = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (pos.getX(i) + (x0 + x1) / 2 + hx) / W, (pos.getY(i) + (y0 + y1) / 2) / H);
+    }
+    const m = new THREE.Mesh(geo, concrete);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, -hz);
+    room.add(m);
+  };
+  const wx0 = WIN.x - WIN.w / 2, wx1 = WIN.x + WIN.w / 2, wy0 = WIN.y - WIN.h / 2, wy1 = WIN.y + WIN.h / 2;
+  wallPiece(-hx, wx0, 0, H);
+  wallPiece(wx1, hx, 0, H);
+  wallPiece(wx0, wx1, 0, wy0);
+  wallPiece(wx0, wx1, wy1, H);
   const wallS = new THREE.Mesh(new THREE.PlaneGeometry(W, H), concrete);
   wallS.rotation.y = Math.PI;
   wallS.position.set(0, H / 2, hz);
@@ -88,6 +101,7 @@ export function buildRoom(scene) {
 
   // ---------- desk ----------
   const desk = new THREE.Group();
+  desk.userData.type = 'desk';
   desk.add(box(3.0, 0.06, 0.9, wood, 0, 0, 0));
   desk.add(box(0.08, 0.75, 0.8, metalD, -1.42, -0.4, 0));
   desk.add(box(0.08, 0.75, 0.8, metalD, 1.42, -0.4, 0));
@@ -224,12 +238,12 @@ export function buildRoom(scene) {
   crt1.rotation.y = 0.25;
   room.add(crt1);
   const crt2 = crt(0.3, 0.24);
-  crt2.position.set(1.9, 1.35, -2.6);
-  crt2.rotation.y = -0.3;
+  crt2.position.set(2.28, 1.35, -1.55);
+  crt2.rotation.y = -1.25;
   room.add(crt2);
 
   // wall shelf under crt2
-  room.add(box(0.8, 0.04, 0.45, wood, 1.9, 1.3, -2.6));
+  room.add(box(0.4, 0.04, 0.6, wood, 2.3, 1.3, -1.55));
   room.add(box(0.6, 0.04, 0.3, wood, -1.9, 1.7, -2.75));
 
   // shelf clutter
@@ -263,18 +277,16 @@ export function buildRoom(scene) {
   sign.position.set(-0.85, 1.9, -hz + 0.012);
   room.add(sign);
 
-  // ---------- observation window ----------
-  const win = new THREE.Group();
-  const wframe = box(1.05, 0.85, 0.14, metalD, 0, 0, 0);
-  const wglass = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.65),
-    new THREE.MeshBasicMaterial({ color: 0x16202a, transparent: true, opacity: 0.55 }));
-  wglass.position.z = 0.02;
-  win.add(wframe, wglass);
-  // cross bars
-  win.add(box(0.85, 0.03, 0.02, metalD, 0, 0, 0.04));
-  win.add(box(0.03, 0.65, 0.02, metalD, 0, 0, 0.04));
-  win.position.set(1.15, 1.6, -hz + 0.02);
-  room.add(win);
+  // ---------- studio glass (the booth behind it is built in studio.js) ----------
+  for (const [w, h, x, y] of [
+    [WIN.w + 0.12, 0.07, WIN.x, wy1 + 0.03], [WIN.w + 0.12, 0.07, WIN.x, wy0 - 0.03],
+    [0.07, WIN.h, wx0 - 0.025, WIN.y], [0.07, WIN.h, wx1 + 0.025, WIN.y],
+  ]) room.add(box(w, h, 0.14, metalD, x, y, -hz + 0.02));
+  const wglass = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h),
+    new THREE.MeshBasicMaterial({ color: 0x16202a, transparent: true, opacity: 0.35, depthWrite: false }));
+  wglass.position.set(WIN.x, WIN.y, -hz + 0.01);
+  room.add(wglass);
+  room.add(box(0.025, WIN.h, 0.02, metalD, WIN.x - 0.17, WIN.y, -hz + 0.03));
 
   // ---------- THE FIGURE (hidden until needed) ----------
   const figure = new THREE.Group();
@@ -294,18 +306,24 @@ export function buildRoom(scene) {
   const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), eyeMat);
   eyeR.position.set(0.05, 1.76, 0.08);
   // faint red glow bleeding off the eyes
-  const eyeGlow = new THREE.PointLight(0xcc1005, 1.1, 1.4, 1.8);
-  eyeGlow.position.set(0, 1.72, 0.15);
-  figure.add(torso, head, armL, armR, legL, legR, eyeL, eyeR, eyeGlow);
+  // the glow stays in the room at zero strength while the figure is hidden,
+  // because adding or removing a light rebuilds every shader
+  const eyeGlow = new THREE.PointLight(0xcc1005, 0, 1.4, 1.8);
+  eyeGlow.userData.strength = 1.1;
+  room.add(eyeGlow);
+  figure.add(torso, head, armL, armR, legL, legR, eyeL, eyeR);
   // ambient appearances show eyes only — the body stays swallowed by dark
   figure.userData.body = [torso, head, armL, armR, legL, legR];
-  figure.userData.eyes = [eyeL, eyeR, eyeGlow];
+  figure.userData.eyes = [eyeL, eyeR];
+  figure.userData.glow = eyeGlow;
   figure.visible = false;
   room.add(figure);
 
   // ---------- vent ----------
   const vent = box(0.5, 0.35, 0.06, grill, -hx + 0.02, 2.15, -1.2, Math.PI / 2);
   room.add(vent);
+  // dark duct mouth behind the grille
+  room.add(box(0.56, 0.41, 0.02, blackM, -hx + 0.005, 2.15, -1.2, Math.PI / 2));
 
   // ---------- pipes ----------
   const pipeMat = new THREE.MeshLambertMaterial({ map: texMetal('#4a4038') });
@@ -457,11 +475,12 @@ export function buildRoom(scene) {
   room.add(crum);
 
   scene.add(room);
+  for (const o of [dial, fineKnob, needle, micPivot, reelL, reelR, recLed, figure, door, vent, wglass, trash, crt1, crt2]) o.userData.keep = true;
 
   return {
     room,
-    refs: { dial, fineKnob, needle, micPivot, micHead, reelL, reelR, recLed, figure, door, dpanel, wheel, crtScreens, fluorFix, port, wglass, trashTape },
-    interactables: { tuner, mic, recorder: rec, radio: radioUnit, door, trash },
+    refs: { dial, fineKnob, needle, micPivot, micHead, reelL, reelR, recLed, figure, door, dpanel, wheel, crtScreens, fluorFix, port, wglass, trashTape, vent, desk, window: WIN },
+    interactables: { tuner, mic, recorder: rec, radio: radioUnit, door, trash, desk },
     hotspots: {
       tuner: [dialMat],
       mic: [foamMat],

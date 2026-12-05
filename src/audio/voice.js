@@ -1,4 +1,5 @@
 import { audio } from './engine.js';
+import { hasAsset } from '../util/assets.js';
 
 // Formant "voice" synthesizer. Produces unintelligible-but-speechlike radio
 // voices; the on-screen CRT transcript carries the actual words.
@@ -60,8 +61,17 @@ function _choke(node, dur) {
   return choke;
 }
 
+const _timers = new Set();
+function _later(fn, seconds) {
+  const id = setTimeout(() => { _timers.delete(id); fn(); }, seconds * 1000);
+  _timers.add(id);
+}
+
 // silence everything queued/speaking — used on kills and cutaways
 export function cutSpeech() {
+  for (const id of _timers) clearTimeout(id);
+  _timers.clear();
+  if (!audio.ctx) return;
   const t = audio.ctx.currentTime;
   for (const ch of _chokes) ch.gain.setTargetAtTime(0.0001, t, 0.02);
   _chokes.clear();
@@ -69,7 +79,7 @@ export function cutSpeech() {
 }
 
 // Speak a line. Returns seconds until the line finishes (incl. queue wait).
-export function speak(text, { timbre = 'A', dest = null, gain = 0.8, when = 0, rate = 1 } = {}) {
+export function speak(text, { timbre = 'A', dest = null, gain = 0.8, when = 0, rate = 1, onStart = null } = {}) {
   const ctx = audio.ctx;
   const t = TIMBRES[timbre] || TIMBRES.A;
   const n = syllableCount(text);
@@ -109,6 +119,7 @@ export function speak(text, { timbre = 'A', dest = null, gain = 0.8, when = 0, r
   }
   const total = durs.reduce((a, d) => a + d, 0) + gaps.reduce((a, g) => a + g, 0);
   const at = _reserve(total, when);
+  if (onStart) _later(() => onStart(total), at);
   const t0 = ctx.currentTime + at;
   let tt = t0;
 
@@ -169,6 +180,7 @@ const _bufCache = new Map();
 async function loadLine(id) {
   if (_bufCache.has(id)) return _bufCache.get(id);
   const p = (async () => {
+    if (!hasAsset(`voice/${id}.mp3`)) return null;
     try {
       const res = await fetch(`voice/${id}.mp3`);
       if (!res.ok) return null;
@@ -187,7 +199,7 @@ async function loadLine(id) {
 // corrupt 0..1 = the carrier degrading — more crunch, narrower band,
 // pitch wobble. Control's voice rots as it gets closer.
 // Returns seconds until the line finishes (incl. queue wait), 0 on miss.
-export async function playLine(id, { dest = null, gain = 0.9, timbre = 'A', rate = 1, when = 0, corrupt = 0 } = {}) {
+export async function playLine(id, { dest = null, gain = 0.9, timbre = 'A', rate = 1, when = 0, corrupt = 0, onStart = null } = {}) {
   const ctx = audio.ctx;
   const buf = await loadLine(id);
   if (!buf) return 0;
@@ -213,6 +225,7 @@ export async function playLine(id, { dest = null, gain = 0.9, timbre = 'A', rate
 
   const dur = buf.duration / r;
   const at = _reserve(dur, when);
+  if (onStart) _later(() => onStart(dur), at);
   const t0 = ctx.currentTime + at;
 
   if (timbre === 'X' || corrupt > 0.55) {

@@ -1,6 +1,5 @@
 import { audio } from './engine.js';
 import { SOURCES } from '../config.js';
-import { bearingToPosition } from './spatial.js';
 import { playFile } from './files.js';
 
 // All environmental / scare SFX, synthesized.
@@ -126,32 +125,6 @@ export function slam(bearing = -8, delay = 0) {
 }
 
 // ---- loops ---------------------------------------------------------------
-
-// Legacy breathing loop for the old director; removed with it.
-export function breathLoop(bearing = 100) {
-  const c = ctx();
-  const nz = audio.noiseSource(true);
-  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 0.8;
-  const g = c.createGain(); g.gain.value = 0;
-  const lfo = c.createOscillator(); lfo.frequency.value = 0.42;
-  const depth = c.createGain(); depth.gain.value = 0.16;
-  lfo.connect(depth);
-  const env = c.createGain(); env.gain.value = 0.16;
-  depth.connect(env.gain);
-  const { input, output, panner } = audio.panner(bearing, 0.7);
-  nz.connect(f).connect(env).connect(g).connect(input);
-  output.connect(audio.roomBus);
-  nz.start(); lfo.start();
-  return {
-    setLevel(v) { g.gain.linearRampToValueAtTime(v, c.currentTime + 0.4); },
-    setBearing(b) {
-      const p = bearingToPosition(b, 0.7);
-      panner.positionX?.linearRampToValueAtTime(p.x, c.currentTime + 0.5);
-      panner.positionZ?.linearRampToValueAtTime(p.z, c.currentTime + 0.5);
-    },
-    stop() { g.gain.linearRampToValueAtTime(0, c.currentTime + 1.2); setTimeout(() => { try { nz.stop(); lfo.stop(); } catch {} }, 1500); },
-  };
-}
 
 // continuous facility ambience — hum, rumble, distant fans
 export function startAmbience() {
