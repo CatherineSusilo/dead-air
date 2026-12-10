@@ -12,7 +12,10 @@ export const CUES = {
   taps: C('two soft taps', 'two slow soft knuckle taps on a wooden interior door, quiet house at night', 2),
   tap1: C('a soft tap', 'single soft knuckle tap on a wooden interior door, quiet house at night', 1),
   hardKnock: C('a hard knock, too loud', 'single hard loud knuckle knock on a wooden interior door, sharp bang, startling', 1),
+  // sobs and sobscream are TTS takes in the player's own designed voice
+  // (docs/audio-log.json), not sound effects: don't remake them with `sfx`
   sobs: C('soft sobs, your own', 'a young woman crying quietly to herself, soft restrained sobs, close, intimate', 5),
+  breakdown: C('ugly, wet sobs and sniffing that will not stop, your own', 'the player, down on the floor at his door, sobbing uncontrollably: hitching breaths, wet sniffs, "I\'m sorry, Dad" (TTS take, see docs/audio-log.json)', 17),
   sobscream: C('sobs breaking into a muffled scream', 'a young woman sobbing hard, grief breaking into a short muffled scream through clenched teeth, then ragged crying, close, intimate', 8),
   shuffle: C('slippers on a wooden floor, an even shuffle', 'elderly person in soft slippers walking slowly on a wooden floor, even gentle shuffle with pauses', 5),
   wallSlide: C('a hand sliding slowly along wallpaper', 'dry hand sliding slowly along textured wallpaper, quiet room', 4),

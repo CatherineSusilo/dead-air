@@ -2,7 +2,7 @@
 // to his door, east is the mantel and Mum's sideboard, south is the sofa.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { M, box, cyl, plane, group, grainTex, grime, drawnTex, psxify } from './kit.js';
+import { M, box, cyl, plane, group, grainTex, grime, drawnTex, psxify, hearingAids } from './kit.js';
 import { makeCrtScreen } from './textures.js';
 import { buildHeroes } from './props.js';
 import { makeSilhouette } from './silhouette.js';
@@ -133,7 +133,7 @@ export function buildRoom(scene) {
     }
   }
   piano.add(box(0.7, 0.06, 0.28, woodD, 0, 0.47, 0.75), box(0.05, 0.44, 0.05, woodD, -0.3, 0.22, 0.75), box(0.05, 0.44, 0.05, woodD, 0.3, 0.22, 0.75));
-  thing('piano', 'The piano', piano, { spot: { pos: [0, 1.2, -1.9], look: [0, 0.7, -2.38] } });   // seated on the bench
+  thing('piano', 'The piano', piano, { spot: { pos: [0, 1.17, -2.03], look: [0, 0.7, -2.45] } });   // seated on the bench, close enough to bend your elbows
 
   const monitor = group(-0.55, 1.272, -2.66);
   const led = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.005), new THREE.MeshBasicMaterial({ color: 0x4fbf7a }));
@@ -162,6 +162,24 @@ export function buildRoom(scene) {
   const cr = box(0.24, 1.35, 0.06, M(0x6a3f35), 0.5, 1.5, 0);
   curtains.add(cl, cr, box(1.5, 0.03, 0.03, brass, 0, 2.19, 0));
   thing('curtains', 'The curtains', curtains, { hit: { size: [1.35, 1.35, 0.1], at: [0, 1.5, 0] }, spot: { pos: [1.4, 1.5, -1.0], look: [1.95, 1.5, -3] } });
+  // the pair you draw: kept apart from the stand-ins the window model hides,
+  // tucked away behind its own tied-back curtains until you pull them across.
+  // pleated, faded, a water stain at the hem
+  const pleats = drawnTex(32, 64, (g) => {
+    g.fillStyle = '#8a6a48'; g.fillRect(0, 0, 32, 64);
+    for (let x = 0; x < 32; x++) { const k = Math.sin(x * 1.25); g.fillStyle = `rgba(${k > 0 ? '235,205,160' : '30,18,8'},${Math.abs(k) * 0.22})`; g.fillRect(x, 0, 1, 64); }
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(200,170,120,.25)'; g.fillRect((Math.random() * 30) | 0, (Math.random() * 60) | 0, 2, 2); }
+    g.fillStyle = 'rgba(60,40,20,.25)'; g.fillRect(0, 54, 32, 10);
+  }).tex;
+  const drape = M(0xffffff, { map: pleats, side: THREE.DoubleSide });
+  const draw = [-1, 1].map((s) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 1.3), drape);
+    m.position.set(1.95 + s * 0.62, 1.58, -hz + 0.13);
+    m.userData = { side: s };
+    m.visible = false;
+    root.add(m);
+    return m;
+  });
 
   const lamp = group(2.52, 0, -2.5);   // the corner by the window
   const shade = cyl(0.13, 0.2, 0.24, M(0xc9a96a, { emissive: 0x000000 }), 0, 1.47, 0, 12);
@@ -177,7 +195,22 @@ export function buildRoom(scene) {
   const dome = new THREE.SphereGeometry(0.655, 20, 12, Math.PI / 2 - 0.47, 0.94, Math.PI / 2 - 0.34, 0.68);
   tv.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ map: crt.tex })));
   tv.children[tv.children.length - 1].position.set(-0.075, 0.54, -0.235);
-  const cloth = group(0, 0, 0, box(0.76, 0.03, 0.6, M(0xbfb7a2), 0, 1.035, 0), box(0.76, 0.55, 0.02, M(0xbfb7a2), 0, 0.76, 0.29));
+  // the dust cloth thrown over it: lying on the top (the set is 0.9 tall,
+  // ±0.45 by ±0.41), hanging down over the screen at the front and a little
+  // at the sides, with the folds the throw left in it
+  const folds = drawnTex(32, 32, (g) => {
+    g.fillStyle = '#bcb39c'; g.fillRect(0, 0, 32, 32);
+    for (let x = 0; x < 32; x += 1) { const k = Math.sin(x * 0.9) * 0.5 + Math.sin(x * 0.37 + 1) * 0.5; g.fillStyle = `rgba(${k > 0 ? '255,250,235' : '40,32,20'},${Math.abs(k) * 0.16})`; g.fillRect(x, 0, 1, 32); }
+    g.fillStyle = 'rgba(110,90,50,.12)'; g.fillRect(6, 20, 9, 6); g.fillRect(21, 5, 5, 4);
+  }).tex;
+  const clothM = M(0xffffff, { map: folds });
+  const flap = (w, h, x, y, z, ry, rx) => { const m = box(w, h, 0.012, clothM, x, y, z, ry); m.rotation.x = rx; return m; };
+  const cloth = group(0, 0, 0,
+    box(0.98, 0.014, 0.9, clothM, 0, 0.907, 0),
+    flap(0.98, 0.5, 0, 0.66, 0.445, 0, -0.06),                  // over the screen
+    flap(0.9, 0.22, 0.49, 0.8, 0, Math.PI / 2, 0.05),            // the sides, shorter
+    flap(0.9, 0.3, -0.49, 0.76, 0.02, Math.PI / 2, -0.05),
+    flap(0.98, 0.18, 0, 0.82, -0.45, 0, 0.04));
   cloth.visible = false;
   tv.add(cloth);
   tv.rotation.y = 0.35;
@@ -202,23 +235,67 @@ export function buildRoom(scene) {
   const onMantel = (node, z, ry = -Math.PI / 2) => { node.position.set(hx - 0.24, 1.245, z); node.rotation.y = ry; return node; };
   const mantelSpot = (z) => ({ pos: [1.55, 1.5, z], look: [2.85, 1.3, z] });
   thing('clock', 'The mantel clock', onMantel(heroes.clock, -0.9), { hit: { size: [0.32, 0.42, 0.2] }, spot: mantelSpot(-0.9) });
-  thing('musicbox', "Mum's music box", onMantel(heroes.musicbox, -1.55), { hit: { size: [0.44, 0.36, 0.28] }, spot: mantelSpot(-1.55) });
+  thing('musicbox', "Mum's music box", onMantel(heroes.musicbox, -1.32), { hit: { size: [0.44, 0.36, 0.28] }, spot: mantelSpot(-1.32) });   // in from the end, so none of it overhangs
   thing('photo', 'The family photograph', onMantel(heroes.photo, -0.3), { hit: { size: [0.36, 0.3, 0.1] }, spot: mantelSpot(-0.3) });
 
   // ---------- sideboard: record player, answering machine, drawer ----------
   const sideboard = group(hx - 0.28, 0, 1.2, box(0.5, 0.74, 1.5, wood, 0, 0.37, 0), box(0.54, 0.035, 1.56, woodD, 0, 0.757, 0));
   root.add(sideboard);
-  const drawer = group(hx - 0.505, 0.56, 0.8, box(0.05, 0.18, 0.56, woodD, 0, 0, 0), box(0.04, 0.025, 0.12, brass, -0.035, 0, 0));
+  // the drawer is a real one: behind the front, a tray that slides out with
+  // the felt tin of hearing aids in it and the new batteries under a string
+  const tray = M(0x3a2414);
+  const tin = group(0.2, -0.045, 0.05,
+    cyl(0.05, 0.05, 0.022, M(0x6b6f74), 0, 0, 0, 12), cyl(0.046, 0.046, 0.004, M(0x5a2a2a), 0, 0.011, 0, 12));
+  const aids = hearingAids();
+  aids.position.set(0, 0.014, 0);
+  tin.add(aids);
+  const cells = group(0.2, -0.052, -0.13, box(0.07, 0.003, 0.05, M(0xd8c22a)), box(0.074, 0.002, 0.004, M(0xd9cfb4), 0, 0.003, 0));
+  const drawer = group(hx - 0.505, 0.56, 0.8,
+    box(0.05, 0.18, 0.56, woodD, 0, 0, 0), box(0.04, 0.025, 0.12, brass, -0.035, 0, 0),
+    box(0.42, 0.01, 0.5, tray, 0.21, -0.07, 0), box(0.42, 0.12, 0.01, tray, 0.21, -0.015, 0.25), box(0.42, 0.12, 0.01, tray, 0.21, -0.015, -0.25), box(0.01, 0.12, 0.5, tray, 0.42, -0.015, 0),
+    tin, cells);
   drawer.userData.closedX = hx - 0.505;
+  drawer.userData.aids = aids;
   thing('drawer', 'The sideboard drawer', drawer, { hit: { size: [0.12, 0.24, 0.6], at: [0, 0, 0] }, spot: { pos: [1.45, 1.2, 0.75], look: [2.6, 0.3, 0.8] } });
   heroes.recordplayer.position.set(hx - 0.28, 0.777, 0.85);
   heroes.recordplayer.rotation.y = -Math.PI / 2;
   thing('recordplayer', "Mum's record player", heroes.recordplayer, { hit: { size: [0.5, 0.4, 0.42] }, spot: { pos: [1.7, 1.55, 0.85], look: [2.75, 0.85, 0.85] } });
 
+  // a beige 80s answering machine, its whole top painted small and blown up:
+  // smoked window on the micro-cassette, speaker grille, the button row
   const machine = group(hx - 0.3, 0.777, 1.65);
-  const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), new THREE.MeshBasicMaterial({ color: 0xc2392b }));
-  redLight.position.set(-0.07, 0.1, 0.1);
-  machine.add(box(0.24, 0.07, 0.34, M(0xa9a79d), 0, 0.035, 0), box(0.14, 0.012, 0.14, black, -0.02, 0.075, -0.05), redLight, box(0.1, 0.012, 0.09, cream, 0.01, 0.075, 0.1));
+  const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 5), new THREE.MeshBasicMaterial({ color: 0xc2392b }));
+  redLight.position.set(-0.03, 0.077, 0.155);
+  const top = (() => {
+    const c = Object.assign(document.createElement('canvas'), { width: 102, height: 72 });
+    const g = c.getContext('2d');
+    const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    r(0, 0, 102, 72, '#cbc2a8');
+    for (let i = 0; i < 260; i++) r(Math.random() * 102 | 0, Math.random() * 72 | 0, 1, 1, Math.random() < 0.5 ? '#b9b097' : '#d6cdb4');
+    r(0, 0, 102, 2, '#a89f86'); r(0, 70, 102, 2, '#8f8770');
+    r(7, 7, 48, 36, '#5a554c'); r(8, 8, 46, 34, '#1d1b18');                     // the smoked window
+    r(14, 14, 34, 22, '#55524b'); r(16, 16, 30, 6, '#d8cfb2');                  // the micro-cassette, its label
+    r(18, 18, 18, 1, '#6a5c48'); r(18, 20, 12, 1, '#6a5c48');
+    for (const x of [21, 37]) { r(x - 3, 25, 7, 7, '#2a2824'); r(x - 1, 27, 3, 3, '#e8e2d0'); }
+    r(8, 8, 46, 3, 'rgba(255,255,255,.18)');
+    for (let y = 9; y < 41; y += 3) for (let x = 64; x < 96; x += 3) r(x, y, 2, 2, '#4d4739');   // grille
+    r(4, 50, 94, 16, '#b3aa90');                                               // the button row
+    ['PLAY', 'REW', 'FF', 'STOP', 'ANNC'].forEach((t, i) => {
+      r(7 + i * 15, 53, 12, 7, '#3a3631');
+      g.fillStyle = '#e8e2d0'; g.font = '4px monospace'; g.fillText(t, 7 + i * 15, 64.5);
+    });
+    r(84, 52, 11, 10, '#1a0b08'); g.fillStyle = '#ff3b23'; g.font = 'bold 9px monospace'; g.fillText('3', 87, 61);   // three messages
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    const geo = new THREE.PlaneGeometry(0.34, 0.24);
+    geo.rotateX(-Math.PI / 2);
+    geo.rotateY(-Math.PI / 2);    // the picture's top towards the wall, its right along the sideboard
+    const m = new THREE.Mesh(geo, M(0xffffff, { map: tex }));
+    m.position.y = 0.0705;
+    return m;
+  })();
+  const keys = [0, 1, 2, 3, 4].map((i) => box(0.022, 0.008, 0.03, M(0x3a3631), -0.071, 0.074, -0.125 + i * 0.05));
+  machine.add(box(0.24, 0.07, 0.34, M(0xcbc2a8), 0, 0.035, 0), box(0.24, 0.012, 0.35, M(0x8f8770), 0, 0.004, 0), top, ...keys, redLight);
   thing('machine', 'The answering machine', machine, { hit: { size: [0.3, 0.22, 0.4] }, spot: { pos: [1.7, 1.5, 1.65], look: [2.7, 0.82, 1.65] } });
 
   // ---------- phone table, tucked into the corner past the sideboard ----------
@@ -325,15 +402,40 @@ export function buildRoom(scene) {
   thing('whiteboard', 'The whiteboard', board, { hit: { size: [0.1, 0.5, 0.6], at: [0, 0, 0] }, spot: { pos: [-1.7, 1.5, 1.75], look: [-2.95, 1.35, 1.75] } });
   const counter = group(-hx + 0.3, 0, 0.9, box(0.56, 0.86, 0.9, M(0x6f7a6c), 0, 0.43, 0), box(0.6, 0.04, 0.94, cream, 0, 0.88, 0));
   root.add(counter);
-  const kdrawer = group(-2.38, 0.42, 0.9, box(0.04, 0.2, 0.6, M(0x32291f), 0, 0, 0), box(0.03, 0.025, 0.14, metal, 0.03, 0, 0));
-  thing('kitchendrawer', 'The kitchen drawer', kdrawer, { hit: { size: [0.12, 0.26, 0.64], at: [0, 0, 0] }, spot: { pos: [-1.4, 1.35, 0.9], look: [-2.45, 0.42, 0.9] } });
-  // a dented steel stovetop kettle, eight-sided like everything else here:
-  // turned body, spout to the room, a bakelite handle over the lid
-  const steel = M(0x8e8f86, { flatShading: true });
+  // the cabinet's top drawer: a front flush over the model's own, and behind
+  // it a tray that slides out with the menus and the bagged tape in it
+  const kfront = M(0x2f2419), ktray = M(0x4a3826);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 4), brass);
+  knob.position.set(0.032, 0, 0);
+  const menu = (x, z, ry, col) => { const m = box(0.27, 0.004, 0.2, M(col), x, -0.055, z); m.rotation.y = ry; return m; };
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.014, 0.062), new THREE.MeshBasicMaterial({ color: 0xdfe8ec, transparent: true, opacity: 0.32 }));
+  bag.position.set(-0.13, -0.044, 0.09);
+  const kdrawer = group(-2.454, 0.47, 0.9,
+    box(0.022, 0.16, 0.55, kfront, 0.011, 0, 0), knob,
+    box(0.38, 0.01, 0.5, ktray, -0.19, -0.065, 0), box(0.38, 0.11, 0.01, ktray, -0.19, -0.015, 0.25), box(0.38, 0.11, 0.01, ktray, -0.19, -0.015, -0.25), box(0.01, 0.11, 0.5, ktray, -0.375, -0.015, 0),
+    menu(-0.2, -0.08, 0.12, 0xd9cfb4), menu(-0.17, -0.02, -0.08, 0xc9b25a),
+    box(0.052, 0.009, 0.034, M(0x2a2622), -0.13, -0.046, 0.09), bag);
+  kdrawer.userData.closedX = -2.454;
+  thing('kitchendrawer', 'The kitchen drawer', kdrawer, { hit: { size: [0.06, 0.2, 0.58], at: [0.02, 0, 0] }, spot: { pos: [-1.55, 1.3, 0.9], look: [-2.3, 0.45, 0.9] } });
+  // a chipped enamel stovetop kettle, eight-sided like everything else here:
+  // turned body, spout to the room, a bakelite handle over the lid. cream
+  // enamel with a green band, black where it's chipped, brown with years of
+  // gas flame at the bottom, a rust run under the spout
+  const kettleEnamel = drawnTex(32, 32, (g) => {
+    const grad = g.createLinearGradient(0, 0, 0, 32);   // v runs base (top of canvas) to lid
+    grad.addColorStop(0, '#3a2a1c'); grad.addColorStop(0.18, '#8a7a5e'); grad.addColorStop(0.3, '#d8cfb4'); grad.addColorStop(1, '#e2dac2');
+    g.fillStyle = grad; g.fillRect(0, 0, 32, 32);
+    g.fillStyle = '#4f6a4a'; g.fillRect(0, 13, 32, 3);                     // the band
+    g.fillStyle = 'rgba(40,30,20,.35)'; for (let x = 0; x < 32; x += 4) g.fillRect(x, 0, 1, 32);   // the facets catch light
+    for (const [x, y, w, h] of [[5, 20, 2, 2], [17, 9, 3, 2], [26, 24, 2, 1], [11, 27, 1, 2], [22, 17, 2, 2]]) { g.fillStyle = '#16120e'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(120,70,30,.6)'; g.fillRect(x, y + h, w, 1); }
+    g.fillStyle = 'rgba(130,70,30,.45)'; g.fillRect(2, 14, 2, 9);          // rust under the spout
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(70,55,35,.18)'; g.fillRect((i * 13) % 32, (i * 7) % 32, 1, 1); }
+  }).tex;
+  const steel = M(0xffffff, { map: kettleEnamel, flatShading: true });
   const kbody = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.096, 0.03], [0.09, 0.11], [0.066, 0.16], [0.036, 0.178], [0.03, 0.19], [0, 0.19]].map(([r, y]) => new THREE.Vector2(r, y)), 8), steel);
   const spout = cyl(0.011, 0.021, 0.13, steel, 0.1, 0.085, 0, 6);
   spout.rotation.z = -0.85;
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 4, 8, Math.PI), black);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 4, 8, Math.PI), M(0x1a1612, { flatShading: true }));
   handle.position.y = 0.19;
   handle.rotation.y = Math.PI / 2;
   const kettle = group(-hx + 0.32, 0.93, 1.7, kbody, spout, handle, cyl(0.016, 0.016, 0.022, black, 0, 0.2, 0, 6));
@@ -341,9 +443,51 @@ export function buildRoom(scene) {
 
   // ---------- memory-only dressing ----------
   const dust = group(0, 0, 0);
-  const sheet = M(0xb9bcc0);
-  // the sofa's sheet is half pulled off: over the back, a fold on the floor
-  dust.add(box(2.2, 0.62, 0.34, sheet, -0.55, 0.62, hz - 0.22), box(0.8, 0.07, 0.55, sheet, 0.75, 0.035, hz - 0.95, 0.3), box(0.86, 1.1, 0.7, sheet, -2.2, 0.55, -2.45), box(0.55, 0.55, 0.55, M(0x8a7050), 0.9, 0.28, -0.2), box(0.45, 0.4, 0.45, M(0x8a7050), 1.0, 0.76, -0.15, 0.4));
+  const sheet = M(0xffffff, { map: drawnTex(32, 32, (g) => {
+    g.fillStyle = '#b9b3a3'; g.fillRect(0, 0, 32, 32);
+    for (let i = 0; i < 32; i++) { const k = Math.sin(i * 0.8) + Math.sin(i * 0.31 + 2) * 0.7; g.fillStyle = `rgba(${k > 0 ? '250,246,232' : '24,22,18'},${Math.min(0.42, Math.abs(k) * 0.22)})`; g.fillRect(i, 0, 1, 32); }
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${90 + (i % 3) * 20},${80 + (i % 3) * 14},60,.18)`; g.fillRect((i * 7) % 31, (i * 13) % 29, 2 + (i % 3), 2); }
+    g.fillStyle = 'rgba(110,95,60,.22)'; g.fillRect(4, 22, 11, 6); g.fillRect(20, 4, 6, 5);
+  }).tex, side: THREE.DoubleSide });
+  // a cloth swept along one axis over a cross-section, rumpled: profile is
+  // [[across, up], ...] points; it runs from a to b along x (or z)
+  const clothOver = (profile, a, b, alongZ, seg = 14) => {
+    const pos = [], uv = [], idx = [];
+    const rows = profile.length;
+    let run = 0;
+    const len = profile.map((p, i) => (run += i ? Math.hypot(p[0] - profile[i - 1][0], p[1] - profile[i - 1][1]) : 0));
+    for (let i = 0; i <= seg; i++) {
+      const t = a + ((b - a) * i) / seg;
+      profile.forEach(([c, y], j) => {
+        // wrinkles: soft ridges across the run, and a sag between the ends
+        const w = Math.sin(t * 23 + j * 1.7) * 0.012 + Math.sin(t * 9 - j) * 0.008 - Math.sin((i / seg) * Math.PI) * 0.015 * (j > 0 && j < rows - 1 ? 1 : 0);
+        pos.push(...(alongZ ? [c + w, y + w * 0.5, t] : [t, y + w * 0.5, c + w]));
+        uv.push((i / seg) * 2, len[j] * 2.5);
+      });
+    }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < rows - 1; j++) {
+      const q = i * rows + j;
+      idx.push(q, q + rows, q + 1, q + 1, q + rows, q + rows + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, sheet);
+  };
+  const sheetPiece = (w, h, d, x, y, z, ry = 0, rx = 0, rz = 0) => { const m = box(w, h, d, sheet, x, y, z, ry); m.rotation.x = rx; m.rotation.z = rz; return m; };
+  // the sofa's sheet is half dragged off: still over the left end of the back,
+  // and the rest of it slumped on the floor
+  // where he pulled it. the sofa's own fabric shows everywhere else
+  const sz = hz - 0.55;   // the sofa's z; its back runs sz+0.2..sz+0.4, 0.35..0.9 high
+  dust.add(
+    // over the back, from where it was pulled down the front, across the top, down behind
+    clothOver([[sz + 0.12, 0.47], [sz + 0.19, 0.7], [sz + 0.2, 0.89], [sz + 0.25, 0.915], [sz + 0.36, 0.915], [sz + 0.415, 0.86], [sz + 0.43, 0.6]], -1.62, -0.62, false),
+    sheetPiece(0.9, 0.05, 0.6, 0.62, 0.025, sz - 0.62, 0.3),            // the dragged-off rest, in a heap
+    sheetPiece(0.5, 0.09, 0.4, 0.48, 0.05, sz - 0.5, -0.4),
+    box(0.86, 1.1, 0.7, sheet, -2.2, 0.55, -2.45),                      // the television, under one too
+    box(0.55, 0.55, 0.55, M(0x8a7050), 0.9, 0.28, -0.2), box(0.45, 0.4, 0.45, M(0x8a7050), 1.0, 0.76, -0.15, 0.4));
   dust.visible = false;
   root.add(dust);
 
@@ -474,8 +618,8 @@ export function buildRoom(scene) {
   })();
 
   return {
-    root, things, heroes, lights, sil, crt, led, bars, hall, hallBody, door, leaf, glass, glassMat, underLight, curtains: [cl, cr], cloth, shade, sky,
-    dialLight, drawer, kdrawer, redLight, dust, boardTex, board, checklist, kettle, monitor, piano, pkeys, thing, furn,
+    root, things, heroes, lights, sil, crt, led, bars, hall, hallBody, door, leaf, glass, glassMat, underLight, curtains: [cl, cr], draw, cloth, shade, sky,
+    dialLight, drawer, kdrawer, redLight, dust, boardTex, board, checklist, kettle, monitor, piano, pkeys, thing, furn, table,
     dress, dressEra,
   };
 }

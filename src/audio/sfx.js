@@ -86,3 +86,42 @@ export function cue(id, { pan = 0, gain = 1, caption = true, muffle = null } = {
   }
   return meta.sec;
 }
+
+// your own heartbeat, felt more than heard: a low lub-dub straight into the
+// ears (no room on it). to(bpm, secs) speeds it up over time; stop() ends it
+// cleanly after the beat in hand
+export function heartbeat(bpm = 100, { gain = 0.16 } = {}) {
+  const c = audio.ctx;
+  if (!c) return { to() {}, stop() {} };
+  const out = c.createGain();
+  out.gain.value = gain;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 160;
+  out.connect(lp).connect(audio.master);
+  const thump = (at, f, level) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(f, at);
+    o.frequency.exponentialRampToValueAtTime(f * 0.6, at + 0.12);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(level, at + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+    o.connect(g).connect(out);
+    o.start(at); o.stop(at + 0.2);
+  };
+  let rate = bpm, from = bpm, goal = bpm, t0 = c.currentTime, span = 0, next = c.currentTime + 0.05, live = true;
+  const tick = setInterval(() => {
+    const now = c.currentTime;
+    rate = span ? from + (goal - from) * Math.min(1, (now - t0) / span) : goal;
+    while (live && next < now + 0.15) {
+      const beat = 60 / rate;
+      // a panicked heart: the dub crowds the lub, and each one comes a hair uneven
+      thump(next, 52, 1);
+      thump(next + beat * 0.3, 68, 0.6);
+      next += beat * (1 + (Math.random() - 0.5) * 0.04);
+    }
+  }, 50);
+  return {
+    to(bpm, secs = 3) { from = rate; goal = bpm; t0 = c.currentTime; span = secs; },
+    stop() { live = false; clearInterval(tick); out.gain.setTargetAtTime(0, c.currentTime + 0.25, 0.08); },
+  };
+}

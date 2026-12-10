@@ -5,15 +5,35 @@ import { canvasTex } from './textures.js';
 
 export const snapUniform = { value: new THREE.Vector2(192, 120) };
 
-export function psxify(mat) {
+// `decay` (optional, shared uniforms { amount, grid, texels }) lets a thing
+// wear away smoothly: as amount goes 0 to 1 its vertices slide onto a coarse
+// world grid (the mesh collapses to a few blocky facets) and its texture fades
+// to a handful of big texels. a blend, so there is never a visible swap
+export function psxify(mat, decay = null) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSnap = snapUniform;
-    shader.vertexShader = `uniform vec2 uSnap;\n${shader.vertexShader.replace(
+    let vs = shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>
       gl_Position.xy = floor(gl_Position.xy / gl_Position.w * uSnap + 0.5) / uSnap * gl_Position.w;`,
-    )}`;
+    );
+    if (decay) {
+      Object.assign(shader.uniforms, { uDecay: decay.amount, uGrid: decay.grid, uTexels: decay.texels });
+      vs = `uniform float uDecay;\nuniform float uGrid;\n${vs.replace('#include <begin_vertex>', `#include <begin_vertex>
+      {
+        vec4 wp = modelMatrix * vec4(transformed, 1.0);
+        wp.xyz = mix(wp.xyz, floor(wp.xyz / uGrid + 0.5) * uGrid, uDecay);
+        transformed = (inverse(modelMatrix) * wp).xyz;
+      }`)}`;
+      shader.fragmentShader = `uniform float uDecay;\nuniform float uTexels;\n${shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+        vec4 sharp = texture2D(map, vMapUv);
+        vec4 worn = texture2D(map, (floor(vMapUv * uTexels) + 0.5) / uTexels);
+        diffuseColor *= mix(sharp, worn, uDecay);
+      #endif`)}`;
+    }
+    shader.vertexShader = `uniform vec2 uSnap;\n${vs}`;
   };
+  if (decay) mat.customProgramCacheKey = () => 'psx-decay';
   return mat;
 }
 
@@ -94,4 +114,24 @@ export function drawnTex(w, h, draw) {
   const redraw = (...args) => { draw(g, w, h, ...args); tex.needsUpdate = true; };
   redraw();
   return { tex, redraw };
+}
+
+// a pair of behind-the-ear hearing aids, beige plastic with their clear tubes
+// and soft tips — about four centimetres each, curled like a comma
+export function hearingAids() {
+  const shell = M(0xcdb69a);
+  const tube = new THREE.MeshLambertMaterial({ color: 0xe8eef0, transparent: true, opacity: 0.55 });
+  const one = (x, ry) => {
+    const body = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0065, 5, 8, Math.PI * 0.95), shell);
+    body.scale.set(1, 1, 0.75);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.01, 0.0018, 4, 8, Math.PI * 1.1), tube);
+    hook.position.set(0.016, 0.004, 0);
+    hook.rotation.z = -0.6;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.004, 5, 4), tube);
+    tip.position.set(0.024, -0.008, 0);
+    const g = group(x, 0, 0, body, hook, tip);
+    g.rotation.set(-Math.PI / 2, 0, ry);   // lying on their side
+    return g;
+  };
+  return group(0, 0.004, 0, one(-0.018, 0.3), one(0.022, -2.6));
 }

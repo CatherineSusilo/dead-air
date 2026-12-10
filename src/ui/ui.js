@@ -71,6 +71,12 @@ export class UI {
   busy() { return this.paused || !this.panelEl.hidden || this.narration.childElementCount > 0 || this.veilEl.classList.contains('on'); }
   clock(label) { $('#clock').textContent = label; }
   objective(text = '') { $('#objective').textContent = text; }
+  // the care round as a scrap of paper: [{ label, done }], or null to put it away
+  todo(items) {
+    const box = $('#todo');
+    box.hidden = !items;
+    if (items) box.replaceChildren(...items.map(({ label, done }) => el('li', { className: done ? 'done' : '', textContent: label })));
+  }
 
   // a spoken line — dismiss early by clicking it
   caption(speaker, text, seconds) {
@@ -198,6 +204,7 @@ export class UI {
     this.panelEl.hidden = true;
     this.flashEl.classList.remove('on');
     this.objective('');
+    this.todo(null);
   }
 
   // the monitor's level meter: green is the hum, amber is the whine

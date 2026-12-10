@@ -7,6 +7,7 @@ import { musicBox } from './night.js';
 import { MESSAGES } from '../story/script.js';
 import { audio } from '../audio/engine.js';
 import { playArrangement } from '../audio/song.js';
+import { hearingAids } from '../scene/kit.js';
 
 const LAST = hhmm(2, 55);
 
@@ -72,6 +73,7 @@ async function room(g) {
     }
     g.world.home();
     g.ui.objective(s.clock >= hhmm(2, 50) ? 'It is ten to three. What do you do?' : 'The room is yours. Listen to him.');
+    careList(g);
     const items = [
       { id: 'piano', label: s.answers < 6 ? 'Sit at the piano' : 'Sit at the piano and wait', primary: true },
       { id: 'door', label: 'Go to his door', primary: true },
@@ -112,7 +114,22 @@ async function round(g, key, sound, apply) {
   finishRound(g);
 }
 
+// the round, written out: what has been done and what is left
+function careList(g) {
+  const s = g.s, r = s.round;
+  g.ui.todo([
+    { label: 'Draw the curtains', done: r.curtains },
+    { label: 'Warm lamp on', done: r.lamp },
+    { label: 'Main light off', done: r.mainOff },
+    { label: 'Cloth over the television', done: r.cloth },
+    { label: 'Radio down to a click', done: r.radio },
+    { label: 'Fill the pill organiser', done: r.pills },
+    { label: 'The care-home checklist', done: !!s.checklist },
+  ]);
+}
+
 function finishRound(g) {
+  careList(g);
   const s = g.s;
   if (!s.roundDone && s.checklist && Object.values(s.round).every(Boolean)) {
     s.roundDone = true;
@@ -197,7 +214,7 @@ const ACTIONS = {
     if (s.agitation < 70) g.amb.callPhrase(0, { gain: 0.12 });
     const c = await g.modal('HIS DOOR', [s.agitation >= 70 ? 'Behind it, a stop-start pace, and the board that gives.' : 'Behind it, he hums the first phrase, and waits.'], [
       { id: 'tap', label: 'Tap twice, softly' },
-      s.aids && !s.plays.aidsGiven && { id: 'aids', label: 'Set the aids on the table inside' },
+      s.aids && !s.plays.aidsGiven && { id: 'aids', label: 'Give the aids to him' },
       { id: 'mum', label: "Play Mum's greeting through the monitor, then open the door", disabled: s.erased.includes('mum'), why: 'You erased it.' },
       { id: 'open', label: 'Open the door without a plan' },
       { id: 'floor', label: 'Sit with your back to it until morning' },
@@ -217,12 +234,7 @@ const ACTIONS = {
     }
     if (c === 'aids') {
       s.plays.aidsGiven = 1;
-      g.world.view.doorOpen = true;
-      await g.sound('creak', { pan: -0.7 });
-      await goneToHim(g);
-      await g.narrate('You set the aids on the table inside and shut the door.');
-      g.ui.sound('through the wood: something going into his ear, and a breath out', 4);
-      g.world.view.doorOpen = false;
+      await giveAids(g);
       g.agitate(-8);
       g.advance(6);
     }
@@ -293,6 +305,51 @@ const ACTIONS = {
 
   phone: (g) => phone(g),
 };
+
+// the aids, handed over: you hold them out on your palm at his door, and he
+// opens it and comes out to you in his slippers, takes them, looks at them,
+// and goes back in
+async function giveAids(g) {
+  const w = g.world, P = w.people;
+  w.cinematic(true);
+  w.focus('door');
+  await w.arrived();
+  const V = (x, y, z) => w.camera.position.clone().set(x, y, z);
+  // his path keeps off the door's hinge side, where the open leaf stands
+  const doorX = w.r.door.getWorldPosition(V(0, 0, 0)).x, z = -0.6;
+  const aids = hearingAids();
+  w.r.drawer.userData.aids.visible = false;   // out of the tin, into your hand
+  w.hands.offer(aids);
+  await g.narrate('You hold them out on your open hand, the way you would hold out something to a bird.');
+  // he is inside, coming: the door, then him
+  P.place('father', [doorX - 1.3, 0, z], [doorX + 2, 1.5, z], 'walk');
+  w.view.doorOpen = true;
+  await g.sound('creak', { pan: -0.7 }, 0.6);
+  await goneToHim(g);
+  const cam = w.camera.position;
+  await P.walkTo('father', [doorX + 0.75, 0, z], { speed: 0.7, face: [cam.x, 0, cam.z] });
+  // he reaches for your hand, slowly, and takes them off your palm
+  const held = aids.getWorldPosition(V(0, 0, 0));
+  P.rig('father', { look: held, handSpeed: 1.6, hands: { Right: held } });
+  await g.sleep(1.8);
+  // into his hand, and his fingers close over them (out of sight in his fist)
+  aids.removeFromParent();
+  w.hands.offer(null);
+  // and holds them up close to look at them
+  const f = P.persons.get('father').root.position;
+  const look = V(f.x + 0.28, 1.28, f.z + 0.04);
+  P.rig('father', { look, hands: { Right: look.clone().setY(1.2) } });
+  await g.narrate('He takes them off your palm with two fingers, carefully, as if they might still be hot, and looks at them in his hand for a long time.');
+  P.rig('father', null);
+  await P.walkTo('father', [doorX - 1.3, 0, z], { speed: 0.7 });
+  // the door shuts on him before he goes: out of the doorway, he's gone
+  w.view.doorOpen = false;
+  await g.sound('creak', { pan: -0.7, caption: false }, 1.2);
+  P.hide('father');
+  g.ui.sound('through the wood: something going into his ear, and a breath out', 4);
+  await g.sleep(2);
+  w.cinematic(false);
+}
 
 // going to him restarts the clock that stopped when he fell
 async function goneToHim(g) {
@@ -422,7 +479,7 @@ async function deck(g) {
     if (c === 'stop') return leave();
     if (c !== 'keep') {
       s.erased.push(c);
-      await g.sound('erase', { pan: 0.5 });
+      await g.erase(c);
     }
   }
 

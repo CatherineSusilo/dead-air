@@ -2,7 +2,7 @@
 // and the six wear stages all use exact notes.
 import { audio } from './engine.js';
 import { tone, hiss } from './synth.js';
-import { BEAT, FREQ, PHRASES, CHORDS, BASS, degradePhrase, phraseOrder } from '../story/lullaby.js';
+import { BEAT, FREQ, PHRASES, CHORDS, BASS, degradePhrase, phraseOrder, phraseSeconds } from '../story/lullaby.js';
 
 export function pianoNote(note, at = 0, dur = 1.2, gain = 0.2, dest = audio.song) {
   const f = FREQ[note];
@@ -12,8 +12,8 @@ export function pianoNote(note, at = 0, dur = 1.2, gain = 0.2, dest = audio.song
   tone(dest, { freq: f * 3.01, at, dur: dur * 0.3, gain: gain * 0.08, attack: 0.003 });
 }
 
-export function boxNote(note, at = 0, gain = 0.1, dest = audio.song) {
-  const f = FREQ[note];
+export function boxNote(note, at = 0, gain = 0.1, dest = audio.song, cents = 0) {
+  const f = FREQ[note] && FREQ[note] * 2 ** (cents / 1200);
   if (!f) return;
   tone(dest, { freq: f * 2, at, dur: 1.1, gain, attack: 0.002 });
   tone(dest, { freq: f * 5.4, at, dur: 0.25, gain: gain * 0.22, attack: 0.001 });
@@ -52,6 +52,71 @@ export function humNote(note, at = 0, dur = 0.9, { gain = 0.13, dest = audio.son
   o.start(t); vib.start(t);
   o.stop(t + dur + 0.2); vib.stop(t + dur + 0.2);
   if (hoarse > 0) hiss(dest, { at, dur, gain: gain * hoarse * 0.5, freq: 900, q: 1.5, attack: 0.15 });
+}
+
+// The real hums: each phrase hummed on the notes by a cast voice
+// (hum_<who>_p<i>, made by scripts/gen-hum-pool.mjs, 0.35 s of room before).
+// Loaded once so they can be scheduled to the sample, like the synth was.
+const HUMS = new Map();
+const PAD = 0.35;
+// Dad's runs on the monitor are whole performances (same script):
+// one phrase or several, breaths between, sometimes trailing off
+export const RUNS = ['run0x', 'run01', 'run012', 'run01x'];
+export async function loadHums() {
+  const ids = [...['dad', 'dad40', 'you'].flatMap((who) => PHRASES.map((_, i) => `hum_${who}_p${i}`)), ...RUNS.map((r) => `hum_dad_${r}`)];
+  await Promise.all(ids.map(async (id) => {
+    if (audio.has('music', id)) HUMS.set(id, await audio.buffer(audio.file('music', id)));
+  }));
+}
+
+// one of Dad's runs, whole. returns seconds, or 0 if it isn't loaded
+export function humRun(run, { dest = audio.song, gain = 1 } = {}) {
+  const buf = HUMS.get(`hum_dad_${run}`);
+  if (!buf || !audio.ctx) return 0;
+  audio.play(buf, dest, { gain });
+  return buf.duration;
+}
+export const canHum = (who, i) => !!HUMS.get(`hum_${who}_p${i}`);
+
+// `who` hums `phrases` one after another, `gap` seconds apart. `upTo` cuts the
+// last phrase after that many notes; `from` starts the first phrase at that
+// note; `flat` = [phrase, note] sings that one note a semitone flat. falls
+// back to the synth hum for anything without a file. returns seconds
+export function hum(who, phrases, { dest = audio.song, gain = 1, at = 0, gap = 0.3, upTo = Infinity, from = 0, flat = null, rate = 1 } = {}) {
+  const c = audio.ctx;
+  if (!c) return 0;
+  const list = [].concat(phrases);
+  let t = at;
+  list.forEach((i, n) => {
+    const beats = PHRASES[i].map(([, d]) => d * BEAT);
+    const first = n === 0 ? from : 0;
+    const last = n === list.length - 1 ? Math.min(beats.length, upTo) : beats.length;
+    const skip = beats.slice(0, first).reduce((a, b) => a + b, 0);
+    const len = beats.slice(first, last).reduce((a, b) => a + b, 0);
+    const buf = HUMS.get(`hum_${who}_p${i}`);
+    if (buf) {
+      const when = c.currentTime + t;
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = rate;
+      const g = c.createGain();
+      const cut = last < beats.length;
+      g.gain.setValueAtTime(gain, when);
+      if (cut) { g.gain.setValueAtTime(gain, when + len / rate - 0.12); g.gain.linearRampToValueAtTime(0, when + len / rate + 0.05); }
+      if (flat && flat[0] === i) {
+        const on = beats.slice(first, flat[1]).reduce((a, b) => a + b, 0) / rate;
+        src.detune.setValueAtTime(0, when + on - 0.04);
+        src.detune.linearRampToValueAtTime(-100, when + on + 0.06);
+      }
+      src.connect(g).connect(dest);
+      // a breath of the room before the voice, the tail after
+      src.start(Math.max(c.currentTime, when - 0.08), PAD + skip - 0.08, (len + (cut ? 0.1 : PAD)) / rate + 0.08);
+    } else {
+      playPhrase(i, { at: t, dest, gain: 0.13 * gain, upTo: last, flatAt: flat && flat[0] === i ? flat[1] : -1 });
+    }
+    t += len / rate + (n < list.length - 1 ? gap : 0);
+  });
+  return t - at;
 }
 
 // one phrase on one voice. returns seconds

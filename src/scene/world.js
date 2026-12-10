@@ -9,6 +9,7 @@ import { setupPostFX } from '../postfx/horror.js';
 import { snapUniform, M } from './kit.js';
 import { hhmm } from '../game/state.js';
 import { SHELF } from '../story/shelf.js';
+import { makeTears } from '../ui/tears.js';
 
 const HOME = { pos: [0, 1.5, 0.75], look: [0, 1.15, -2.6] };
 
@@ -16,7 +17,7 @@ const ERAS = {
   now:   { eye: 1.5,  sky: 0x050506, hemi: [0x6a6f80, 0x2a2118, 1.1], main: [0xffe2b8, 9],  lamp: 4, tv: 1.2, hall: 1.6, grade: { tint: [1, 0.99, 1.03], sat: 0.9, gain: 1.05 } },
   a8:    { eye: 1.02, sky: 0x6a5a30, hemi: [0xfff2c8, 0x806030, 2.3], main: [0xffeeb0, 16], lamp: 6, tv: 0,   hall: 3,   grade: { tint: [1.1, 1.03, 0.84], sat: 1.08, gain: 1.08 } },
   a11:   { eye: 1.15, sky: 0x10161d, hemi: [0x8fa8c0, 0x1c242c, 1.7], main: [0xaac4dd, 6],  lamp: 0, tv: 0,   hall: 0.4, grade: { tint: [0.86, 0.96, 1.14], sat: 0.5, gain: 1 } },
-  fall:  { eye: 1.05, sky: 0x040405, hemi: [0x555560, 0x201a12, 0.7], main: [0xffe2b8, 0],  lamp: 5, tv: 0.6, hall: 0.8, grade: { tint: [1.05, 0.98, 0.9], sat: 0.75, gain: 0.95 } },
+  fall:  { eye: 1.05, sky: 0x040405, hemi: [0x555560, 0x201a12, 1.05], main: [0xffe2b8, 2.2],  lamp: 5, tv: 0.6, hall: 0.8, grade: { tint: [1.05, 0.98, 0.9], sat: 0.75, gain: 0.95 } },
   a14:   { eye: 1.4,  sky: 0x232b23, hemi: [0xd8f0dc, 0x4a5a48, 2.0], main: [0xdfffe6, 14], lamp: 0, tv: 0,   hall: 2.2, grade: { tint: [0.92, 1.1, 0.96], sat: 0.8, gain: 1.08 } },
   dawn:  { eye: 1.1,  sky: 0x33405a, hemi: [0x9fb4d8, 0x3a3228, 1.5], main: [0xffe2b8, 0],  lamp: 1, tv: 0,   hall: 0.2, grade: { tint: [0.96, 1, 1.12], sat: 0.7, gain: 1 } },
   black: { eye: 1.5,  sky: 0x000000, hemi: [0, 0, 0],                  main: [0, 0],         lamp: 0, tv: 0,   hall: 0,   grade: { tint: [0, 0, 0], sat: 0, gain: 0 } },
@@ -63,15 +64,17 @@ export class World {
 
     this.era = 'now';
     this.view = {         // presentation flags the story flips
-      clockRunning: false, pose: 'sit', turnedAway: false, aidsDrawerOpen: false,
+      clockRunning: false, pose: 'none', turnedAway: false, aidsDrawerOpen: false,
       curtainsClosed: false, lampOn: false, mainOff: false, tvCovered: false, radioOff: false,
-      recording: false, spinning: false, dawn: false, doorOpen: false, doorAjar: false,
+      recording: false, spinning: false, dawn: false, doorOpen: false, doorAjar: false, kdrawerOpen: false,
     };
     this._clockExtra = 0;
     this._pick = null;
     this._hover = null;
     this._markers = new Map();
     this._shake = 0;
+    this.tears = makeTears();
+    this._sob = 0;
     this._buildSpill();
     this._buildMarkers();
     this._bind();
@@ -204,8 +207,50 @@ export class World {
   _pickHas(id) { return !!this._pick?.list.some((t) => t.id === id && !t.disabled); }
 
   // ---------- views ----------
+  // the furniture you walk round rather than through, as floor rectangles:
+  // `x0..z1` the piece itself (a little padded), `wide` the corners to pass
+  _blockers() {
+    const out = [];
+    for (const node of [this.r.table, this.r.things.get('sofa')?.node]) {
+      if (!node) continue;
+      const bb = new THREE.Box3().setFromObject(node);
+      const pad = (m) => ({ x0: bb.min.x - m, x1: bb.max.x + m, z0: bb.min.z - m, z1: bb.max.z + m });
+      out.push({ ...pad(0.08), wide: pad(0.32) });
+    }
+    return out;
+  }
+
+  // a way across the floor from where you are to `to` that goes round the
+  // coffee table and the sofa: the corners to pass, in order
+  _route(to) {
+    const from = { x: this.pos.x, z: this.pos.z }, goal = { x: to.x, z: to.z };
+    const inside = (p, b) => p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1;
+    // does the segment a-c cross the piece? (sampled: the pieces are big, steps small)
+    const hits = (a, c, b) => { for (let k = 1; k < 24; k++) { const t = k / 24; if (inside({ x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t }, b)) return true; } return false; };
+    const d = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+    const way = [];
+    let at = from;
+    for (const b of this._blockers()) {
+      if (inside(at, b) || inside(goal, b) || !hits(at, goal, b)) continue;
+      const w = b.wide;
+      const corners = [{ x: w.x0, z: w.z0 }, { x: w.x1, z: w.z0 }, { x: w.x1, z: w.z1 }, { x: w.x0, z: w.z1 }];
+      // one corner if it sees both ends, else two along a side
+      let best = null;
+      for (const c of corners) if (!hits(at, c, b) && !hits(c, goal, b)) { const len = d(at, c) + d(c, goal); if (!best || len < best.len) best = { len, pts: [c] }; }
+      for (let i = 0; i < 4; i++) for (const j of [(i + 1) % 4, (i + 3) % 4]) {
+        const c1 = corners[i], c2 = corners[j];
+        if (hits(at, c1, b) || hits(c1, c2, b) || hits(c2, goal, b)) continue;
+        const len = d(at, c1) + d(c1, c2) + d(c2, goal);
+        if (!best || len < best.len - 0.01) best = { len, pts: [c1, c2] };
+      }
+      if (best) { way.push(...best.pts); at = best.pts[best.pts.length - 1]; }
+    }
+    return way;
+  }
+
   goTo(spot, snap = false) {
     this.goal.set(...spot.pos);
+    this._way = snap || this.settings.still ? [] : this._route(this.goal);
     const a = aim(spot.pos, spot.look);
     // turn the short way round
     this.goalYaw = this.yaw + Math.atan2(Math.sin(a.yaw - this.yaw), Math.cos(a.yaw - this.yaw));
@@ -224,15 +269,26 @@ export class World {
     this.goTo(spot, snap);
   }
 
+  // where you are and what you're looking at, as a spot to come back to
+  here() {
+    const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(this.goalPitch, this.goalYaw, 0, 'YXZ'));
+    return { pos: this.goal.toArray(), look: this.goal.clone().add(d).toArray() };
+  }
+
   home(snap = false) {
     this.goTo({ pos: [HOME.pos[0], ERAS[this.era].eye, HOME.pos[2]], look: HOME.look }, snap);
   }
 
-  // down at his door, eyes on the floorboards
+  // down at his door, eyes on the floorboards. not a glide: the knees go,
+  // you catch yourself, and then you slump the rest of the way
   crouch(snap = false) {
     const x = -ROOM.W / 2 - this.r.hallBody.scale.x;
-    this.goTo({ pos: [Math.max(x + 1.35, -2.45), 0.58, 0.05], look: [x - 0.05, 0.1, 0] }, snap);
+    this.goTo({ pos: [Math.max(x + 1.35, -2.45), 0.58, 0.05], look: [x + 0.45, 0, -0.25] }, snap);   // the boards in front of his door
+    this._collapse = snap || this.settings.still ? null : { t: 0, from: this.pos.clone(), yaw: this.yaw, pitch: this.pitch };
   }
+
+  // the body heaving with sobs: 0 to 1
+  sob(k) { this._sob = k; }
 
   // the crying blur: CSS filter on the canvas, cleared under the veil
   setBlur(px = 0, secs = 2.5) {
@@ -340,17 +396,43 @@ export class World {
   }
 
   // ---------- the house ----------
+  // the tape off the deck: one flat brown ribbon pouring off the table and
+  // wandering the floor in loops and snarls, until most of the room is
+  // covered in it. revealed along its length as the night wears it out
   _buildSpill() {
-    const from = new THREE.Vector3(-0.68, 0.5, 1.15);
-    const pts = [from, new THREE.Vector3(-0.95, 0.46, 1.1), new THREE.Vector3(-1.02, 0.03, 0.95)];
     const r = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
-    for (let i = 1; i <= 26; i++) {
-      const k = i / 26;
-      pts.push(new THREE.Vector3(-1.02 - k * 1.9 + (r() - 0.5) * 0.55, 0.025 + (i % 3) * 0.012, 0.95 - k * 1.65 + (r() - 0.5) * 0.55));
+    const pts = [new THREE.Vector3(-0.68, 0.5, 1.15), new THREE.Vector3(-0.9, 0.47, 1.1), new THREE.Vector3(-0.98, 0.2, 1.02), new THREE.Vector3(-1.0, 0.006, 0.95)];
+    // the floor it may cover: the room minus the walls' furniture and the sofa
+    const X0 = -2.75, X1 = 2.25, Z0 = -2.15, Z1 = 1.95;
+    let x = -1.0, z = 0.95, heading = Math.PI * 1.1, turn = 0, curl = 0;
+    for (let i = 0; i < 16000; i++) {   // ~480 m: enough to bury the floor
+      // a wandering line that sometimes coils tight on itself
+      if (curl <= 0 && r() < 0.012) curl = 14 + r() * 26;
+      turn += (r() - 0.5) * 0.16; turn *= 0.94;
+      heading += turn + (curl > 0 ? 0.32 : 0);
+      curl--;
+      // pushed back from the edges toward the middle of the floor
+      const out = (x < X0 + 0.3 ? 1 : 0) + (x > X1 - 0.3 ? 1 : 0) + (z < Z0 + 0.3 ? 1 : 0) + (z > Z1 - 0.3 ? 1 : 0);
+      if (out) heading += Math.atan2(Math.sin(Math.atan2(-0.2 - z, -0.3 - x) - heading), Math.cos(Math.atan2(-0.2 - z, -0.3 - x) - heading)) * 0.25;
+      x = Math.max(X0, Math.min(X1, x + Math.cos(heading) * 0.03));
+      z = Math.max(Z0, Math.min(Z1, z + Math.sin(heading) * 0.03));
+      // flat on the boards, each pass lying a hair over the last, lifting where it loops
+      pts.push(new THREE.Vector3(x, 0.003 + i * 0.0000016 + (curl > 0 ? Math.abs(Math.sin(curl * 0.4)) * 0.03 : 0), z));
     }
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const geo = new THREE.TubeGeometry(curve, 360, 0.009, 3);
-    this.spill = new THREE.Mesh(geo, M(0x6a4428, { emissive: 0x1a0e06 }));
+    // a ribbon: two edges either side of the line, twisting a little
+    const pos = [], idx = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      const side = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x).normalize().multiplyScalar(0.0065);
+      const tw = Math.sin(i * 0.21) * 0.004;
+      pos.push(pts[i].x - side.x, pts[i].y - tw, pts[i].z - side.z, pts[i].x + side.x, pts[i].y + tw, pts[i].z + side.z);
+      if (i) { const q = (i - 1) * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    this.spill = new THREE.Mesh(geo, M(0x5c3a20, { emissive: 0x1c1006, side: THREE.DoubleSide }));   // a dull oxide brown, catching the lamp
     this.spillAmount = 0;
     geo.setDrawRange(0, 0);
     this.scene.add(this.spill);
@@ -371,9 +453,53 @@ export class World {
     // spot is far, and a small stride bob while the floor is moving under you
     const far = this.pos.distanceTo(this.goal) > 1.1;
     const k = still ? 1 : 1 - Math.exp(-dt * (far ? 1.6 : 3.4));
-    this.pos.lerp(this.goal, k);
-    this.yaw += (this.goalYaw - this.yaw) * (still ? 1 : 1 - Math.exp(-dt * 7));
-    this.pitch += (this.goalPitch - this.pitch) * (still ? 1 : 1 - Math.exp(-dt * 7));
+    const c = this._collapse;
+    if (c) {
+      // [seconds, how far down] — a drop, a jolt where you catch yourself,
+      // a stall, then the slump to the floor
+      const KEYS = [[0, 0], [0.16, 0.5], [0.26, 0.4], [0.42, 0.52], [0.9, 0.56], [1.15, 0.8], [1.35, 0.76], [2.1, 1]];
+      c.t += dt;
+      let f = 1;
+      for (let i = 1; i < KEYS.length; i++) if (c.t < KEYS[i][0]) { const [t0, a] = KEYS[i - 1], [t1, b] = KEYS[i]; f = a + (b - a) * ((c.t - t0) / (t1 - t0)); break; }
+      this.pos.lerpVectors(c.from, this.goal, f);
+      const lag = Math.min(1, c.t / 1.6);   // the eyes drop after the body
+      this.yaw = c.yaw + (this.goalYaw - c.yaw) * lag;
+      this.pitch = c.pitch + (this.goalPitch - c.pitch) * lag * lag;
+      if (c.t > 2.1) this._collapse = null;
+    } else if (this._way?.length) {
+      // round the furniture at a walk, corner by corner, rising or sinking
+      // toward the last spot's height as you go
+      const c = this._way[0];
+      const to = new THREE.Vector3(c.x, this.pos.y + (this.goal.y - this.pos.y) * Math.min(1, dt * 2), c.z);
+      const left = to.distanceTo(this.pos);
+      this.pos.lerp(to, Math.min(1, (dt * 1.25) / Math.max(left, 1e-3)));
+      if (left < 0.12) this._way.shift();
+    } else {
+      // at a walk all the way to the spot, settling only in the last few centimetres
+      const gap = this.pos.distanceTo(this.goal);
+      if (still || gap < 0.08) this.pos.lerp(this.goal, k);
+      else this.pos.lerp(this.goal, Math.min(1, Math.max(k, (dt * 1.25) / gap)));
+    }
+    // walking somewhere, you face the way you're going (the next corner, or
+    // the spot itself), eyes level; once there, you turn to what you came to
+    // look at
+    let wantYaw = this.goalYaw, wantPitch = this.goalPitch;
+    const next = this._way?.length ? this._way[0] : this.goal;
+    const left = Math.hypot(this.goal.x - this.pos.x, this.goal.z - this.pos.z) + (this._way?.length ? 0.5 : 0);
+    if (!c && !still && left > 0.04) {
+      const dx = next.x - this.pos.x, dz = next.z - this.pos.z;
+      if (Math.hypot(dx, dz) > 0.05) {
+        const travel = Math.atan2(-dx, -dz);
+        const w = Math.min(1, (left - 0.04) / 0.1);   // get there, then turn to it
+        wantYaw += Math.atan2(Math.sin(travel - this.goalYaw), Math.cos(travel - this.goalYaw)) * w;
+        wantPitch += (-0.12 - this.goalPitch) * w;
+      }
+    }
+    const dyaw = Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw));
+    this.yaw += dyaw * (still ? 1 : 1 - Math.exp(-dt * 5));
+    // keep the yaw's winding with the goal so arrival checks still compare
+    if (Math.abs(this.goalYaw - this.yaw) > Math.PI) this.goalYaw += Math.round((this.yaw - this.goalYaw) / (2 * Math.PI)) * 2 * Math.PI;
+    this.pitch += (wantPitch - this.pitch) * (still ? 1 : 1 - Math.exp(-dt * 5));
     const dx = this.pos.x - (this._px ?? this.pos.x), dz = this.pos.z - (this._pz ?? this.pos.z);
     this._px = this.pos.x; this._pz = this.pos.z;
     const spd = dt > 0 ? Math.hypot(dx, dz) / dt : 0;
@@ -382,7 +508,17 @@ export class World {
     this.camera.position.copy(this.pos);
     this.camera.position.y += Math.sin(this._walk) * 0.014 * wk;
     const sway = still ? 0 : 1;
-    this.camera.rotation.set(this.pitch + Math.sin(t * 0.7) * 0.0025 * sway, this.yaw + Math.sin(t * 0.43) * 0.003 * sway, Math.sin(this._walk * 0.5) * 0.005 * wk);
+    // sobbing: uneven heaves, each a sharp catch and a slow let-go, with the
+    // head dropping on every one
+    let heave = 0;
+    if (this._sob > 0 && !still) {
+      this._sobT = (this._sobT ?? 0) - dt;
+      if (this._sobT <= 0) { this._sobT = 0.45 + Math.random() * 1.1; this._sobHit = 0.6 + Math.random() * 0.4; }
+      this._sobHit = Math.max(0, (this._sobHit ?? 0) - dt * 1.6);
+      heave = this._sob * (this._sobHit ** 2 + Math.sin(t * 23) * 0.04 * this._sobHit);
+      this.camera.position.y -= heave * 0.035;
+    }
+    this.camera.rotation.set(this.pitch + Math.sin(t * 0.7) * 0.0025 * sway - heave * 0.05, this.yaw + Math.sin(t * 0.43) * 0.003 * sway, Math.sin(this._walk * 0.5) * 0.005 * wk + heave * 0.012 * Math.sin(t * 2.1));
     this.hands?.update(dt);
 
     const wear = present ? s.wear : 0;
@@ -395,7 +531,7 @@ export class World {
     L.lamp.intensity = present ? (v.lampOn ? 9 : 1.2) : e.lamp;
     r.shade.material.emissive.setHex(present ? (v.lampOn ? 0x9a6a20 : 0x120c04) : 0x6a4a18);
     L.tv.intensity = v.tvCovered || !present ? 0 : e.tv * (0.8 + Math.random() * 0.4) * (still ? 0.8 : 1);
-    L.hall.intensity = e.hall;
+    L.hall.intensity = e.hall * (1 + (this._doorK ?? 0) * 4);   // his lamp spills through a door left open
     r.sky.color.setHex(v.dawn ? 0x8aa0c0 : this.era === 'a8' ? 0xbfe0ff : 0x131a2b);
 
     // the long hall: a distance you made
@@ -405,8 +541,11 @@ export class World {
     r.door.position.x = -r.hallBody.scale.x;
     L.hall.position.x = -r.hallBody.scale.x + 0.25;
 
-    // the figure at the glass
-    const pose = !present ? 'none' : v.recording && s.reframed ? 'away' : v.pose;
+    // the figure at the glass: there when the story puts him there, and for
+    // as long as he hums or talks
+    const base = !present ? 'none' : v.recording && s.reframed ? 'away' : v.pose;
+    this._glimpse = Math.max(0, (this._glimpse ?? 0) - dt);
+    const pose = base === 'none' && present && this._glimpse > 0 ? 'stand' : base;
     r.sil.set(pose);
     r.sil.light(present ? (v.dawn ? 0.55 : 1) : this.era === 'a8' ? 1.15 : 0.45);
     r.sil.update(dt);
@@ -426,7 +565,19 @@ export class World {
     r.curtains[0].position.x = present && v.curtainsClosed ? -0.14 : -0.5;
     r.curtains[1].position.x = present && v.curtainsClosed ? 0.14 : 0.5;
     r.curtains.forEach((c) => { c.scale.x = present && v.curtainsClosed ? 1.35 : 1; });
-    r.drawer.position.x = r.drawer.userData.closedX - (v.aidsDrawerOpen ? 0.22 : 0);
+    // the drawn pair slides in from the tie-backs, bunched, spreading as it
+    // comes, and meets in the middle; opened, it slides back out of sight
+    this._drawK = (this._drawK ?? 0) + ((present && v.curtainsClosed ? 1 : 0) - (this._drawK ?? 0)) * (still ? 1 : 1 - Math.exp(-dt * 1.8));
+    for (const m of r.draw) {
+      const k = this._drawK;
+      m.visible = k > 0.02;
+      m.scale.x = 0.3 + 0.7 * k;
+      m.position.x = 1.95 + m.userData.side * (0.62 - 0.29 * k);
+      m.rotation.y = (1 - k) * 0.25 * m.userData.side;   // bunched at an angle until it is drawn flat
+    }
+    r.drawer.position.x += (r.drawer.userData.closedX - (v.aidsDrawerOpen ? 0.3 : 0) - r.drawer.position.x) * (still ? 1 : 1 - Math.exp(-dt * 6));
+    // the kitchen drawer slides out towards the room, and back
+    r.kdrawer.position.x += (r.kdrawer.userData.closedX + (v.kdrawerOpen ? 0.3 : 0) - r.kdrawer.position.x) * (still ? 1 : 1 - Math.exp(-dt * 6));
     // his door eases open when the story opens it
     // ajar is an inch: a crack of his lamp, nobody in it
     this._doorK = (this._doorK ?? 0) + ((v.doorOpen ? 1 : v.doorAjar ? 0.2 : 0) - (this._doorK ?? 0)) * (still ? 1 : 1 - Math.exp(-dt * 2.2));
@@ -465,7 +616,7 @@ export class World {
     const max = this.settings.gentle ? 0.35 : 1;
     this.spillAmount += (Math.max(0, Math.min(max, spillGoal)) - this.spillAmount) * (1 - Math.exp(-dt * 0.5));
     this.spill.visible = present && this.spillAmount > 0.02;
-    this.spill.geometry.setDrawRange(0, Math.floor(this.spill.geometry.index.count * this.spillAmount / 18) * 18);
+    this.spill.geometry.setDrawRange(0, Math.floor(this.spill.geometry.index.count * this.spillAmount / 6) * 6);
 
     this._updateMarkers(t);
     this.people.update(dt, { doorOpen: this._doorK > 0.4, still });
@@ -473,6 +624,21 @@ export class World {
   }
 
   render() { this.postfx.composer.render(); }
+
+  // resolves once the camera has got where it was going (or after `max` s)
+  arrived(max = 6) {
+    return new Promise((res) => {
+      const t0 = performance.now();
+      const check = () => {
+        const there = !this._way?.length && this.pos.distanceTo(this.goal) < 0.06 && Math.abs(this.goalYaw - this.yaw) < 0.03 && Math.abs(this.goalPitch - this.pitch) < 0.03;
+        if (there || performance.now() - t0 > max * 1000) res(); else requestAnimationFrame(check);
+      };
+      check();
+    });
+  }
+
+  // show his shape on the glass for `sec` seconds (a hum, a line) if it isn't there
+  glimpse(sec) { this._glimpse = Math.max(this._glimpse ?? 0, sec); }
 }
 
 const heroFor = (shelfId) => (shelfId === 'photo' ? 'photoShelf' : shelfId);

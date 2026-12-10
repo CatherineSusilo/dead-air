@@ -3,9 +3,8 @@
 // Wear shrinks the room: layers drop out one at a time (dead air).
 import { audio } from './engine.js';
 import { bed } from './synth.js';
-import { playPhrase, playArrangement, humNote } from './song.js';
+import { humNote, hum, humRun, loadHums } from './song.js';
 import { songStage } from '../game/state.js';
-import { PHRASES } from '../story/lullaby.js';
 
 const WHINE_HZ = 17000;
 export const WHINE_CAP = 0.012;   // hard ceiling: most adults can't hear it, so it must never be loud
@@ -44,6 +43,9 @@ export class Ambience {
     band.type = 'bandpass'; band.frequency.value = 700; band.Q.value = 0.35;
     this.monitorBus.connect(band).connect(audio.panned(-0.15, audio.room));
     this.hissBed = bed(this.monitorBus, { type: 'bandpass', freq: 2400, q: 0.4, gain: 0 });
+    // his hum has a fader of its own, so it can drop out when he talks
+    this.humBus = c.createGain();
+    this.humBus.connect(this.monitorBus);
 
     this.fridgeGain = c.createGain();
     this.fridgeGain.gain.value = 0;
@@ -63,28 +65,33 @@ export class Ambience {
     this.whine.connect(this.whineGain).connect(audio.raw);
     this.whine.start();
     this.on = true;
+    loadHums();
   }
 
   // a clean cut to the whine: the new battery clicking in
   endWhine() { this.whineLevel = 0; if (this.whineGain) this.whineGain.gain.value = 0; }
 
-  // make the monitor hum a given phrase now (the door route's call). `exact`
-  // keeps every note for Answer Keys; otherwise he goes flat as the night wears.
-  // he never sings over the lullaby already playing
-  callPhrase(i, { gain = 0.17, upTo, exact = false } = {}) {
-    if (!this.on || audio.arrangementActive()) return 0;
-    let dur;
-    if (i === 0 && audio.has('music', 'dad_hum_p1')) {
-      playArrangement({ file: 'dad_hum_p1', dest: this.monitorBus, level: 0.5 });
-      dur = 5.64;
-    } else {
-      dur = playPhrase(i, { dest: this.monitorBus, gain, hoarse: 0.35 + this._stage * 0.08, upTo, stage: exact ? 1 : Math.min(this._stage, 4) });
-    }
+  // make the monitor hum a given phrase now (the door route's call), in his
+  // own voice on the notes. he never sings over the lullaby already playing
+  callPhrase(i, { gain = 0.17, upTo } = {}) {
+    if (!this.on || audio.arrangementActive() || this.talking()) return 0;
+    this.humBus.gain.setTargetAtTime(1, audio.now(), 0.05);
+    const dur = hum('dad', i, { dest: this.humBus, gain: (gain / 0.17) * 0.6, upTo });
     this._humUntil = audio.now() + dur;
     this._humT = 24;
     this.onHum?.(dur);
     return dur;
   }
+
+  // he is talking for the next `sec` seconds: no humming over himself, and a
+  // hum already going fades out from under the words
+  speaking(sec) {
+    if (!this.on) return;
+    this._quietUntil = audio.now() + sec;   // the latest word on it wins
+    this.humBus.gain.setTargetAtTime(0, audio.now(), 0.12);
+    this._humUntil = Math.min(this._humUntil, audio.now());
+  }
+  talking() { return audio.now() < (this._quietUntil ?? 0); }
 
   syllable() {
     // the name in the static: one vowel from the earliest take, buried
@@ -128,16 +135,17 @@ export class Ambience {
 
     // five low notes, then silence, then five low notes again — but never
     // while the recorded lullaby is already playing
-    if (this.humming && live && this.monitorOn && stage < 6 && !audio.arrangementActive()) {
+    if (this.humming && live && this.monitorOn && stage < 6 && !audio.arrangementActive() && !this.talking()) {
       this._humT -= dt;
       if (this._humT <= 0) {
-        let dur;
-        if (audio.has('music', 'dad_hum')) {
-          dur = playArrangement({ file: 'dad_hum', dest: this.monitorBus, level: this.humLoud ? 0.9 : 0.3 });
-        } else {
-          const upTo = Math.min(PHRASES[0].length, 5);
-          dur = playPhrase(0, { dest: this.monitorBus, gain: this.humLoud ? 0.13 : 0.022, hoarse: 0.3 + stage * 0.08, upTo, stage });
-        }
+        // he rarely gets all the way through: the first phrase, two, the
+        // whole first verse, or he loses it partway — each one sung through
+        // in one breath, never the same one twice running
+        const runs = ['p0', 'run0x', 'run01', 'run01', 'run012', 'run01x'].filter((r) => r !== this._lastRun);
+        const run = (this._lastRun = runs[Math.floor(Math.random() * runs.length)]);
+        const gain = this.humLoud ? 0.9 : 0.35;
+        this.humBus.gain.setTargetAtTime(1, audio.now(), 0.05);
+        const dur = (run !== 'p0' && humRun(run, { dest: this.humBus, gain })) || hum('dad', 0, { dest: this.humBus, gain });
         this._humUntil = audio.now() + dur;
         this._humT = 20 + dur;
         this.onHum?.(dur);

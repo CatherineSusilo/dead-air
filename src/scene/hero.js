@@ -28,15 +28,19 @@ function visibleBox(node) {
   return bb;
 }
 
-function psxMaterials(model) {
+function psxMaterials(model, decay = null) {
   model.traverse((c) => {
     if (!c.isMesh) return;
     const old = c.material;
     const map = old.map ?? null;
     if (map) { map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestFilter; map.needsUpdate = true; }
-    c.material = psxify(new THREE.MeshLambertMaterial({ map, color: map ? 0xffffff : old.color }));
+    c.material = psxify(new THREE.MeshLambertMaterial({ map, color: map ? 0xffffff : old.color }), decay);
   });
 }
+
+// things that wear away while you use them (the record player as the record
+// plays): per hero, the uniforms its materials share
+const DECAYS = { recordplayer: { grid: 0.045, texels: 10 } };
 
 export class Heroes {
   constructor(heroes) {
@@ -44,6 +48,7 @@ export class Heroes {
     this.level = -1;
     this.era = 'now';
     this.models = {};
+    this.decays = {};
     this.loaded = 0;
     // remember each stand-in's parts, biggest first
     this.parts = {};
@@ -82,9 +87,10 @@ export class Heroes {
       const isMap = (f) => /\.(jpg|png|webp)$/.test(f);
       const files = [...new Set([...spec.lods, ...Object.values(spec.eras ?? {}).filter((f) => !isMap(f))])];
       const scenes = await Promise.all(files.map(get));
+      const decay = DECAYS[id] && (this.decays[id] ??= { amount: { value: 0 }, grid: { value: DECAYS[id].grid }, texels: { value: DECAYS[id].texels } });
       const fit = (model) => {
         if (!model) return null;
-        psxMaterials(model);
+        psxMaterials(model, decay);
         const wrap = new THREE.Group();
         model.rotation.set(spec.rotX ?? 0, spec.rotY ?? 0, 0, 'YXZ'); // lay it down, then turn it
         model.updateWorldMatrix(true, true);
@@ -135,6 +141,9 @@ export class Heroes {
     }));
     this._apply();
   }
+
+  // 0 whole .. 1 worn to blocks
+  decay(id, k) { const d = this.decays[id]; if (d) d.amount.value = Math.max(0, Math.min(1, k)); }
 
   setWear(wear) {
     const level = songStage(wear) - 1;

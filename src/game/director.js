@@ -2,10 +2,10 @@
 import * as S from './state.js';
 import { audio } from '../audio/engine.js';
 import { cue } from '../audio/sfx.js';
-import { line, stopVoice } from '../audio/voice.js';
+import { line, stopVoice, eraseLine } from '../audio/voice.js';
 import { sleep, btn, el } from '../ui/ui.js';
 import { SHELF } from '../story/shelf.js';
-import { LINES } from '../story/script.js';
+import { LINES, MESSAGES } from '../story/script.js';
 import { CUES } from '../story/cues.js';
 
 export const CHECKPOINT = 'playback_fork';
@@ -69,29 +69,46 @@ export class Director {
     }
   }
 
-  // three sounds to learn: calm, looking for the door, restless
+  // three sounds to learn: calm, looking for the door, restless — and his
+  // shape on the glass moving the way the sound says
   _him(dt) {
     this._himT = (this._himT ?? 18) - dt;
     if (this._himT > 0) return;
     this._himT = 28;
     const a = this.s.agitation;
-    cue(a >= 70 ? 'pacing' : a >= 45 ? 'wallSlide' : 'shuffle', { pan: -0.8, gain: 0.7 });
+    const id = a >= 70 ? 'pacing' : a >= 45 ? 'wallSlide' : 'shuffle';
+    cue(id, { pan: -0.8, gain: 0.7 });
+    this.world.r.sil.act(id);
   }
 
   // ---------- speaking and showing ----------
-  // Dad's tonight-voice through the wall turns the camera to his door; over
-  // the baby monitor it stays wherever the scene has you. Any recorded
-  // lullaby already playing ducks under the line and comes back after.
-  async say(id, opts) {
+  // Whenever Dad speaks tonight he is a shape on his door's frosted glass:
+  // the camera finds the door, and the shape is there if it wasn't. Any
+  // recorded lullaby already playing ducks under the line and comes back after.
+  // `stay: true` keeps you where you are (he's on the monitor; you're busy)
+  async say(id, opts = {}) {
     const l = LINES[id];
-    if (l?.who === 'dad' && l.fx !== 'monitor' && this.world.era === 'now') this.world.focus('door');
+    const him = l?.who === 'dad' && this.world.era === 'now';
+    if (him && !opts.stay) this.world.focus('door');
     audio.duckArrangement?.(0.08);
+    // whatever he's saying, he isn't humming through it
+    if (l?.who?.startsWith('dad')) this.amb.speaking(30);
     try {
       const dur = await line(id, opts);
+      if (l?.who?.startsWith('dad')) this.amb.speaking(dur + 1.5);
+      if (him) this.world.glimpse(dur + 0.8);
       await sleep(dur + 0.25);
     } finally {
       audio.duckArrangement?.(1);
     }
+  }
+  // a message on the machine taped over: you hear it go, dragged slow and
+  // breaking up under the erase whirr
+  async erase(msg) {
+    const len = await eraseLine(MESSAGES[msg].line, 3.4);
+    cue('erase', { pan: 0.5, caption: false });
+    this.ui.sound({ mum: 'her voice and her laugh, dragged slow, breaking up into the erase hiss', his: 'his old greeting sinking, warping, gone', dana: "Dana's message warping away under the erase head" }[msg], 4);
+    await sleep(Math.max(len, 2));
   }
   async sound(id, opts, wait) {
     const dur = cue(id, opts);
@@ -111,7 +128,8 @@ export class Director {
   // a memory: brighter or colder light at a child's eye height. The screen
   // fades to black slowly, its when written on the dark; you hear the place
   // first — a sound, a voice — and only then does the picture come.
-  async flashback(era, { enter, back, spot, cue: enterCue, backCue }, scene) {
+  async flashback(era, { enter, back, spot, cue: enterCue, backCue, stage }, scene) {
+    const before = this.world.here();   // where you were standing tonight
     stopVoice();
     this.world.cancelPick(null);
     this.world.cinematic(true);   // the memory stages its own shots
@@ -126,26 +144,37 @@ export class Director {
     this.ui.hud.querySelector('#clock').textContent = when;
     this.world.setEra(era);
     this.world.goTo(spot, true);
+    // everyone in it loaded and in their places, and drawn once in the dark
+    // so nothing pops in or stalls when the picture comes up
+    await this.world.people?.load();
+    stage?.();
+    this.world.renderer.compile(this.world.scene, this.world.camera);
     await sleep(1.6);
     await this.ui.veil(false);
     await scene();
     await this.ui.veil(true, '', 'BACK TO TONIGHT');
+    // only once it's black do the people of the memory go
+    this.world.people?.hideAll();
     this.ui.hush();
     this.amb.present = true;
     // and back: tonight's sound returns before the room does
     if (backCue) await this.sound(backCue, { caption: false }, Math.min(2.4, CUES[backCue].sec * 0.6));
     this.ui.veilEl.querySelector('p').textContent = back;
     this.world.setEra('now');
-    this.world.home(true);
+    this.world.goTo(before, true);   // back where you stood when it took you
     this.world.setBlur(0, 0.4);
+    this.world.tears.stop();   // under the black, any crying is over
+    this.world.sob(0);
     this.world.cinematic(false);
     this._clock();
     await sleep(1.4);
     await this.ui.veil(false);
   }
 
-  // a modal with buttons; resolves with the chosen id
-  modal(title, body, options) {
+  // a modal with buttons; resolves with the chosen id. it waits until you
+  // have walked over to whatever it is about
+  async modal(title, body, options) {
+    await this.world.arrived();
     return new Promise((res) => {
       const p = this.ui.panel(title);
       p.add(...body.map((t) => (typeof t === 'string' ? el('p', { textContent: t }) : t)));
@@ -167,7 +196,8 @@ export class Director {
   async look(list) {
     for (;;) {
       const id = await this.world.pick([...list, ...this.shelfThings()]);
-      if (!id?.startsWith?.('shelf:')) return id;
+      // nothing happens until you've walked over to it
+      if (!id?.startsWith?.('shelf:')) { await this.world.arrived(); return id; }
       const item = SHELF.find((x) => `shelf:${x.id}` === id);
       if (!this.s.plays[id]) this.s.plays[id] = 1;
       await this.narrate(item.glimpse);
@@ -185,9 +215,10 @@ export class Director {
     const s = this.s;
     const v = this.world.view;
     Object.assign(v, {
-      clockRunning: false, pose: s.reframed ? 'close' : 'sit', aidsDrawerOpen: false, dawn: false,
+      clockRunning: false, pose: s.reframed ? 'close' : 'none', aidsDrawerOpen: false, dawn: false,
       curtainsClosed: s.round.curtains, lampOn: s.round.lamp, mainOff: s.round.mainOff,
       tvCovered: s.round.cloth, radioOff: s.round.radio, spinning: false,
+      doorOpen: false, doorAjar: false, kdrawerOpen: false, recording: false,
     });
     this.amb.humLoud = s.reframed;
     this.amb.tvCovered = s.round.cloth;
@@ -198,6 +229,8 @@ export class Director {
     this.amb.present = true;
     this._two = false;
     this.world.placeShelf(s.shelf);
+    this.world.people?.hideAll();   // nobody left standing about from a scene before
+    this.world.r.drawer.userData.aids.visible = !s.plays.aidsGiven;
     this.world.setEra('now');
     this._clock();
   }

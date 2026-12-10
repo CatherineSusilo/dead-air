@@ -84,3 +84,44 @@ export async function line(id, { pan = 0, gain = 1, rate = 1, quiet = false } = 
   if (!quiet) listeners.forEach((fn) => fn(VOICES[L.who].name, L.text, dur));
   return dur;
 }
+
+// a recorded line being taped over: it drags slower and lower, distorts,
+// warbles and stutters out under the erase head. resolves with its length
+export async function eraseLine(id, secs = 3.4) {
+  const c = audio.ctx;
+  if (!c || !audio.has('voice', id)) return 0;
+  const buf = await audio.buffer(audio.file('voice', id));
+  const t = c.currentTime + 0.02;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.setValueAtTime(1, t);
+  src.playbackRate.exponentialRampToValueAtTime(0.3, t + secs);
+  const wow = c.createOscillator(), wowDepth = c.createGain();
+  wow.frequency.value = 5.5;
+  wowDepth.gain.setValueAtTime(15, t);
+  wowDepth.gain.linearRampToValueAtTime(90, t + secs);
+  wow.connect(wowDepth).connect(src.detune);
+  const drive = c.createGain();
+  drive.gain.setValueAtTime(1.2, t);
+  drive.gain.linearRampToValueAtTime(8, t + secs);
+  const shape = c.createWaveShaper();
+  shape.curve = Float32Array.from({ length: 1024 }, (_, i) => { const x = i / 512 - 1; return (41 * x) / (1 + 40 * Math.abs(x)); });
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(3400, t);
+  lp.frequency.exponentialRampToValueAtTime(320, t + secs);
+  // the oxide coming off: dropouts, more of them the further it goes
+  const chop = c.createGain();
+  chop.gain.setValueAtTime(1, t);
+  for (let s = 0.7; s < secs; s += 0.05 + Math.random() * 0.12) chop.gain.setValueAtTime(Math.random() < (s / secs) * 0.75 ? 0 : 1, t + s);
+  const out = c.createGain();
+  out.gain.setValueAtTime(0.85, t);
+  out.gain.linearRampToValueAtTime(0.45, t + secs * 0.8);
+  out.gain.linearRampToValueAtTime(0, t + secs);
+  src.connect(drive).connect(shape).connect(lp).connect(chop).connect(out).connect(audio.panned(0.45, channel('phone')));
+  src.start(t, Math.min(0.4, buf.duration * 0.1));
+  src.stop(t + secs + 0.05);
+  wow.start(t);
+  wow.stop(t + secs + 0.05);
+  return secs;
+}

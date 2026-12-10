@@ -20,8 +20,9 @@ export function aimTo(bone, child, target) {
 }
 
 // shoulder-elbow-wrist onto `target`, the elbow bending towards `pole`;
-// `fingers` (world) turns the hand that way; null leaves it with the forearm
-export function reach(b, side, target, pole, fingers = null) {
+// `fingers` (world) turns the hand that way; null leaves it with the forearm.
+// `palm` (world), with fingers, sets the hand so its palm faces that way
+export function reach(b, side, target, pole, fingers = null, palm = null) {
   const arm = b[side + 'Arm'], fore = b[side + 'ForeArm'], hand = b[side + 'Hand'];
   arm.updateWorldMatrix(true, true);
   const s = arm.getWorldPosition(V()), e = fore.getWorldPosition(V()), h = hand.getWorldPosition(V());
@@ -34,10 +35,21 @@ export function reach(b, side, target, pole, fingers = null) {
   aimTo(fore, hand, target);
   if (!fingers) return;
   hand.updateWorldMatrix(true, false);
-  const wq = hand.getWorldQuaternion(Q());
-  const now = new THREE.Vector3(0, 1, 0).applyQuaternion(wq);
-  const want = fingers.clone().normalize();
-  hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(wq.premultiply(Q().setFromUnitVectors(now, want))));
+  let wq;
+  if (palm) {
+    // the player rigs' hands: the fingertips lie along the bone's local +y
+    // and the palm faces local +z (measured off the skinned mesh), so the
+    // hand is set outright from the two directions
+    const y = fingers.clone().normalize();
+    const z = palm.clone().addScaledVector(y, -palm.dot(y)).normalize();   // the palm, square to the fingers
+    const x = new THREE.Vector3().crossVectors(y, z);
+    wq = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  } else {
+    wq = hand.getWorldQuaternion(Q());
+    const now = new THREE.Vector3(0, 1, 0).applyQuaternion(wq);
+    wq.premultiply(Q().setFromUnitVectors(now, fingers.clone().normalize()));
+  }
+  hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(wq));
 }
 
 export function buildHands(world) {
@@ -66,6 +78,17 @@ export function buildHands(world) {
         phone.group.rotation.set(-0.39, -0.06, 0);   // screen square to your eye
       } else if (!this._on) this._drop();
     },
+    // something held out on your open right palm, at chest height, for
+    // someone to take. pass the object, or null to let the hand drop
+    offer(obj) {
+      if (this._offer && this._offer !== obj && this._offer.parent === world.camera) this._offer.removeFromParent();
+      this._offer = obj;
+      if (obj) {
+        world.camera.add(obj);
+        obj.position.set(0.06, -0.1, -0.42);
+        obj.rotation.set(0.25, 0, 0);
+      } else if (!this._on && !this._phone) this._drop();
+    },
     press(key) {
       if (!key || !this._body) return;
       const x = key.getWorldPosition(V()).x;
@@ -74,6 +97,7 @@ export function buildHands(world) {
       this._dip[side] = 1;
     },
     _drop() {
+      if (this._offer) return;
       const b = this._body;
       if (!b) return;
       b.p.root.visible = false;
@@ -103,7 +127,7 @@ export function buildHands(world) {
       return (this._body = { id, p, bones, eye });
     },
     update(dt) {
-      if (!this._on && !this._phone) return;
+      if (!this._on && !this._phone && !this._offer) return;
       const b = this._take();
       if (!b) return;
       // face wherever the camera faces, flat on the floor, eye on the lens
@@ -115,6 +139,14 @@ export function buildHands(world) {
       const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
       const left = new THREE.Vector3(fwd.z, 0, -fwd.x);   // the body's own left
       const pole = (side) => left.clone().multiplyScalar(side === 'Left' ? 1 : -1).add(new THREE.Vector3(0, -0.7, 0)).addScaledVector(fwd, -0.3);
+      if (this._offer) {
+        // palm up under it, fingers forward; the other arm stays down
+        const o = this._offer.parent === world.camera ? this._offer : null;
+        const at = o ? o.getWorldPosition(V()) : world.camera.localToWorld(new THREE.Vector3(0.06, -0.1, -0.42));
+        // the wrist just behind and under it, so it sits in the cup of the palm
+        reach(b.bones, 'Right', at.add(new THREE.Vector3(0, -0.035, 0)).addScaledVector(fwd, -0.05), pole('Right'), fwd.clone().add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(left, 0.15), new THREE.Vector3(0, 1, 0));
+        return;
+      }
       if (this._phone) {
         this._phone.update(dt);
         const g = this._phone.group;
@@ -125,8 +157,8 @@ export function buildHands(world) {
           const s = side === 'Left' ? -1 : 1;
           // the right hand holds it from behind, the left steadies it lower
           // down; both well behind its back so the screen stays clear
-          const grip = g.localToWorld(s > 0 ? new THREE.Vector3(0.025, -0.1 + thumb, -0.05) : new THREE.Vector3(-0.05, -0.15, -0.06));
-          reach(b.bones, side, grip, pole(side), along.clone().addScaledVector(left, s > 0 ? 0.15 : -0.45));
+          const grip = g.localToWorld(new THREE.Vector3(s * 0.042, -0.135 + (s > 0 ? thumb : 0), -0.075));
+          reach(b.bones, side, grip, pole(side), along.clone().addScaledVector(left, s * 0.12));
         }
         return;
       }
@@ -135,9 +167,16 @@ export function buildHands(world) {
         if (!rest) return;
         this._x[side] ??= rest.x;
         this._dip[side] = Math.max(0, this._dip[side] - dt * 7);
-        // the wrist rests just in front of the keys; the fingers lie on them
-        const target = new THREE.Vector3(this._x[side], rest.y + 0.045 - this._dip[side] * 0.025, rest.z + 0.12);
-        reach(b.bones, side, target, pole(side), fwd.clone().add(new THREE.Vector3(0, -0.35, 0)).addScaledVector(left, side === 'Left' ? -0.08 : 0.08));
+        // the wrist rests just in front of the keys, the palm down and the
+        // fingers sloping onto them; a press drops the whole hand a little
+        const target = new THREE.Vector3(this._x[side], rest.y + 0.055 - this._dip[side] * 0.022, rest.z + 0.1);
+        // the hand carries on the line of the forearm (shoulder to wrist, seen
+        // from above), only a little turned toward the keys, then tips down:
+        // a wrist bent sideways reads as twisted
+        const along = target.clone().sub(b.bones[side + 'Arm'].getWorldPosition(V())).setY(0).normalize();
+        const flat = along.multiplyScalar(0.7).addScaledVector(fwd, 0.3).normalize();
+        const fingers = flat.add(new THREE.Vector3(0, -0.45 - this._dip[side] * 0.35, 0));
+        reach(b.bones, side, target, pole(side), fingers, new THREE.Vector3(0, -1, 0));
       }
     },
   };

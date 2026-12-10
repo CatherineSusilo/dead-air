@@ -131,7 +131,7 @@ async function cast() {
 async function speak(id, who, text, voiceId) {
   return call(`/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
     text, model_id: 'eleven_v3',
-    voice_settings: { stability: 0.55, similarity_boost: 0.75, style: 0.35, use_speaker_boost: true },
+    voice_settings: { stability: Number(process.env.STAB ?? 0.55), similarity_boost: 0.75, style: Number(process.env.STYLE ?? 0.35), use_speaker_boost: true },
   }, { as: 'buffer' });
 }
 
@@ -140,6 +140,8 @@ async function lines() {
   const dir = `${ROOT}public/audio/voice`;
   mkdirSync(dir, { recursive: true });
   for (const [id, l] of Object.entries(LINES)) {
+    // `lines dana` or `lines dana_msg,mine` redoes just those (with --force)
+    if (ONLY.length && !ONLY.includes(id) && !ONLY.includes(l.who)) continue;
     const file = `${dir}/${id}.mp3`;
     if (existsSync(file) && !FORCE) { console.log(`${id}: exists`); continue; }
     const v = voices[l.who];

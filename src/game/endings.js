@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { keysPanel } from './panels.js';
 import { playBox } from './night.js';
 import { audio } from '../audio/engine.js';
-import { playPhrase, humNote } from '../audio/song.js';
+import { hum } from '../audio/song.js';
 import { tone } from '../audio/synth.js';
 import { BLAME } from '../story/script.js';
 
@@ -108,10 +108,9 @@ const SCENES = {
     g.world.focus('door');
     await g.narrate('He begins to hum. You hum with him, and in the third phrase you are a semitone flat, and you do not fix it. You never fix it.');
     if (audio.ctx) {
-      let t = playPhrase(0, { gain: 0.15 });
-      t += playPhrase(1, { at: t + 0.3, gain: 0.15 }) + 0.3;
-      t += playPhrase(2, { at: t + 0.3, gain: 0.15, flatAt: 2 }) + 0.3;
-      await g.sleep(t);
+      // the two of you, him through the door and you beside it, an octave apart
+      hum('dad', [0, 1, 2], { dest: audio.panned(-0.6, audio.voice), gain: 0.75, gap: 0.4 });
+      await g.sleep(hum('you', [0, 1, 2], { dest: audio.voice, gain: 0.6, gap: 0.4, flat: [2, 2] }) + 0.4);
     }
     await g.narrate('The kindness costs you your name, and you pay it without being asked.');
     if (audio.ctx) tone(audio.song, { freq: 146.8 * Math.pow(2, -1 / 12), type: 'triangle', dur: 20, gain: 0.05, attack: 2 });
@@ -141,14 +140,14 @@ const SCENES = {
     await g.say('verse2b', { pan: -0.6 });
     await g.choose([{ id: 'voice', label: 'Answer him with your own voice', small: 'Not a hum. Not a recording.' }]);
     g.ui.caption('You', 'know.', 3);
-    if (audio.ctx) humNote('C4', 0, 2.2, { gain: 0.16, low: false });
+    if (audio.ctx) hum('you', 5, { from: 3, dest: audio.voice, gain: 0.7 });   // the last note, with him
     await g.sleep(3);
     await g.narrate('You say the last word with him. It is not much of a voice. It is enough.', 'Through the door the song ends, and neither of you stops it before it is done.');
     g.world.heroes.mend(keepsake(g));
     g.amb.callPhrase(0, { gain: 0.1 });
     await g.narrate('This is what the hum meant all night. Not "save me". Not "remember me". A man in the next room saying: I am here. Are you?', 'The tape counter stays at zero. The whine is gone.');
     await g.choose([{ id: 'hum', label: 'Hum them back' }]);
-    if (audio.ctx) await g.sleep(playPhrase(0, { gain: 0.12, low: false }));
+    if (audio.ctx) await g.sleep(hum('you', 0, { dest: audio.voice, gain: 0.6 }));
   },
 
   // no closing card; after the blame the screen stays black and everything
@@ -170,7 +169,7 @@ const SCENES = {
     if (style === 'humming') {
       g.world.view.doorOpen = true;
       await g.sound('shuffle', { pan: -0.5 }, 3);
-      if (audio.ctx) { g.ui.sound('he comes out slowly, and he is humming: the first phrase, from the hall', 5); await g.sleep(playPhrase(0, { gain: 0.2 })); }
+      if (audio.ctx) { g.ui.sound('he comes out slowly, and he is humming: the first phrase, from the hall', 5); await g.sleep(hum('dad', 0, { dest: audio.panned(-0.4, audio.room), gain: 0.8 })); }
       await g.narrate('Their steps slow to match his. Nobody hurries him. The hum goes with them out the front door and down the three steps.');
     } else if (style === 'calling') {
       await g.sound('pacing', { pan: -0.4 }, 4);

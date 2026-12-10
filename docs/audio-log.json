@@ -1278,7 +1278,7 @@
     "tool": "elevenlabs tts eleven_v3",
     "file": "voice/down.mp3",
     "voice": "dad",
-    "tts": "[calm, a little confused] Oh! [pause] I fell. [pause] I fell? [small chuckle] Where… am I?"
+    "tts": "[calm, a little confused] Oh! [pause] I fell. [pause] I fell? [small chuckle] Where\u2026 am I?"
   },
   {
     "date": "2026-12-05",
@@ -1286,5 +1286,226 @@
     "file": "sfx/sobscream.mp3",
     "sec": 8,
     "prompt": "a young woman sobbing hard, grief breaking into a short muffled scream through clenched teeth, then ragged crying, close, intimate"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "sfx/sobs.mp3",
+    "voice": "you",
+    "tts": "[crying quietly] [sniffles] Mm. [shaky breath] [sobbing softly, trying to hold it in] Hh. [sniffs] [crying quietly]",
+    "note": "crying in the player's own designed voice, replacing the generic SFX take"
+  },
+  {
+    "date": "2026-12-05",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "sfx/sobscream.mp3",
+    "voice": "you",
+    "tts": "[sobbing] [breath catches] [crying harder] Hhh. [sobbing] [a muffled scream into their hands] [ragged sobbing] [shaky breath] [crying]",
+    "note": "crying in the player's own designed voice, replacing the generic SFX take"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs speech-to-speech eleven_multilingual_sts_v2",
+    "file": "music/hum_dad_p0.mp3",
+    "voice": "dad",
+    "from": "synth guide, phrase 0 of src/story/lullaby.js at -12 semitones"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_msg.mp3",
+    "voice": "dana",
+    "tts": "[warm, a little tired] Hi, it's Dana from Elm Court. [small breath] Just confirming we'll be with you around nine tomorrow. [gently] No need to have everything packed, we can sort the rest together. [pause] And if he's unsettled tonight... [softly] that's normal. [warmly] You're doing fine. [pause] The night line is on the sticker by the phone."
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_pickup.mp3",
+    "voice": "dana",
+    "tts": "[clears throat softly, a little sleepy] Elm Court, night line. [small breath, warmer] It's Dana."
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_who.mp3",
+    "voice": "dana",
+    "tts": "[gently] Hi. [pause] Is it him... [softly] or is it you?"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_honest.mp3",
+    "voice": "dana",
+    "tts": "[a soft, understanding exhale] That's honest. [pause] Okay. [warmly] What do you need? [pause] I can talk you through the next hour. [carefully] Or I can come now."
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_advice.mp3",
+    "voice": "dana",
+    "tts": "[calm, unhurried] Keep the lights low, and the radio off. [pause] Sit near the door, if he knows your voice. [gently, with a small smile] You don't have to say anything clever."
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_come.mp3",
+    "voice": "dana",
+    "tts": "[softly, without any judgement] Of course. [pause] We'll come now. [reassuring, a little sad] Don't worry about packing."
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_door.mp3",
+    "voice": "dana",
+    "tts": "[quietly, kindly, close to a door] Hello, love. [pause] It's Dana. [gently] We've come to keep you company."
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "sfx/breakdown.mp3",
+    "voice": "you",
+    "tts": "[a sharp breath catches] [sobbing, ugly and uncontrolled] Hhh... [wet sniffle] [gasping sob] Hh\u2014 hh\u2014 [crying hard, face crumpling] [loud sniff] [choking sob] [broken, barely a whisper] I'm sorry, Dad... [sobbing harder, breath hitching] [wet sniffling] [ragged gasp] [wailing, muffled] [sniffs hard] [shuddering breath] [sobbing] [sniffle] [whimpering cry] [long shaky breath out] [sniffles]",
+    "note": "the Tuesday tape: down at his door; \"I'm sorry, Dad\" (at 6.8 s) in place of \"No\". best of 3, all tagged crying"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_p0.mp3",
+    "voice": "dad",
+    "from": "[[0]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_p1.mp3",
+    "voice": "dad",
+    "from": "[[1]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_p2.mp3",
+    "voice": "dad",
+    "from": "[[2]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_p3.mp3",
+    "voice": "dad",
+    "from": "[[3]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_p4.mp3",
+    "voice": "dad",
+    "from": "[[4]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_p5.mp3",
+    "voice": "dad",
+    "from": "[[5]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_run0x.mp3",
+    "voice": "dad",
+    "from": "[[0,3]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_run01.mp3",
+    "voice": "dad",
+    "from": "[[0],[1]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_run012.mp3",
+    "voice": "dad",
+    "from": "[[0],[1],[2]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_run01x.mp3",
+    "voice": "dad",
+    "from": "[[0],[1],[2,2]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad40_p0.mp3",
+    "voice": "dad40",
+    "from": "[[0]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad40_p1.mp3",
+    "voice": "dad40",
+    "from": "[[1]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_you_p0.mp3",
+    "voice": "you",
+    "from": "[[0]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_you_p1.mp3",
+    "voice": "you",
+    "from": "[[1]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_you_p3.mp3",
+    "voice": "you",
+    "from": "[[3]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_you_p4.mp3",
+    "voice": "you",
+    "from": "[[4]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad40_p2.mp3",
+    "voice": "dad40",
+    "from": "[[2]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_you_p2.mp3",
+    "voice": "you",
+    "from": "[[2]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_you_p5.mp3",
+    "voice": "you",
+    "from": "[[5]]"
+  },
+  {
+    "date": "2026-12-06",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/a11_try.mp3",
+    "voice": "kid11",
+    "tts": "[scared, begging, voice cracking, on the edge of tears] Please. [desperate, faster] Please\u2014 [breath hitches] try again.",
+    "note": "best of 3 takes (stability 0, style 0.8): widest pitch swing"
   }
 ]

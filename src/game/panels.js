@@ -4,17 +4,23 @@ import { el, btn, sleep, FAST } from '../ui/ui.js';
 import { audio } from '../audio/engine.js';
 import { cue } from '../audio/sfx.js';
 import { bed } from '../audio/synth.js';
-import { pianoNote, playPhrase, playArrangement } from '../audio/song.js';
+import { pianoNote, hum } from '../audio/song.js';
 import { KEYBOARD, FREQ, BEAT, PHRASES, phraseNotes } from '../story/lullaby.js';
-import { WEAR, songStage } from './state.js';
+import { WEAR } from './state.js';
 
 // ---------- T1: cue the needle until his lullaby comes clear ----------
 export function tunePanel(g) {
   return new Promise((resolve) => {
     const TARGET = 63;
     const rp = g.world.r.heroes.recordplayer.userData;
-    let tune = 18, down = false, held = 0, nextPhrase = 0, crackle = null, out = null, timer = null, clear = false, lastMsg = 0;
+    let tune = 18, down = false, held = 0, crackle = null, out = null, timer = null, clear = false, lastMsg = 0;
+    let groove = null, take = null, ended = false;
     rp.meter.visible = true;
+    // while the record is on, it is the music in the room: he doesn't hum over
+    // it (the monitor's hum and any called phrase both wait for it to stop)
+    // and a hum already under way on the monitor fades out under the needle
+    const monitor = g.amb.monitorBus?.gain;
+    const hold = () => { if (audio.ctx) { audio.setArrangement(out, 0.6, Infinity); monitor?.setTargetAtTime(0, audio.now(), 0.3); } };
     const say = (t, throttle = 0) => {
       if (performance.now() - lastMsg < throttle) return;
       lastMsg = performance.now();
@@ -27,7 +33,9 @@ export function tunePanel(g) {
         g.world.view.spinning = false;
         cue('tapeStop', { caption: false });
         crackle?.set(0.006, 0.1);
-        out?.gain.setTargetAtTime(0.03, audio.now(), 0.15);
+        out?.gain.setTargetAtTime(0, audio.now(), 0.15);
+        try { groove?.stop(); } catch { /* done */ }
+        groove = null;
         if (clear) return finish();
         say('The needle lifts. The song dies with it.');
       } else {
@@ -41,7 +49,17 @@ export function tunePanel(g) {
           out.connect(audio.song);
           crackle = bed(audio.panned(0.5, audio.room), { type: 'highpass', freq: 2600, gain: 0.05 });
         }
-        nextPhrase = 0;
+        hold();
+        // his voice in the groove from the needle down, buried under the noise
+        // until the record is spun to speed
+        if (audio.ctx && audio.has('music', 'record_take')) {
+          audio.buffer(audio.file('music', 'record_take')).then((b) => {
+            if (!b || !down || clear) return;
+            take = b;
+            groove = audio.play(b, out, {});
+            groove.loop = true;
+          });
+        }
         say('The needle drops. Now spin the record — slow, a little at a time, the way he taught you.');
       }
     };
@@ -57,26 +75,73 @@ export function tunePanel(g) {
       const clarity = Math.max(0, 1 - Math.abs(tune - TARGET) / 22);
       rp.meterTex.redraw(tune, TARGET, clarity);
       crackle?.set(0.012 + (1 - clarity) * 0.075, 0.1);
-      out?.gain.setTargetAtTime(0.04 + clarity ** 3, audio.now(), 0.15);
-      if (audio.ctx && audio.now() > nextPhrase) {
-        const len = playPhrase(Math.floor(Math.random() * 2), { voice: 'hum', stage: songStage(g.s.wear), dest: out, gain: 0.14 });
-        playPhrase(0, { voice: 'box', dest: out, gain: clarity > 0.9 ? 0.06 : 0 });
-        nextPhrase = audio.now() + len + 0.4;
+      if (!clear) {
+        out?.gain.setTargetAtTime(0.02 + 0.5 * clarity ** 3, audio.now(), 0.15);
+        // off speed, the voice drags low; at speed it is his
+        if (groove) groove.playbackRate.setTargetAtTime(0.55 + 0.45 * Math.min(1, tune / TARGET), audio.now(), 0.2);
       }
       held = clarity > 0.9 ? held + (FAST ? 1 : 0.15) : 0;
       if (held > 1.6 && !clear) {
         clear = true;
         say('There. His voice, close — forty seconds of him, humming because she asked.');
-        if (audio.ctx) nextPhrase = audio.now() + playArrangement({ file: 'record_take', stage: songStage(g.s.wear), dest: out });
-      } else if (clear) {
+        playThrough();
+      } else if (clear && ended) {
         say('The needle is still down on his voice. Take it off.', 4200);
-      } else {
+      } else if (!clear) {
         say(clarity > 0.75 ? 'The song surfaces through the noise.' : clarity > 0.35 ? 'Something that is almost a tune.' : 'Rain on a tin roof two streets away.', 3200);
       }
     };
     timer = setInterval(tick, 150);
+    // the forty seconds, from the top, all the way through. near the end the
+    // acetate is worn: the crackle climbs, the pitch wows, the voice thins
+    // into static like an old record. only once it has run out does the
+    // needle want lifting
+    function playThrough() {
+      if (!audio.ctx || !take) { ended = true; return; }
+      try { groove?.stop(); } catch { /* done */ }
+      const c = audio.ctx, t = c.currentTime, d = take.duration, worn = d * 0.72;
+      const src = c.createBufferSource();
+      src.buffer = take;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(9000, t);
+      lp.frequency.setValueAtTime(9000, t + worn);
+      lp.frequency.exponentialRampToValueAtTime(1600, t + d);
+      const wow = c.createOscillator(), depth = c.createGain();
+      wow.frequency.value = 0.55;
+      depth.gain.setValueAtTime(0, t + worn);
+      depth.gain.linearRampToValueAtTime(28, t + d);
+      wow.connect(depth).connect(src.detune);
+      src.connect(lp).connect(out);
+      out.gain.cancelScheduledValues(t);
+      out.gain.setTargetAtTime(0.6, t, 0.2);
+      out.gain.setValueAtTime(0.6, t + worn);
+      out.gain.linearRampToValueAtTime(0.32, t + d);
+      src.start(t);
+      wow.start(t);
+      wow.stop(t + d);
+      groove = src;
+      // the static rises over the last stretch: hiss, then pops
+      const rise = setInterval(() => {
+        // and the player itself wears down with its record, slowly, all the way through
+        g.world.heroes.decay('recordplayer', Math.max(g.world.heroes.decays.recordplayer?.amount.value ?? 0, ((c.currentTime - t) / d) ** 1.4 * 0.85));
+        const k = Math.max(0, (c.currentTime - t - worn) / (d - worn));
+        crackle?.set(0.012 + k * 0.09, 0.3);
+        // a pop: a few milliseconds of noise, louder as the groove wears out
+        if (k > 0 && Math.random() < 0.2 + k * 0.6) {
+          const n = audio.noise(false), pg = c.createGain(), at = c.currentTime + Math.random() * 0.25;
+          pg.gain.setValueAtTime(0.05 + k * 0.2, at);
+          pg.gain.exponentialRampToValueAtTime(0.0001, at + 0.006 + Math.random() * 0.01);
+          n.connect(pg).connect(audio.room);
+          n.start(at, Math.random() * 2); n.stop(at + 0.03);
+        }
+      }, 300);
+      src.onended = () => { clearInterval(rise); ended = true; groove = null; if (down) say('The needle is still down on his voice. Take it off.'); };
+    }
     function finish() {
       clearInterval(timer);
+      if (audio.arrangement?.gain === out) audio.setArrangement(null, 1, 0);   // the record is off; he may hum again
+      monitor?.setTargetAtTime(1, audio.now(), 0.5);
       g.world.recordMode = null;
       rp.meter.visible = false;
       crackle?.stop();
@@ -95,7 +160,7 @@ export function tunePanel(g) {
 // twin of the hum. With `find`, the first key has to be found. A wrong run
 // still answers, only more hesitantly: failing sounds like nerves, never a
 // buzzer.
-export function keysPanel(g, index, { find = false, intro, canLeave = true, fromMonitor = true, findOnly = false, humFile = null, answerVoice = 'hum' } = {}) {
+export function keysPanel(g, index, { find = false, intro, canLeave = true, fromMonitor = true, findOnly = false, demo = null } = {}) {
   return new Promise((resolve) => {
     const notes = phraseNotes(index);
     let pos = 0, wrong = 0, misses = 0, done = false, lastInput = Date.now();
@@ -109,9 +174,9 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
       for (const m of oct) m.material.emissive.setHex(showHint && m.userData.note === notes[pos] ? 0x6a4210 : 0x1c1507);
     };
     const hear = () => {
-      if (humFile && audio.ctx) playArrangement({ file: humFile });
-      else if (fromMonitor) g.amb.callPhrase(index, { exact: true });
-      else playPhrase(index, { hoarse: 0.3 });
+      if (demo) demo();   // a memory shows it its own way: his hand on the keys, his voice
+      else if (fromMonitor) g.amb.callPhrase(index);
+      else hum('dad40', index);
       g.ui.sound(`he hums ${notes.length} notes`, notes.length * BEAT);
       let t = 0;
       PHRASES[index].forEach(([n, d]) => {
@@ -159,7 +224,6 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
         done = true;
         g.ui.sound(wrong ? 'you answer him — hesitant, like nerves' : 'you answer him — adult and warm and tired', 3);
         await sleep(0.7);
-        if (audio.ctx && answerVoice) await sleep(playPhrase(index, { voice: answerVoice, low: false, gain: 0.07, hoarse: wrong ? 0.8 : 0.15 }));
         end({ answered: true, wrong });
       }
     }
@@ -194,10 +258,15 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
 // decides whether they breathe like a polite knock or a panicked one.
 export function tapPanel(g) {
   return new Promise((resolve) => {
-    const p = g.ui.panel('HIS DOOR');
-    const status = el('p', { textContent: 'Knock the way you would on someone you did not want to wake. Two taps, slowly. Soft ones.' });
+    // no panel: the meter stands beside his door, the words sit where the
+    // dialogue does, and stepping back is a line on the choice slip
     const ptr = el('i', { className: 'ptr' });
-    const meter = el('div', { className: 'tapmeter' }, el('div', { className: 'zone' }), ptr);
+    const meter = el('div', { className: 'tapmeter float', ariaHidden: 'true' }, el('div', { className: 'zone' }), ptr);
+    document.body.append(meter);
+    g.ui.paused = true;
+    g.ui.caption('', 'Knock the way you would on someone you did not want to wake. Two taps, slowly. Soft ones.', 120);
+    g.ui.sound('click, or press Space, when the needle rests in the middle', 8);
+    g.ui.choose([{ id: 'back', label: 'Step back' }]).then((id) => { if (id === 'back') finish(null); });
     const knocks = [];
     const t0 = performance.now();
     let frozen = -1, raf = 0, done = false, missTimer = null;
@@ -211,7 +280,11 @@ export function tapPanel(g) {
       cancelAnimationFrame(raf);
       clearTimeout(missTimer);
       removeEventListener('keydown', onKey);
-      p.close();
+      removeEventListener('pointerdown', onPoint);
+      meter.remove();
+      g.ui.choices.replaceChildren();
+      g.ui.captionEl.replaceChildren();
+      g.ui.paused = false;
       resolve(result);
     }
     function judge() {
@@ -238,18 +311,15 @@ export function tapPanel(g) {
       }, 380 * (FAST ? 0.2 : 1));
     }
     const onKey = (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); knock(); } };
+    const onPoint = (e) => { if (!e.target.closest('button, #choices')) knock(); };
     addEventListener('keydown', onKey);
-    p.box.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) knock(); });
-    p.add(
-      status, meter,
-      el('p', { className: 'snd', textContent: 'Tap the door — click, or press Space — when the needle rests in the middle.', style: 'font-size:.85em' }),
-      el('div', { className: 'row' }, btn('Step back', () => finish(null))),
-    );
+    addEventListener('pointerdown', onPoint);
   });
 }
 
 // ---------- the Splice Bench ----------
-export function splicePanel(g) {
+export async function splicePanel(g) {
+  await g.world.arrived();   // over there first, then the panel
   return new Promise((resolve) => {
     const p = g.ui.panel('SPLICE BENCH');
     const frags = [
@@ -295,7 +365,8 @@ export function splicePanel(g) {
 }
 
 // ---------- the pill organiser ----------
-export function pillPanel(g) {
+export async function pillPanel(g) {
+  await g.world.arrived();   // over there first, then the panel
   return new Promise((resolve) => {
     const p = g.ui.panel('PILL ORGANISER');
     const need = new Set(['blue', 'white']);
@@ -310,7 +381,8 @@ export function pillPanel(g) {
 }
 
 // ---------- the intake checklist ----------
-export function checklistPanel(g) {
+export async function checklistPanel(g) {
+  await g.world.arrived();   // over there first, then the panel
   return new Promise((resolve) => {
     const p = g.ui.panel('ELM COURT: INTAKE CHECKLIST');
     const qs = [

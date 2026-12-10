@@ -1,6 +1,8 @@
 // The figure at the glass: his blurred shape on the frosted pane. He sits,
 // rocks, stands, reaches for the handle, and turns away while you record.
 // It never lunges, never grows fast: every pose change is a slow cross-fade.
+// He can also move about his room (`act`): walk past far off and faint, trail
+// a hand along the wallpaper, come up to the door, stand, and go again.
 // When the rigged Meshy model is on disk he is a real animated body — rendered
 // offscreen flat-dark at pane scale and blurred into the texture. Otherwise the
 // baked sprite sheet, then the drawn two-frame sway.
@@ -14,13 +16,39 @@ const DARK = 0x27323a;
 const FADE = 1.6; // seconds for a live pose cross-fade; the pane stays gentle
 
 // pose -> which anim clip plays, and how he fills the pane
+// the pane sits about 1.2-1.9 m up the door, so it shows a standing man from
+// the chest to just over his head (EYE, a fraction of his height) and no more:
+// seated, his head sits low in the glass
+const EYE = 0.9;
 const POSES = {
-  sit:   { clip: 'sit', zoom: 1.9 },
-  rock:  { clip: 'rock', zoom: 1.9 },
-  stand: { clip: 'stand', zoom: 2.1 },
-  reach: { clip: 'reach', zoom: 2.1, once: true },
-  close: { clip: 'stand', zoom: 3.0 },
-  away:  { clip: 'stand', zoom: 1.5, rotY: Math.PI },
+  sit:   { clip: 'sit', zoom: 2.6, eye: 0.66 },    // sat on the bed, his head low in the glass
+  rock:  { clip: 'rock', zoom: 2.6, eye: 0.66 },
+  stand: { clip: 'stand', zoom: 2.6 },
+  reach: { clip: 'reach', zoom: 2.6, once: true },
+  close: { clip: 'stand', zoom: 3.3 },
+  away:  { clip: 'stand', zoom: 2.2, rotY: Math.PI },
+};
+
+// his movements behind the door, as legs of a path. each leg eases its values
+// over `dur` seconds; x is across the pane (negative is your left), zoom is
+// how near the glass, alpha how solid, arm how far his right hand is lifted
+// to the wall. a leg with no clip keeps the last one
+const L90 = -Math.PI / 2, R90 = Math.PI / 2;
+const ACTS = {
+  // steps, far off: a faint shape crossing to the left
+  steps: [{ dur: 0.01, clip: 'walk', x: 0.42, zoom: 1.25, rotY: L90, alpha: 0, arm: 0 }, { dur: 1.6, alpha: 0.5, x: 0.25 }, { dur: 2.6, x: -0.02 }],
+  // a hand on the wallpaper, still walking left
+  wall: [{ dur: 0.8, clip: 'walk', arm: 1 }, { dur: 3, x: -0.36 }],
+  // he turns, comes up to the door and stands there
+  approach: [{ dur: 0.9, clip: 'walk', rotY: 0, arm: 0 }, { dur: 2.8, x: 0, zoom: 2.6, alpha: 0.9 }, { dur: 0.01, clip: 'stand' }, { dur: 1.5 }],
+  // and walks back into the room until he is gone
+  leave: [{ dur: 1.2, clip: 'walk', rotY: Math.PI }, { dur: 3.2, zoom: 1.2, alpha: 0 }],
+  // restless: across and back, and across again, never at the door
+  pacing: [{ dur: 0.01, clip: 'walk', x: -0.38, zoom: 1.5, rotY: R90, alpha: 0, arm: 0 }, { dur: 0.8, alpha: 0.6 }, { dur: 2, x: 0.34 }, { dur: 0.6, rotY: L90 }, { dur: 2, x: -0.34 }, { dur: 0.6, rotY: R90 }, { dur: 1.8, x: 0.3, alpha: 0 }],
+  // calm: one slow crossing
+  shuffle: [{ dur: 0.01, clip: 'walk', x: 0.4, zoom: 1.4, rotY: L90, alpha: 0, arm: 0 }, { dur: 1.2, alpha: 0.55, x: 0.25 }, { dur: 3, x: -0.2 }, { dur: 1.4, x: -0.4, alpha: 0 }],
+  // looking for the door: along the wall with a hand out
+  wallSlide: [{ dur: 0.01, clip: 'walk', x: 0.4, zoom: 1.6, rotY: L90, alpha: 0, arm: 1 }, { dur: 1, alpha: 0.6, x: 0.26 }, { dur: 3.4, x: -0.25 }, { dur: 1.2, x: -0.42, alpha: 0 }],
 };
 
 function figure(g, pose, sway, breath = 0) {
@@ -39,7 +67,7 @@ function figure(g, pose, sway, breath = 0) {
 async function loadLive(state) {
   try {
     const loader = new GLTFLoader();
-    const names = ['sit', 'rock', 'stand', 'reach'];
+    const names = ['sit', 'rock', 'stand', 'reach', 'walk'];
     const [rig, ...anims] = await Promise.all([
       loader.loadAsync('./models/people/father_sil.glb'),
       ...names.map((n) => loader.loadAsync(`./models/people/anim/${n}.glb`)),
@@ -58,8 +86,8 @@ async function loadLive(state) {
     scene.add(pivot);
     const cam = new THREE.PerspectiveCamera(34, W / H, 0.1, 20);
     const dist = (size.y * 1.14) / (2 * Math.tan(THREE.MathUtils.degToRad(17)));
-    cam.position.set(0, size.y * 0.58, dist);
-    cam.lookAt(0, size.y * 0.58, 0);
+    cam.position.set(0, size.y * EYE, dist);
+    cam.lookAt(0, size.y * EYE, 0);
     const cv = document.createElement('canvas');
     cv.width = W * 2;
     cv.height = H * 2;
@@ -70,17 +98,31 @@ async function loadLive(state) {
     names.forEach((n, i) => {
       const clip = anims[i].animations[0];
       if (!clip) return;
+      // walking stays on the spot: the path moves him, not the clip
+      if (n === 'walk') clip.tracks = clip.tracks.filter((t) => !/Hips\.position$/.test(t.name));
       const a = mixer.clipAction(clip);
-      if (POSES[n].once) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
+      if (POSES[n]?.once) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
+      if (n === 'walk') a.timeScale = 0.7;   // an old man's pace
       actions[n] = a;
     });
-    state.live = { renderer, cam, pivot, mixer, actions, dist, goalDist: dist, goalRotY: 0, current: null };
+    let armR = null;
+    model.traverse((c) => { if (/^(mixamorig:?)?RightArm$/.test(c.name)) armR = c; });
+    state.live = { renderer, cam, pivot, mixer, actions, dist, goalDist: dist, goalRotY: 0, current: null, height: size.y, goalEye: EYE, armR };
     livePlay(state, state.pose);
   } catch { /* no model on disk: the sprite/drawn paths stay */ }
 }
 
+function liveClip(L, name, fade = FADE) {
+  const next = name ? L.actions[name] : null;
+  if (next === L.current) return;
+  for (const a of Object.values(L.actions)) if (a !== next) a.fadeOut(fade);
+  if (next) next.reset().setEffectiveWeight(1).fadeIn(fade).play();
+  L.current = next;
+}
+
 function livePlay(state, pose) {
   const L = state.live;
+  if (state.act || pose === 'none') return;   // a movement owns the body; gone, he fades as he was
   const spec = POSES[pose];
   const next = spec ? L.actions[spec.clip] : null;
   if (next === L.current) return;
@@ -88,11 +130,12 @@ function livePlay(state, pose) {
   if (next) next.reset().setEffectiveWeight(1).fadeIn(FADE).play();
   L.current = next;
   L.goalDist = L.dist / (spec?.zoom ?? 1);
+  L.goalEye = spec?.eye ?? EYE;
   L.goalRotY = spec?.rotY ?? 0;
 }
 
 export function makeSilhouette() {
-  const state = { pose: 'none', prev: 'none', mix: 1, t: 0, since: 0, prevSince: 0, lit: 1, sheet: null, live: null };
+  const state = { pose: 'none', prev: 'none', mix: 1, t: 0, since: 0, prevSince: 0, lit: 1, sheet: null, live: null, act: null, path: { x: 0, zoom: 1, rotY: 0, alpha: 0, arm: 0 } };
   const FPS = 3; // the motion clips are four seconds long, twelve frames
   const baked = (g, pose, since, sway) => {
     const { img, spec } = state.sheet;
@@ -113,9 +156,9 @@ export function makeSilhouette() {
     g.filter = 'none';
     g.fillStyle = grad;
     g.fillRect(0, 0, W, H);
-    if (state.live && state.pose !== 'none') {
+    if (state.live && (state.pose !== 'none' || state.act || state.fade > 0.01)) {
       g.filter = 'blur(1px)';
-      g.globalAlpha = 0.86;
+      g.globalAlpha = 0.86 * (state.act ? state.path.alpha : state.fade);
       g.drawImage(state.live.renderer.domElement, 0, 0, W, H);
       g.globalAlpha = 1;
       g.filter = 'none';
@@ -150,6 +193,8 @@ export function makeSilhouette() {
     get pose() { return state.pose; },
     set(pose) {
       if (pose === state.pose) return;
+      // a pose takes him back from a held stop
+      if (state.act?.holding && pose !== 'none') { state.act = null; state.fade = state.path.alpha; if (state.live) state.live.current = null; }
       state.prev = state.pose;
       state.prevSince = state.since;
       state.pose = pose;
@@ -158,6 +203,39 @@ export function makeSilhouette() {
       if (state.live) livePlay(state, pose);
     },
     light(v) { state.lit = v; },
+    // move him along one of the ACTS paths; resolves when he has walked it
+    act(name) {
+      const legs = ACTS[name];
+      if (!legs || !state.live) return Promise.resolve();
+      const L = state.live;
+      // start from wherever he is: standing at the door, or nowhere
+      if (!state.act) {
+        const spec = POSES[state.pose];
+        Object.assign(state.path, { x: 0, zoom: spec?.zoom ?? 1.3, rotY: spec?.rotY ?? 0, alpha: state.fade * 0.95, arm: 0 });
+      }
+      const path = legs.map((l) => ({ ...l }));
+      // already standing at the glass: he turns and walks off before the path starts
+      if (!state.act && state.fade > 0.05 && path[0].alpha === 0) path.unshift({ dur: 0.8, clip: 'walk', rotY: Math.PI }, { dur: 1.6, zoom: 1.4, alpha: 0 });
+      return new Promise((done) => {
+        state.act = { legs: path, i: -1, t: 0, from: null, done };
+        state.act.next = () => {
+          const a = state.act;
+          a.i++; a.t = 0; a.from = { ...state.path };
+          const leg = a.legs[a.i];
+          if (!leg) {
+            // still in view: he stops where the path left him and waits there
+            // for the next movement (or a pose) to move him on
+            if (state.path.alpha > 0.05) { a.holding = true; a.i--; liveClip(L, 'stand', 0.8); done(); return; }
+            // gone: hand back to the pose, fading in from nothing, not popping
+            state.act = null; state.fade = 0;
+            L.goalDist = L.cam.position.z; L.current = null; livePlay(state, state.pose); done(); return;
+          }
+          if (leg.clip) liveClip(L, leg.clip, 0.5);
+        };
+        state.act.next();
+      });
+    },
+    get acting() { return !!state.act; },
     sheet(img, spec) { state.sheet = { img, spec }; },
     update(dt) {
       state.t += dt;
@@ -165,15 +243,34 @@ export function makeSilhouette() {
       state.prevSince += dt;
       state.mix = Math.min(1, state.mix + dt * 0.45);
       const L = state.live;
+      state.fade = Math.max(0, Math.min(1, (state.fade ?? 0) + (state.pose === 'none' ? -dt / FADE : dt / FADE)));
       if (L) {
         L.mixer.update(dt);
-        L.cam.position.z += (L.goalDist - L.cam.position.z) * Math.min(1, dt * 2.2);
-        L.pivot.rotation.y += (L.goalRotY - L.pivot.rotation.y) * Math.min(1, dt * 2.2);
+        const a = state.act;
+        if (a) {
+          const leg = a.holding ? { dur: 1 } : a.legs[a.i];
+          a.t += dt;
+          const k = a.holding ? 0 : Math.min(1, a.t / leg.dur), e = k * k * (3 - 2 * k);
+          for (const key of ['x', 'zoom', 'rotY', 'alpha', 'arm']) if (leg[key] !== undefined) state.path[key] = a.from[key] + (leg[key] - a.from[key]) * e;
+          const P = state.path;
+          L.pivot.position.x = P.x;
+          L.pivot.rotation.y = P.rotY;
+          L.cam.position.z = L.dist / P.zoom;
+          L.cam.position.y += (EYE * L.height - L.cam.position.y) * Math.min(1, dt * 2.2);
+          // his right hand out to the wall: the arm lifts from his side
+          if (L.armR && P.arm > 0.01) L.armR.rotateOnAxis(new THREE.Vector3(0, 0, 1), -0.75 * P.arm), L.armR.rotateOnAxis(new THREE.Vector3(1, 0, 0), -0.35 * P.arm);
+          if (k >= 1) a.next();
+        } else {
+          L.pivot.position.x += (0 - L.pivot.position.x) * Math.min(1, dt * 2.2);
+          L.cam.position.z += (L.goalDist - L.cam.position.z) * Math.min(1, dt * 2.2);
+          L.cam.position.y += (L.goalEye * L.height - L.cam.position.y) * Math.min(1, dt * 2.2);
+          L.pivot.rotation.y += (L.goalRotY - L.pivot.rotation.y) * Math.min(1, dt * 2.2);
+        }
       }
       acc += dt;
       if (acc > 0.1) {
         acc = 0;
-        if (L && state.pose !== 'none') L.renderer.render(L.pivot.parent, L.cam);
+        if (L && (state.pose !== 'none' || state.act || state.fade > 0.01)) L.renderer.render(L.pivot.parent, L.cam);
         sh.redraw();
       }
     },

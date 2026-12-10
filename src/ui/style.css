@@ -78,6 +78,15 @@ button[aria-pressed="true"] { border-color: var(--accent); background: #2b2416; 
 #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
 #hud button { pointer-events: auto; }
 #clock { position: absolute; left: 20px; top: 16px; color: var(--accent); font-size: calc(20px * var(--scale)); letter-spacing: .12em; text-shadow: 0 0 8px #000; }
+/* the care round: a torn scrap with a pencilled list, ticked as you go */
+#todo { position: absolute; left: 20px; top: calc(78px * var(--scale)); margin: 0; padding: 10px 14px 12px 12px; list-style: none; width: 230px;
+  background: #b9a780 var(--paper) 0 0 / 100% 100%; image-rendering: pixelated; color: #24180e; font-family: "Special Elite", "Courier New", monospace; font-size: calc(12px * var(--scale));
+  box-shadow: 3px 3px 0 rgba(10,6,3,.85); clip-path: polygon(0 4%, 6% 4%, 6% 0, 70% 0, 70% 3%, 100% 3%, 100% 96%, 92% 96%, 92% 100%, 30% 100%, 30% 97%, 0 97%); }
+#todo li { padding: 2px 0 2px 18px; position: relative; }
+#todo li::before { content: ''; position: absolute; left: 0; top: .45em; width: 9px; height: 9px; border: 2px solid #3a2614; }
+#todo li.done { color: #6f6048; text-decoration: line-through; text-decoration-color: #8a2414; }
+#todo li.done::before { background: linear-gradient(45deg, transparent 40%, #8a2414 40% 60%, transparent 60%), linear-gradient(-45deg, transparent 40%, #8a2414 40% 60%, transparent 60%); }
+body.van #todo { display: none; }
 #objective { position: absolute; left: 20px; top: calc(46px * var(--scale)); max-width: 340px; color: var(--dim); font-size: calc(13px * var(--scale)); text-shadow: 0 0 6px #000, 0 0 6px #000; }
 #meter { position: absolute; left: 20px; bottom: 16px; background: var(--panel); border: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 3px; align-items: center; }
 #meter canvas { width: 96px; height: 34px; image-rendering: pixelated; }
@@ -159,6 +168,8 @@ button[aria-pressed="true"] { border-color: var(--accent); background: #2b2416; 
 .lamps i.on { background: var(--green); }
 .lamps i.now { background: var(--accent); }
 .tapmeter { position: relative; width: 44px; height: 190px; margin: 6px auto; background: #2a1f15; border: 3px solid #1a120a; cursor: pointer; }
+/* beside his door while you knock: no panel around it */
+.tapmeter.float { position: fixed; left: calc(50% + 190px); top: 50%; margin: 0; transform: translateY(-50%); z-index: 15; box-shadow: 4px 4px 0 rgba(0,0,0,.8); }
 .tapmeter .zone { position: absolute; left: 4px; right: 4px; top: 26%; height: 48%; background: repeating-linear-gradient(0deg, #6f7a46 0 4px, #5f6a3a 4px 8px); }
 .tapmeter .ptr { position: absolute; left: -8px; right: -8px; height: 5px; background: #e4dccb; border: 1px solid #1a120a; transform: translateY(-50%); }
 .tapmeter .ptr.ok { background: #8fbf5a; }

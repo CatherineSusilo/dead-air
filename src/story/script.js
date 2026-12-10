@@ -19,7 +19,7 @@ const L = (who, text, extra = {}) => ({ who, text, tts: text, ...extra });
 
 export const LINES = {
   // answering machine
-  dana_msg: L('dana', "Hi, it's Dana from Elm Court, just confirming we'll be with you around nine tomorrow. No need to have everything packed, we can sort the rest together. And if he's unsettled tonight, that's normal. You're doing fine. The night line is on the sticker by the phone.", { fx: 'phone' }),
+  dana_msg: L('dana', "Hi, it's Dana from Elm Court, just confirming we'll be with you around nine tomorrow. No need to have everything packed, we can sort the rest together. And if he's unsettled tonight, that's normal. You're doing fine. The night line is on the sticker by the phone.", { fx: 'phone', tts: "[warm, a little tired] Hi, it's Dana from Elm Court. [small breath] Just confirming we'll be with you around nine tomorrow. [gently] No need to have everything packed, we can sort the rest together. [pause] And if he's unsettled tonight... [softly] that's normal. [warmly] You're doing fine. [pause] The night line is on the sticker by the phone." }),
   his_msg: L('dad65', "Hello, you've reached this number.", { fx: 'phone' }),
   mum_msg: L('mum', "You've reached us. Is it recording? We're out, or ignoring you. Leave something nice.", { fx: 'phone', tts: "You've reached us. [laughs] Is it recording? We're out, or ignoring you. Leave something nice." }),
 
@@ -44,7 +44,8 @@ export const LINES = {
 
   // age 11
   a11_cant: L('dad40', "I can't. I can't get through it.", { tts: "[quietly] I can't. [holding in sobs] I can't get through it." }),
-  a11_try: L('kid11', 'Please. Please, try again.', { tts: '[pleading] Please. [pause] Please, try again.' }),
+  // a frightened kid begging his dad to hold it together, not a polite request
+  a11_try: L('kid11', 'Please. Please, try again.', { tts: '[scared, begging, voice cracking, on the edge of tears] Please. [desperate, faster] Please— [breath hitches] try again.' }),
   a11_alright: L('dad40', '...Alright.', { tts: '[shaky breath while holding in tears] Alright.' }),
   a11_sings: L('dad40', '(he sings it, catching on the third line)', { tts: '[sings the lullaby softly, voice thick with tears] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm-mm-mm. [a sob catches in it] [hums on, faltering] Mmm-hmm-mm, hmm-hmm, mmm-hmm-hmm. [voice breaks, stops]' }),
 
@@ -77,12 +78,14 @@ export const LINES = {
   name_syllable: L('dad', 'Ah.', { fx: 'monitor', tts: '[softly, almost inaudible] Ah.' }),
 
   // the landline
-  dana_pickup: L('dana', "Elm Court, night line. It's Dana.", { fx: 'phone' }),
-  dana_who: L('dana', 'Hi. Is it him, or is it you?', { fx: 'phone' }),
-  dana_honest: L('dana', "That's honest. Okay. What do you need? I can talk you through the next hour. Or I can come now.", { fx: 'phone' }),
-  dana_advice: L('dana', "Keep the lights low and the radio off. Sit near the door if he knows your voice. You don't have to say anything clever.", { fx: 'phone' }),
-  dana_come: L('dana', "Of course. We'll come now. Don't worry about packing.", { fx: 'phone' }),
-  dana_door: L('dana', "Hello, love. It's Dana. We've come to keep you company.", { fx: 'wall' }),
+  // Dana is kind and she is the one taking him: warm, unhurried, tired at 1 AM,
+  // careful never to sound like she's winning
+  dana_pickup: L('dana', "Elm Court, night line. It's Dana.", { fx: 'phone', tts: "[clears throat softly, a little sleepy] Elm Court, night line. [small breath, warmer] It's Dana." }),
+  dana_who: L('dana', 'Hi. Is it him, or is it you?', { fx: 'phone', tts: '[gently] Hi. [pause] Is it him... [softly] or is it you?' }),
+  dana_honest: L('dana', "That's honest. Okay. What do you need? I can talk you through the next hour. Or I can come now.", { fx: 'phone', tts: "[a soft, understanding exhale] That's honest. [pause] Okay. [warmly] What do you need? [pause] I can talk you through the next hour. [carefully] Or I can come now." }),
+  dana_advice: L('dana', "Keep the lights low and the radio off. Sit near the door if he knows your voice. You don't have to say anything clever.", { fx: 'phone', tts: "[calm, unhurried] Keep the lights low, and the radio off. [pause] Sit near the door, if he knows your voice. [gently, with a small smile] You don't have to say anything clever." }),
+  dana_come: L('dana', "Of course. We'll come now. Don't worry about packing.", { fx: 'phone', tts: "[softly, without any judgement] Of course. [pause] We'll come now. [reassuring, a little sad] Don't worry about packing." }),
+  dana_door: L('dana', "Hello, love. It's Dana. We've come to keep you company.", { fx: 'wall', tts: "[quietly, kindly, close to a door] Hello, love. [pause] It's Dana. [gently] We've come to keep you company." }),
 };
 
 export const MESSAGES = {
