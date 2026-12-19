@@ -1,0 +1,26 @@
+export default {
+  id: 'f1', title: '14A, hallway',
+  lines: [
+    { id: 'LIGHT', label: 'the light', kind: 'lamp' },
+    { id: 'FLOOR', label: 'floor', kind: 'floor' },
+    { id: 'WALLS', label: 'walls', kind: 'walls' },
+    { id: 'DOOR', label: 'front door', kind: 'door' },
+    { id: 'SHOEBOX', label: 'shoe box', kind: 'item' },
+    { id: 'WARDROBE', label: 'wardrobe', kind: 'prop' },
+    { id: 'HANDS', label: 'your hands', kind: 'hands' },
+    { id: 'YOU', kind: 'you' },
+    { id: 'COAT', label: 'coat', kind: 'prop' },
+    { id: 'RUG', label: 'rug', kind: 'prop' },
+    { id: 'CALENDAR', label: 'calendar', kind: 'prop' },
+    { id: 'IT', kind: 'it' },
+  ],
+  marked: ['SHOEBOX'],
+  zones: { door: { floor: 'FLOOR' }, back: { floor: 'FLOOR' }, crate: { floor: null } },
+  edges: [['door', 'back', { sunk: ['WARDROBE'] }], ['door', 'crate', {}]],
+  lights: { LIGHT: ['door', 'back'] },
+  items: { SHOEBOX: 'back' },
+  entry: 'door', exit: 'crate',
+  itAnchor: [0, 0, 5.5],
+  target: { sorts: 1, huntFree: true },
+  geometry: [], // M2
+};

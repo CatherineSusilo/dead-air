@@ -1,0 +1,25 @@
+export default {
+  id: 'f5', title: '15A, front room',
+  lines: [
+    { id: 'LIGHT', label: 'the light', kind: 'lamp' },
+    { id: 'FLOOR', label: 'floor', kind: 'floor' },
+    { id: 'WALLS', label: 'walls', kind: 'walls' },
+    { id: 'DOOR', label: 'front door', kind: 'door' },
+    { id: 'SOFA', label: 'sofa', kind: 'prop' },
+    { id: 'NETCURTAIN', label: 'net curtain', kind: 'prop' },
+    { id: 'HANDS', label: 'your hands', kind: 'hands' },
+    { id: 'YOU', kind: 'you' },
+    { id: 'IT', kind: 'it' },
+    { id: 'TV', label: 'television', kind: 'prop' },
+    { id: 'TIN', label: 'sewing tin', kind: 'item' },
+  ],
+  marked: ['TIN'],
+  zones: { room: { floor: 'FLOOR' }, landing: { floor: null } },
+  edges: [['room', 'landing', { real: ['DOOR'] }]],
+  lights: { LIGHT: ['room'] },
+  items: { TIN: 'room' },
+  entry: 'room', exit: 'landing',
+  itAnchor: [1.6, 0, -1.8], // behind the net curtain in the bay
+  target: { sorts: 2, huntFree: false },
+  geometry: [],
+};
