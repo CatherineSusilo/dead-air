@@ -1,7 +1,7 @@
 // Boot and loop only.
 import * as THREE from 'three';
 import { FEEL, RENDER, bus } from './config.js';
-import { canSort } from './core/list.js';
+import { canSort, isHunting, isReal } from './core/list.js';
 import { byId, levels } from './levels/index.js';
 import { buildWorld } from './world/builder.js';
 import { renderFrame, renderSimple, setInternalResolution } from './render/ordered.js';
@@ -43,7 +43,7 @@ const hud = q.has('debug') ? createDebugHud(renderer) : null;
 const targeter = createTargeter(), hints = createHints();
 let G = null, mode = 'title', sheet = null, tClock = 0, sel = 0, clipUp = false, leaveHeld = 0;
 let huntHint = null, ending = false, controlsT = 0;
-const controlsEl = document.getElementById('controls');
+const controlsEl = document.getElementById('controls'), promptEl = document.getElementById('prompt');
 const CONTROLS = '<b>WASD</b> move &nbsp; <b>mouse</b> look &nbsp; <b>Q</b> sink the thing you look at &nbsp; <b>E</b> raise it &nbsp; <b>click</b> pick up / put down &nbsp; <b>hold Tab</b> big clipboard &nbsp; <b>Z</b> undo &nbsp; <b>R</b> restart<br>goal: carry the <b>circled</b> things back to the crate';
 
 // ---- settings and progress (storage may throw: save.js copes) ----
@@ -149,6 +149,19 @@ bus.on('ending', ({ kind, between }) => {
 if (q.has('models')) { setInternalResolution(960, 720); sheet = modelSheet(q.get('only'), +(q.get('page') ?? 0)); fade.style.opacity = 0; }
 else titleCard(); // ?flat= still needs one click (for audio); the START card does that
 
+const PICK = {
+  ok: '<b>click</b>: pick it up', far: 'too far: get closer', sunk: "it's under paper: press <b>E</b> to raise it",
+  dark: 'too dark to find it: raise the light', hands: 'your hands are under paper: raise them with <b>E</b>',
+  blocked: "you can't get to it yet: sink what's in the way with <b>Q</b>",
+};
+function promptFor(flat, look) {
+  if (flat.held) return flat.atCrate() ? (isHunting(flat.st) ? 'the crate lid is shut while it is behind you' : '<b>click</b>: put it in the crate') : '<b>click</b>: put it down &nbsp; (take it to the crate)';
+  if (!look) return '';
+  const st = flat.pickState(look);
+  if (st) return PICK[st];
+  const real = isReal(flat.st, look);
+  return real ? '<b>Q</b>: sink it under paper' : '<b>E</b>: raise it back';
+}
 // is IT roughly in front of the camera (inside the view cone)?
 function isVisible(camera, p) {
   const f = camera.getWorldDirection(new THREE.Vector3()), to = new THREE.Vector3(p.x - camera.position.x, 1 - camera.position.y, p.z - camera.position.z).normalize();
@@ -174,6 +187,8 @@ renderer.setAnimationLoop(() => {
     flat.target = look; flat.raised = raised;
     // the controls stay up until your first sort (or 40 s), and step aside for the big clipboard
     controlsT -= dt; controlsEl.innerHTML = CONTROLS; controlsEl.style.opacity = controlsT > 0 && flat.sorts === 0 && !raised ? 1 : 0;
+    // what you can do with the thing under the reticle, in plain words
+    promptEl.innerHTML = raised || fin.moment ? '' : promptFor(flat, look);
     const can = (op, id) => id !== 'YOU' && canSort(flat.st, op, id, { overlaps: flat.overlaps, listOpen: flat.listOpen }).ok;
     if (input.hit('KeyQ') && target) flat.request('sink', target);
     if (input.hit('KeyE') && target && !fin.moment) flat.request('raise', target);

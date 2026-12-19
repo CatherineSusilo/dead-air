@@ -83,7 +83,19 @@ export function createMix({ level, world, flat, cam }) {
   });
   on('hunt:end', () => { caption('it goes back under'); mixState(); });
   on('caught', () => caption('ink'));
-  on('refuse', ({ reason }) => { if (reason === 'wont-fit') { sfx.scribble(); caption('pencil scribbles: it won\'t fit'); } else { sfx.tap(); caption('pencil taps'); } });
+  on('refuse', ({ op, id, reason }) => {
+    const n = label[id] ?? 'that';
+    const why = {
+      already: op === 'raise' ? `${n} is already above you: it's real` : `${n} is already under paper`,
+      untouchable: `you can't touch ${n} yet`, self: 'that line is you', 'list-final': 'the list is final',
+      'wont-fit': `${n} won't fit: you're in the way`, nothing: 'nothing to undo',
+      far: `${n} is too far: get closer`, sunk: `${n} is under paper: raise it first (E)`, dark: 'too dark to find it: raise the light',
+      blocked: `you can't get to ${n} yet: sink what's in the way (Q)`, hands: 'your hands are under paper: raise them (E)',
+      hunt: 'the crate lid is shut while it is behind you', unreachable: "you can't get to the crate from here",
+    }[reason] ?? 'not now';
+    if (reason === 'wont-fit') sfx.scribble(); else sfx.tap();
+    caption(`pencil taps: ${why}`, 2600);
+  });
   on('deliver', () => { sfx.crateLid(world.taggedBoxes('crate')[0].getCenter(new THREE.Vector3())); sfx.pencil(); caption('crate lid, pencil crosses a line off'); });
   on('pickup', () => caption('you lift it'));
   for (const ev of ['undo', 'restart', 'fall-restore', 'caught-restore']) on(ev, () => { lastPassed = null; mixState(); });

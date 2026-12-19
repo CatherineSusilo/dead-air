@@ -1,7 +1,7 @@
 // One flat in play: the list, snapshots, undo, restart, carrying, delivery, win.
 import * as THREE from 'three';
 import { bus, FEEL } from '../config.js';
-import { createState, canSort, applySort, isHunting, buffer } from '../core/list.js';
+import { createState, canSort, applySort, isHunting, isReal, buffer } from '../core/list.js';
 import { isLit } from '../core/logic.js';
 import { PLAYER } from '../player/collision.js';
 import { input } from '../player/input.js';
@@ -129,20 +129,35 @@ export function createFlat({ level, world, player, cam }) {
       if (level.marked.every((m) => f.delivered.includes(m))) { f.won = true; bus.emit('win'); }
     },
 
+    // Is the crate under the reticle (within reach)?
+    atCrate() {
+      const crate = world.taggedBoxes('crate')[0]; if (!crate) return false;
+      const o = cam.getWorldPosition(new THREE.Vector3()), ray = new THREE.Ray(o, cam.getWorldDirection(new THREE.Vector3()));
+      const p = ray.intersectBox(crate.clone().expandByScalar(0.3), new THREE.Vector3());
+      return p !== null && p.distanceTo(o) <= REACH;
+    },
+    // Why can (or can't) this marked item be picked up right now? 'ok' | 'sunk' | 'far' | 'dark' | 'blocked' | 'hands' | null
+    pickState(id) {
+      if (!level.marked.includes(id) || f.delivered.includes(id) || f.held) return null;
+      if (!isReal(f.st, id)) return 'sunk';
+      if (!isReal(f.st, 'HANDS')) return 'hands';
+      const c = world.centerOf(id);
+      if (c.distanceTo(cam.getWorldPosition(new THREE.Vector3())) > REACH) return 'far';
+      if (!isLit(level, f.st, zoneAt(level, c))) return 'dark';
+      return pickupOk(level, f.st, id, f.zone(), null, zoneAt(level, c), 0) ? 'ok' : 'blocked';
+    },
+
     interact() {
       const crate = world.taggedBoxes('crate')[0];
       if (f.held) {
-        const o = cam.getWorldPosition(new THREE.Vector3()), ray = new THREE.Ray(o, cam.getWorldDirection(new THREE.Vector3()));
-        const p = ray.intersectBox(crate.clone().expandByScalar(0.3), new THREE.Vector3());
-        const atCrate = p !== null && p.distanceTo(o) <= REACH;
-        if (!atCrate) return f.drop();
+        if (!f.atCrate()) return f.drop();
         if (deliverOk(level, f.st, f.held, f.zone(), f.held)) f.deliver();
         else bus.emit('refuse', { op: 'deliver', id: f.held, reason: isHunting(f.st) ? 'hunt' : 'unreachable' });
       } else if (f.target && level.marked.includes(f.target) && !f.delivered.includes(f.target)) {
         const c = world.centerOf(f.target), d = c.distanceTo(cam.getWorldPosition(new THREE.Vector3()));
         const itemZone = zoneAt(level, c);
         if (pickupOk(level, f.st, f.target, f.zone(), null, itemZone, d)) f.pickup(f.target);
-        else bus.emit('refuse', { op: 'pickup', id: f.target, reason: d > REACH ? 'far' : 'cannot' });
+        else bus.emit('refuse', { op: 'pickup', id: f.target, reason: f.pickState(f.target) ?? 'blocked' });
       }
     },
 
