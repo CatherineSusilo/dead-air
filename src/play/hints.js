@@ -1,5 +1,4 @@
-// F1 prompts only for now (the full 45 / 80 / 130 s ladder is M6).
-// Idle with no sort: the WARDROBE line and its Q glyph pulse after 15 s.
+// Early flats prompt fast (level.hint = line, glyph, seconds). The full 45 / 80 / 130 s ladder is M6.
 export function createHints() {
   let idle = 0, enabled = true;
   return {
@@ -7,8 +6,9 @@ export function createHints() {
     reset() { idle = 0; },
     update(dt, level, sorts) {
       idle += dt;
-      if (!enabled || level.id !== 'f1' || sorts > 0 || idle < 15) return null;
-      return { id: 'WARDROBE', glyph: 'sink' };
+      const h = level.hint;
+      if (!enabled || !h || sorts > 0 || idle < h.after) return null;
+      return { id: h.id, glyph: h.glyph };
     },
   };
 }

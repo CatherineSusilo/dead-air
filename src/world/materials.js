@@ -77,6 +77,21 @@ const TEX = {
     g.fillStyle = hex(PALETTE.paper); g.fillRect(0, 0, s, s);
     g.fillStyle = hex(PALETTE.pencil); g.font = 'bold 14px monospace'; g.fillText('RETURNS', 2, 36);
   }),
+  enamel: () => canvasTex(64, (g, s) => {
+    speckle(g, s, '#b4b098', 140, ['#a49f88', '#c4c0a8'], 2);
+    g.fillStyle = 'rgba(110,60,30,.45)'; g.fillRect(8, 40, 10, 18); g.fillRect(40, 6, 6, 8);
+  }),
+  brass: () => canvasTex(64, (g, s) => { speckle(g, s, '#8a6a2a', 120, ['#6a4e1e', '#aa8a3a'], 2); }),
+  stripe: () => canvasTex(64, (g, s) => {
+    g.fillStyle = hex(PALETTE.paper); g.fillRect(0, 0, s, s);
+    g.fillStyle = '#7a3a2a'; for (let x = 4; x < s; x += 16) g.fillRect(x, 0, 6, s);
+  }),
+  clockface: () => canvasTex(64, (g, s) => {
+    g.fillStyle = '#c8c0a0'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = hex(PALETTE.pencil); g.lineWidth = 2;
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(32 + Math.sin(a) * 24, 32 - Math.cos(a) * 24); g.lineTo(32 + Math.sin(a) * 29, 32 - Math.cos(a) * 29); g.stroke(); }
+    g.beginPath(); g.moveTo(32, 32); g.lineTo(32, 12); g.moveTo(32, 32); g.lineTo(44, 38); g.stroke();
+  }),
   scrawl: () => canvasTex(64, (g, s) => {
     g.fillStyle = '#13110f'; g.fillRect(0, 0, s, s);
     g.strokeStyle = '#2c2a30'; g.lineWidth = 1;

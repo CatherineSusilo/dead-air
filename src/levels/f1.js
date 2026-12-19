@@ -26,9 +26,19 @@ export default {
   entry: 'door', exit: 'crate',
   itAnchor: [-0.4, 0, -5.6],
   target: { sorts: 1, huntFree: true },
+  hint: { id: 'WARDROBE', glyph: 'sink', after: 15 },
+  voices: {
+    LIGHT: { gen: 'buzz', arg: 110, gain: 0.07, tonal: true },
+    WARDROBE: { gen: 'ticks', gain: 0.5 },
+    CALENDAR: { gen: 'flutter', gain: 0.45 },
+    COAT: { gen: 'cloth', gain: 0.35 },
+    SHOEBOX: { gen: 'creak', gain: 0.25 },
+    DOOR: { gen: 'draught', gain: 0.3 },
+  },
   start: { pos: [0, 1.6, 0.6], yaw: 0 },
   // x across, y up, z down the corridor (the door is z = 0, the far wall z = -6). 1.1 m wide.
   geometry: [
+    { line: 'BACKDROP', prim: 'box', size: [2.2, 3, 0.1], pos: [0, 1.4, -6.9], unlit: true, tint: 0x5c6054 },
     { line: 'FLOOR', prim: 'box', size: [1.2, 0.1, 6], pos: [0, -0.05, -3], tex: 'lino', tile: 1 },
     { line: 'WALLS', prim: 'box', size: [0.1, 2.5, 6], pos: [-0.6, 1.2, -3], tex: 'wallpaper', tile: 1 },
     { line: 'WALLS', prim: 'box', size: [0.1, 2.5, 6], pos: [0.6, 1.2, -3], tex: 'wallpaper', tile: 1 },

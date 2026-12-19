@@ -26,26 +26,25 @@ const GEN = {
   // cloth shifting
   cloth: () => make((d, sr, n) => { let lp = 0; for (let i = 0; i < n; i++) { lp += 0.12 * ((Math.random() * 2 - 1) - lp); d[i] = lp * (0.3 + 0.3 * Math.sin(2 * Math.PI * i / sr * 0.5) ** 2); } }),
   // draught under a door
+  // old compressor hum, a little unsteady
+  hum: (root) => make((d, sr, n) => { for (let i = 0; i < n; i++) { const t = i / sr; d[i] = 0.5 * (Math.sin(2 * Math.PI * root * t) + 0.45 * Math.sin(2 * Math.PI * root * 2 * t) + 0.2 * Math.sin(2 * Math.PI * root * 3 * t)) * (0.9 + 0.1 * Math.sin(2 * Math.PI * 0.5 * t)); } }),
+  // mantel clock: a tick and a lower tock every second
+  clock: () => make((d, sr) => { for (let k = 0; k < LEN * 2; k++) click(d, Math.floor(k * 0.5 * sr), sr, k % 2 ? 0.5 : 0.7, k % 2 ? 1500 : 2100, k % 2 ? 2300 : 3100, 0.008); }),
+  // cold metal ticking as it cools
+  metalTicks: () => make((d, sr) => { const r = rand(23); for (let k = 0; k < 7; k++) click(d, Math.floor(r() * (d.length - 3000)), sr, 0.3 + r() * 0.3, 1200 + r() * 600, 2500, 0.012); }),
+  // rattle of rings / springs settling
+  rattle: () => make((d, sr) => { const r = rand(31); for (let k = 0; k < 14; k++) click(d, Math.floor(r() * (d.length - 3000)), sr, 0.12 + r() * 0.15, 5200 + r() * 1500, 7000, 0.004); }),
+  // the neighbour's room tone through a wall
+  murmur: (root) => make((d, sr, n) => { let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr; lp += 0.05 * ((Math.random() * 2 - 1) - lp); d[i] = 0.35 * Math.sin(2 * Math.PI * root * t) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 0.25 * t)) + lp * 0.8; } }),
   draught: () => make((d, sr, n) => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const x = Math.random() * 2 - 1; a += 0.03 * (x - a); b += 0.4 * (a - b); d[i] = b * (0.6 + 0.4 * Math.sin(2 * Math.PI * i / sr * 0.25)); } }),
   // cardboard creak
   creak: () => make((d, sr, n) => { for (let i = 0; i < n; i++) { const t = i / sr, env = Math.max(0, Math.sin(2 * Math.PI * t * 0.5)) ** 4; d[i] = env * 0.15 * Math.sin(2 * Math.PI * (320 + 40 * Math.sin(t * 5)) * t) * (0.7 + 0.3 * Math.random()); } }),
 };
 
-// which line sounds like what; spatial = positioned at the line's geometry
-const VOICES = {
-  LIGHT: { gen: 'buzz', arg: 110, gain: 0.07, tonal: true },
-  WARDROBE: { gen: 'ticks', gain: 0.5 },
-  CALENDAR: { gen: 'flutter', gain: 0.45 },
-  COAT: { gen: 'cloth', gain: 0.35 },
-  SHOEBOX: { gen: 'creak', gain: 0.25 },
-  DOOR: { gen: 'draught', gain: 0.3 },
-  // F2.. voices are added with their flats
-};
-
 export function createVoices(level, world) {
   const c = audio.ctx, voices = new Map();
   for (const l of level.lines) {
-    const spec = VOICES[l.id]; if (!spec) continue;
+    const spec = level.voices?.[l.id]; if (!spec) continue;
     const buf = GEN[spec.gen](spec.arg);
     const rev = c.createBuffer(1, buf.length, buf.sampleRate); // some grains reversed, for ITS
     rev.getChannelData(0).set(buf.getChannelData(0).slice().reverse());

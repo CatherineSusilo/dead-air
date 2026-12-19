@@ -45,7 +45,8 @@ function mergeGroup(root) {
 }
 
 // ITS variant: ink, stretched tall and thin about the bottom centre of the thing.
-function itsOf(real, geometry) {
+function itsOf(real, geometry, opts = {}) {
+  const [sx, sy, sz] = opts.scale ?? ITS_STRETCH, top = opts.anchor === 'top';
   const g = new THREE.Group();
   if (!geometry) return g;
   const bb = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position);
@@ -55,18 +56,18 @@ function itsOf(real, geometry) {
     if (!o.isMesh) return;
     const s = o.geometry.clone(), p = s.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      p.setXYZ(i, cx + (p.getX(i) - cx) * ITS_STRETCH[0], bb.min.y + (p.getY(i) - bb.min.y) * ITS_STRETCH[1], cz + (p.getZ(i) - cz) * ITS_STRETCH[2]);
+      p.setXYZ(i, cx + (p.getX(i) - cx) * sx, top ? bb.max.y - (bb.max.y - p.getY(i)) * sy : bb.min.y + (p.getY(i) - bb.min.y) * sy, cz + (p.getZ(i) - cz) * sz);
     }
     geos.push(s);
   });
-  g.add(new THREE.Mesh(mergeGeometries(geos), ink()));
+  g.add(new THREE.Mesh(mergeGeometries(geos), opts.color ? flat(opts.color) : ink()));
   return g;
 }
 
 export function buildWorld(level) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(PALETTE.fog, RENDER.fogNear, RENDER.fogMax ?? RENDER.fogFar);
-  scene.add(new THREE.AmbientLight(0x8a8a70, RENDER.ambient * 4));
+  scene.add(new THREE.AmbientLight(0x8a8a70, (level.ambient ?? RENDER.ambient) * 4));
   const outlines = createOutlines();
   const state = createState(level.lines);
   const kindOf = Object.fromEntries(level.lines.map((l) => [l.id, l.kind]));
@@ -75,26 +76,28 @@ export function buildWorld(level) {
   const boxes = new Map(); // line id ('ALWAYS' too) -> base Box3[]
   const tagged = new Map(); // tag -> Box3[]
   const points = new Map(); // lamps have a point, not a collider
+  const itsOpts = new Map(); // line id -> how its ITS variant stretches
   const lineBoxes = (id) => boxes.get(id) ?? boxes.set(id, []).get(id);
   const lamps = [];
   const into = (id) => raw.get(id) ?? raw.set(id, new THREE.Group()).get(id);
 
   for (const e of level.geometry) {
     const line = e.line ?? 'ALWAYS';
+    if (e.its) itsOpts.set(line, e.its);
     if (e.prim === 'lamp') {
       const light = new THREE.PointLight(PALETTE[e.color ?? 'fluor'], e.intensity ?? 6, 9, 1.4);
       light.position.set(...e.pos);
       scene.add(light);
       points.set(line, new THREE.Vector3(...e.pos));
       lamps.push({ line, light, base: e.intensity ?? 6, kind: e.kind ?? 'fluorescent' });
-      into(line).add(box(0.9, 0.05, 0.12, flat(PALETTE[e.color ?? 'fluor']), ...e.pos, 0));
+      into(line).add(box(...(e.size ?? [0.9, 0.05, 0.12]), flat(PALETTE[e.color ?? 'fluor']), ...e.pos, 0));
     } else {
       let obj;
       if (e.model) {
         obj = getModel(e.model);
         obj.position.set(...e.pos); obj.rotation.y = e.ry ?? 0;
       } else {
-        obj = box(...e.size, mat(e.tex, e.tint ?? 0xffffff), ...e.pos, e.ry ?? 0, e.tile ?? 0);
+        obj = box(...e.size, e.unlit ? flat(e.tint) : mat(e.tex, e.tint ?? 0xffffff), ...e.pos, e.ry ?? 0, e.tile ?? 0);
       }
       into(line).add(obj);
       if (!e.nocollide && line !== 'IT') {
@@ -107,18 +110,19 @@ export function buildWorld(level) {
   }
 
   const groups = new Map(), its = new Map(), real = new Map();
-  let always = new THREE.Group();
+  let always = new THREE.Group(), backdrop = new THREE.Group();
   for (const [id, loose] of raw) {
     const { group, geometry } = mergeGroup(loose);
     const holder = new THREE.Group();
     holder.add(group);
     holder.visible = false;
     if (id === 'ALWAYS') { always = holder; scene.add(holder); continue; }
+    if (id === 'BACKDROP') { backdrop = holder; scene.add(holder); continue; } // painted before every sunk line
     scene.add(holder);
     groups.set(id, holder);
     real.set(id, group);
     if (kindOf[id] !== 'it') {
-      const alt = itsOf(group, geometry); alt.visible = false;
+      const alt = itsOf(group, geometry, { ...(kindOf[id] === 'walls' ? { color: 0x3c3a31 } : {}), ...itsOpts.get(id) }); // a passed wall is lighter ink, so IT still reads on it alt.visible = false;
       holder.add(alt); its.set(id, alt);
     }
     if (OUTLINED.has(kindOf[id]) && geometry) outlines.add(id, geometry);
@@ -129,6 +133,7 @@ export function buildWorld(level) {
   const place = (id, v) => { groups.get(id)?.position.copy(v); outlines.get(id)?.position.copy(v); };
   const world = {
     scene, groups, always, outlines, state, tagged,
+    get backdrop() { return backdrop; },
     // Box3 clones of a line's colliders, moved with the line if it has been carried.
     boxesOf(id) { const o = offsets.get(id); return (boxes.get(id) ?? []).map((b) => (o ? b.clone().translate(o) : b.clone())); },
     baseBoxesOf: (id) => boxes.get(id) ?? [],
@@ -146,7 +151,7 @@ export function buildWorld(level) {
     setOffset(id, v) { offsets.set(id, v.clone()); place(id, v); },
     // A short shake of one line's geometry (stand-in for vertex jitter).
     jitter(id, amp, ttl = 1) { jitters.set(id, { amp, ttl }); },
-    hideAllLines() { for (const g of groups.values()) g.visible = false; always.visible = false; },
+    hideAllLines() { for (const g of groups.values()) g.visible = false; always.visible = false; backdrop.visible = false; },
     sunkIds() {
       const s = new Set();
       for (const l of level.lines) if (OUTLINED.has(l.kind) && !isReal(state, l.id)) s.add(l.id);

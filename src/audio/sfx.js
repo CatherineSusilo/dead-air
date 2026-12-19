@@ -46,6 +46,7 @@ export function footstep(pos = null) {
 export function tap() { shot({ bus: 'ui', dur: 0.03, gain: 0.25, filter: ['bandpass', 1500, 2], attack: 0.002 }); }
 export function scribble() { for (let i = 0; i < 5; i++) shot({ bus: 'ui', delay: i * 0.04, dur: 0.05, gain: 0.14, filter: ['bandpass', 3000, 1.5], attack: 0.01 }); }
 export function crateLid(pos) { shot({ pos, dur: 0.22, gain: 0.45, filter: ['lowpass', 500, 1], attack: 0.006 }); shot({ pos, dur: 0.08, gain: 0.2, filter: ['bandpass', 1200, 1.2], delay: 0.04 }); }
+export function clunk(pos) { shot({ pos, noise: false, freq: 140, sweep: 60, dur: 0.14, gain: 0.5, filter: ['lowpass', 500, 1] }); shot({ pos, dur: 0.02, gain: 0.3, filter: ['bandpass', 2400, 2], attack: 0.001 }); }
 export function silenceCut() { /* handled by the mix: room tone cuts */ }
 
 // slow breath loop for low buffer; returns a handle with gain

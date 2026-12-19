@@ -13,6 +13,7 @@ export function createMix({ level, world, flat, cam }) {
   const c = audio.ctx;
   const voices = createVoices(level, world);
   const label = Object.fromEntries(level.lines.map((l) => [l.id, l.label ?? l.id.toLowerCase()]));
+  const kind = Object.fromEntries(level.lines.map((l) => [l.id, l.kind]));
   let lastPassed = null, tick = 0;
 
   // room tone, the 38 Hz hum (with a 76 Hz overtone for laptop speakers), breath, open-shaft wind
@@ -57,6 +58,7 @@ export function createMix({ level, world, flat, cam }) {
   });
   on('sort:apply', ({ id, op }) => {
     const p = world.centerOf(id); sfx.thump(p);
+    if (kind[id] === 'lamp' && op === 'raise') sfx.clunk(p);
     caption(op === 'sink' ? `${label[id]} goes under paper, ${near(id)}` : `${label[id]} comes back, ${near(id)}`);
     mixState();
   });

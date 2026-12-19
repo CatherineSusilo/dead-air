@@ -32,6 +32,10 @@ export function renderFrame(r, scene, cam, world, handsScene) {
   const o = world.state.order, you = o.indexOf('YOU');
   world.hideAllLines();
 
+  // 0. What lies beyond windows and hatches: a lit exterior, so ink and outlines read against it.
+  world.backdrop.visible = true; r.render(scene, cam); world.backdrop.visible = false;
+  r.clearDepth();
+
   // 1. Sunk lines, bottom first, depth cleared between them: painter's algorithm.
   //    A sunk line is hidden wherever something real (or a higher sunk line) is painted over it.
   for (let i = o.length - 1; i > you; i--) {

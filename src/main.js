@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { FEEL, RENDER, bus } from './config.js';
 import { canSort, isHunting } from './core/list.js';
-import { byId } from './levels/index.js';
+import { byId, levels } from './levels/index.js';
 import { buildWorld } from './world/builder.js';
 import { renderFrame, renderSimple, setInternalResolution } from './render/ordered.js';
 import { bindInput, input } from './player/input.js';
@@ -56,7 +56,7 @@ function startFlat(id) {
 
 function titleCard() {
   mode = 'title';
-  showMenu('LAST ON THE LIST', ['headphones recommended', 'about 15 minutes'], [['START', () => startFlat('f1')]]);
+  showMenu('LAST ON THE LIST', ['headphones recommended', 'about 15 minutes'], [['START', () => startFlat(q.get('flat') ?? 'f1')]]);
 }
 function pauseCard() {
   mode = 'pause'; audio.pause();
@@ -64,10 +64,13 @@ function pauseCard() {
 }
 document.addEventListener('pointerlockchange', () => { if (mode === 'play' && document.pointerLockElement !== canvas) pauseCard(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pauseCard(); });
+const nextFlat = (id) => levels.slice(levels.findIndex((l) => l.id === id) + 1).find((l) => l.geometry.length);
 bus.on('win', () => setTimeout(() => {
   if (mode !== 'play') return;
   document.exitPointerLock?.(); mode = 'won';
-  showMenu(`${G.level.title}: cleared`, [`${G.flat.sorts} sort${G.flat.sorts === 1 ? '' : 's'}, ${Math.round(G.flat.time)} s`, 'the next flats arrive with M4'], [['AGAIN', () => startFlat(G.level.id)]]);
+  const next = nextFlat(G.level.id), id = G.level.id;
+  showMenu(`${G.level.title}: cleared`, [`${G.flat.sorts} sort${G.flat.sorts === 1 ? '' : 's'}, ${Math.round(G.flat.time)} s`, next ? '' : 'the next flats arrive with M5'],
+    [...(next ? [[`NEXT: ${next.title}`, () => startFlat(next.id)]] : []), ['AGAIN', () => startFlat(id)]]);
 }, 1600));
 bus.on('step', () => {});
 
