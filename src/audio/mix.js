@@ -91,6 +91,7 @@ export function createMix({ level, world, flat, cam }) {
       'wont-fit': `${n} won't fit: you're in the way`, nothing: 'nothing to undo',
       far: `${n} is too far: get closer`, sunk: `${n} is under paper: raise it first (E)`, dark: 'too dark to find it: raise the light',
       blocked: `you can't get to ${n} yet: sink what's in the way (Q)`, hands: 'your hands are under paper: raise them (E)',
+      notarget: 'nothing under the reticle: look at a thing first, or hold Tab',
       hunt: 'the crate lid is shut while it is behind you', unreachable: "you can't get to the crate from here",
     }[reason] ?? 'not now';
     if (reason === 'wont-fit') sfx.scribble(); else sfx.tap();

@@ -156,6 +156,7 @@ const PICK = {
   blocked: "you can't get to it yet: sink what's in the way with <b>Q</b>",
 };
 function promptFor(flat, look, level) {
+  if (isHunting(flat.st)) return 'IT is coming: press <b>Q</b> to sink it back under you';
   if (flat.held) return flat.atCrate() ? (isHunting(flat.st) ? 'the crate lid is shut while it is behind you' : '<b>click</b>: put it in the crate') : '<b>click</b>: put it down &nbsp; (take it to the crate)';
   if (!look) { // in the dark nothing can be looked at: say how to get light
     const lamp = level.lines.find((l) => l.kind === 'lamp' && !isReal(flat.st, l.id));
@@ -193,7 +194,8 @@ renderer.setAnimationLoop(() => {
     wasRaised = raised;
     if (raised) sel = Math.max(0, Math.min(lines.length - 1, sel + input.wheel));
     const look = targeter.update(dt, lookCandidate(cam, world, level, { lit: flat.lit() }));
-    const target = fin.moment ? 'LIST' : raised ? lines[Math.max(0, Math.min(lines.length - 1, sel))].id : look; // only THE LIST at the street door
+    let target = fin.moment ? 'LIST' : raised ? lines[Math.max(0, Math.min(lines.length - 1, sel))].id : look; // only THE LIST at the street door
+    if (!target && isHunting(flat.st)) target = 'IT'; // in a chase, Q with nothing aimed at sinks IT: no precise aiming needed
     flat.target = look; flat.raised = raised;
     // the controls stay up until your first sort (or 40 s), and step aside for the big clipboard
     controlsT -= dt;
@@ -202,8 +204,8 @@ renderer.setAnimationLoop(() => {
     // what you can do with the thing under the reticle, in plain words
     promptEl.innerHTML = raised || fin.moment ? '' : promptFor(flat, look, level);
     const can = (op, id) => id !== 'YOU' && canSort(flat.st, op, id, { overlaps: flat.overlaps, listOpen: flat.listOpen }).ok;
-    if (input.hit('KeyQ') && target) flat.request('sink', target);
-    if (input.hit('KeyE') && target && !fin.moment) flat.request('raise', target);
+    if (input.hit('KeyQ')) target ? flat.request('sink', target) : bus.emit('refuse', { op: 'sink', id: null, reason: 'notarget' });
+    if (input.hit('KeyE') && !fin.moment) target ? flat.request('raise', target) : bus.emit('refuse', { op: 'raise', id: null, reason: 'notarget' });
     if (input.hit('KeyZ')) flat.undo();
     if (input.hit('KeyR')) { fade.style.transition = 'none'; fade.style.opacity = 1; void fade.offsetWidth; fade.style.transition = 'opacity 0.5s'; fade.style.opacity = 0; flat.restart(); hints.forget(); }
 
