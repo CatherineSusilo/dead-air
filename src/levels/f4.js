@@ -27,7 +27,6 @@ export default {
   itAnchor: [-1.4, 0, -2.2],
   target: { sorts: 2, huntFree: true },
   start: { pos: [0, 1.6, 1.5], yaw: 0 },
-  hint: { id: 'BASKET', glyph: 'sink', after: 40 },
   itSpawns: [[-1.6, 1.6], [0.6, 1.6]],
   voices: {
     LIGHT: { gen: 'buzz', arg: 131, gain: 0.08, tonal: true, sound: 'a tube light' },

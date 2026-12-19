@@ -36,3 +36,9 @@ test('overlap detection', () => {
   assert.ok(blocked({ x: 0, y: 0, z: 0 }, [B(-0.1, 0, -0.1, 0.1, 1, 0.1)]));
   assert.ok(!blocked({ x: 0, y: 0, z: 0 }, [B(1, 0, 1, 2, 1, 2)]));
 });
+
+test('no stepping up under a low ceiling (and no being shoved sideways by it)', () => {
+  const step = B(0.5, 0, -1, 2, 0.3, 1), ceiling = B(-5, 1.9, -5, 5, 2.0, 5), p = { x: 0, y: 0, z: 0 };
+  for (let i = 0; i < 60; i++) moveHoriz(p, 0.02, 0, [floor, step, ceiling]);
+  assert.equal(p.y, 0); assert.ok(p.x < 0.5);
+});

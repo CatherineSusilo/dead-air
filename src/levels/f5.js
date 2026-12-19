@@ -25,7 +25,6 @@ export default {
   itAnchor: [1.1, 0, -2.55], // behind the net curtain in the bay
   target: { sorts: 2, huntFree: false },
   start: { pos: [0, 1.6, 1.4], yaw: 0 },
-  hint: { id: 'TIN', glyph: 'raise', after: 30 },
   hunt: { speed: 1.0, minDist: 4 },                 // the first hunt is slower and starts well away
   itSpawns: [[-1.6, 1.6], [1.6, 1.6]],               // used when its anchor would be too close
   itCurtain: 'NETCURTAIN',

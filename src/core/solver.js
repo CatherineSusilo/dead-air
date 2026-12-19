@@ -1,10 +1,12 @@
-// Dijkstra over (order, stained, held, delivered, zone). A sort costs 100, a hunt start 1 more,
-// pickup/delivery/walking 0, so the result is fewest sorts, then fewest hunts.
+// Dijkstra over (order, stained, held, delivered, zone). A sort costs 10000, a hunt start 100 more,
+// sinking a lamp 1 more (so hints prefer sinking something else), pickup/delivery/walking 0:
+// fewest sorts, then fewest hunts, then the least odd route.
 // ponytail: the player is only tracked as a component of walkable zones; walking is free.
 import { createState, isHunting, canSort, applySort } from './list.js';
 import { reachableZones, zoneSolid, canPickUp, canDeliver } from './logic.js';
 
-const SORT = 100;
+const SORT = 10000, HUNT = 100, LAMP = 1;
+const kindOf = (level) => Object.fromEntries(level.lines.map((l) => [l.id, l.kind]));
 
 const canon = (level, s, zone) => [...reachableZones(level, s, zone)].sort()[0];
 
@@ -19,6 +21,7 @@ function solved(level, w) {
 }
 
 function* moves(level, w, allowHunts) {
+  const kind = kindOf(level);
   const comp = [...reachableZones(level, w.state, w.zone)];
   for (const item of level.marked) {
     if (w.done.includes(item)) continue;
@@ -38,7 +41,7 @@ function* moves(level, w, allowHunts) {
         if (!zoneSolid(level, state, z)) continue; // you would fall: the sort is undone for free
         let { held, at } = w;
         if (held && op === 'sink' && (id === held || id === 'HANDS')) { at = { ...at, [held]: z }; held = null; }
-        yield [{ ...w, state, held, at, zone: canon(level, state, z) }, SORT + (hunt ? 1 : 0), `${op} ${id}${hunt ? ' (hunt)' : ''}`];
+        yield [{ ...w, state, held, at, zone: canon(level, state, z) }, SORT + (hunt ? HUNT : 0) + (op === 'sink' && kind[id] === 'lamp' ? LAMP : 0), `${op} ${id}${hunt ? ' (hunt)' : ''}`];
       }
     }
   }
@@ -81,7 +84,7 @@ export function solve(level, { allowHunts = true, from = null, maxSorts = 6 } = 
     if (solved(level, w)) {
       const path = [];
       for (let p = k; prev.has(p);) { const [pk, act] = prev.get(p); path.unshift(act); p = pk; }
-      return { minSorts: Math.floor(cost / SORT), hunts: cost % SORT, path };
+      return { minSorts: Math.floor(cost / SORT), hunts: Math.floor((cost % SORT) / HUNT), path };
     }
     for (const [nw, c, act] of moves(level, w, allowHunts)) {
       const nc = cost + c;

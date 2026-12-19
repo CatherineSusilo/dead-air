@@ -5,7 +5,7 @@ import { buffer, isHunting, isReal } from '../core/list.js';
 import { OUTLINED } from '../world/builder.js';
 import { audio } from './engine.js';
 import { createVoices } from './lineVoices.js';
-import { say } from './reader.js';
+import { say, readerSettings } from './reader.js';
 import * as sfx from './sfx.js';
 import { caption, direction } from './captions.js';
 
@@ -94,8 +94,20 @@ export function createMix({ level, world, flat, cam }) {
     if (on_ && flat.st.stained.includes(on_)) { sfx.echoStep(); caption(`${label[on_]} answers a beat late, under you`, 1800); }
   });
 
+  // SINK ending: voices stop bottom to top over ~8 s, the Reader falls silent, the other reader says "you", only rain is left.
+  // LISTED ending: nothing stops; the voices keep going under the credits.
+  function endSequence(kind) {
+    if (kind !== 'sink') return;
+    voices.silenceInOrder(flat.st.order, 8, 'OUTSIDE');
+    readerMuted(true);
+    for (const [g] of [[bedG.gain], [humG.gain], [windG.gain], [breath.gain]]) set(g, 0, 3);
+    setTimeout(() => { say('you', { voice: 2, force: true }); caption('someone reads: "you"', 3000); }, 8000);
+  }
+  const readerMuted = (v) => { readerSettings.muted = v; };
+
   mixState();
   return {
+    endSequence,
     dispose() { for (const [ev, fn] of subs) bus.off(ev, fn); },
     update(dt) {
       audio.setListener(cam.position, cam.getWorldDirection(new THREE.Vector3()), cam.up);

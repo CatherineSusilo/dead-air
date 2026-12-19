@@ -1,0 +1,458 @@
+{
+ "_note": "Generated sounds replace the procedural ones by id. The game is complete without any of them. Batches run in order: 1 readers, 2 hero loops, 3 touch sounds, 4 the rest.",
+ "sfxModel": "eleven_text_to_sound_v2",
+ "speechModel": "eleven_multilingual_v2",
+ "outputFormat": "mp3_44100_64",
+ "voices": {
+  "reader1": {
+   "brief": "adult, tired, quiet, close to the mic, plain",
+   "candidates": [],
+   "chosen": null
+  },
+  "reader2": {
+   "brief": "adult, calm, dry, very close, no menace in the performance",
+   "candidates": [],
+   "chosen": null
+  }
+ },
+ "readers": {
+  "lines": [
+   "armchair",
+   "bath panel",
+   "bed",
+   "bin",
+   "calendar",
+   "chair",
+   "clock",
+   "coat",
+   "coat rack",
+   "curtain",
+   "curtains",
+   "floor",
+   "fridge",
+   "front door",
+   "hatbox",
+   "kettle",
+   "landing",
+   "laundry basket",
+   "loft floor",
+   "mirror",
+   "net curtain",
+   "party wall",
+   "pram",
+   "rubbish chute",
+   "rug",
+   "sewing tin",
+   "shoe box",
+   "sofa",
+   "stairs",
+   "stairs down",
+   "stairwell walls",
+   "stepladder",
+   "suitcase",
+   "table",
+   "tea towel",
+   "television",
+   "the door you came in by",
+   "the light",
+   "the list",
+   "the outside",
+   "walls",
+   "wardrobe",
+   "washstand",
+   "you",
+   "your hands"
+  ],
+  "style": {
+   "stability": 0.7,
+   "similarityBoost": 0.6,
+   "speed": 0.9
+  }
+ },
+ "sfx": [
+  {
+   "id": "f1_WARDROBE",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "Wire coat hangers ticking together inside a closed wooden wardrobe, close, small carpeted hallway, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "f2_FRIDGE",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "Old fridge compressor humming steadily with a slight wobble, close, small kitchenette, no music, no voice",
+   "duration": 10,
+   "loop": true
+  },
+  {
+   "id": "f2_KETTLE",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "A cold steel kettle ticking quietly as it cools, close, quiet kitchenette, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "f3_CLOCK",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "A mantel clock ticking and tocking, close, a dark quiet bedsit, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "f1_LIGHT",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "A bare bulb buzzing with low electrical hum, close, empty room, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "f5_SOFA",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "Old sofa springs creaking and settling slowly, close, quiet front room, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "f5_NETCURTAIN",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "Curtain rings sliding a little on a metal wire, close, quiet front room, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f4_BASKET",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "Wicker laundry basket creaking slowly as it settles, close, quiet room, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f7_STEPLADDER",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "A metal stepladder flexing and ticking under load, close, tiled bathroom, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "finale_OUTSIDE",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "Steady rain and distant traffic heard through an open street door, a concrete lobby, no music, no voice",
+   "duration": 10,
+   "loop": true
+  },
+  {
+   "id": "f7_DOOR",
+   "batch": 2,
+   "kind": "sfx",
+   "prompt": "Stairwell draught and a faint hollow echo, concrete landing, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "touch_pencil_1",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A pencil stroke scratching once across paper, close, no music, no voice",
+   "duration": 0.6,
+   "loop": false
+  },
+  {
+   "id": "touch_pencil_2",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A pencil stroke scratching once across paper, close, no music, no voice",
+   "duration": 0.6,
+   "loop": false
+  },
+  {
+   "id": "touch_pencil_3",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A pencil stroke scratching once across paper, close, no music, no voice",
+   "duration": 0.6,
+   "loop": false
+  },
+  {
+   "id": "touch_page_tick_1",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A single dry page tick, very close, no music, no voice",
+   "duration": 0.4,
+   "loop": false
+  },
+  {
+   "id": "touch_page_tick_2",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A single dry page tick, very close, no music, no voice",
+   "duration": 0.4,
+   "loop": false
+  },
+  {
+   "id": "touch_page_tick_3",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A single dry page tick, very close, no music, no voice",
+   "duration": 0.4,
+   "loop": false
+  },
+  {
+   "id": "touch_thump_1",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A low cardboard thump on lino, close, no music, no voice",
+   "duration": 0.6,
+   "loop": false
+  },
+  {
+   "id": "touch_thump_2",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A low cardboard thump on lino, close, no music, no voice",
+   "duration": 0.6,
+   "loop": false
+  },
+  {
+   "id": "touch_thump_3",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A low cardboard thump on lino, close, no music, no voice",
+   "duration": 0.6,
+   "loop": false
+  },
+  {
+   "id": "touch_wet_paper_step_1",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A single slow footstep on wet paper, close, no music, no voice",
+   "duration": 0.7,
+   "loop": false
+  },
+  {
+   "id": "touch_wet_paper_step_2",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A single slow footstep on wet paper, close, no music, no voice",
+   "duration": 0.7,
+   "loop": false
+  },
+  {
+   "id": "touch_wet_paper_step_3",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A single slow footstep on wet paper, close, no music, no voice",
+   "duration": 0.7,
+   "loop": false
+  },
+  {
+   "id": "touch_rustle_1",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "Paper rustling softly as something passes through it, close, no music, no voice",
+   "duration": 1,
+   "loop": false
+  },
+  {
+   "id": "touch_rustle_2",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "Paper rustling softly as something passes through it, close, no music, no voice",
+   "duration": 1,
+   "loop": false
+  },
+  {
+   "id": "touch_rustle_3",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "Paper rustling softly as something passes through it, close, no music, no voice",
+   "duration": 1,
+   "loop": false
+  },
+  {
+   "id": "touch_crate_lid_1",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A wooden crate lid dropping shut, small landing, no music, no voice",
+   "duration": 0.8,
+   "loop": false
+  },
+  {
+   "id": "touch_crate_lid_2",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A wooden crate lid dropping shut, small landing, no music, no voice",
+   "duration": 0.8,
+   "loop": false
+  },
+  {
+   "id": "touch_crate_lid_3",
+   "batch": 3,
+   "kind": "sfx",
+   "prompt": "A wooden crate lid dropping shut, small landing, no music, no voice",
+   "duration": 0.8,
+   "loop": false
+  },
+  {
+   "id": "f1_CALENDAR",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "Loose calendar pages fluttering in a draught, close, hallway, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f1_COAT",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A heavy coat shifting on its peg, soft cloth rustle, hallway, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f1_SHOEBOX",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A cardboard shoe box creaking faintly, close, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f1_DOOR",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A door draught under a front door, hallway, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "f2_CHAIR",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A wooden kitchen chair creaking, close, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f2_BIN",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A pedal bin rattling slightly, close, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f2_TOWEL",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A tea towel moving on a rail, soft cloth, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f3_ARMCHAIR",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "An old armchair creaking as it settles, dark bedsit, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f3_CURTAIN",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "Curtain rings rattling faintly, dark bedsit, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f3_PARTYWALL",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "Muffled room tone and a faint hum from the flat next door heard through a wall, no music, no voice",
+   "duration": 10,
+   "loop": true
+  },
+  {
+   "id": "f5_TV",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A television whine at low volume, close, front room, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "f5_TIN",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "Buttons and needles rattling softly in a biscuit tin, close, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f4_STAIRS",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "Wooden stairs creaking under no weight, stairwell, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f4_COATRACK",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "Coat hangers jingling on a rack, close, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f7_HATBOX",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A loose lid rattling on a round cardboard hatbox, close, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "f7_CURTAINS",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "Shower curtain rings sliding, tiled bathroom, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "finale_PRAM",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A pram wheel squeaking slowly, stairwell, no music, no voice",
+   "duration": 6,
+   "loop": true
+  },
+  {
+   "id": "finale_CHUTE",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "A rubbish chute breathing, hollow draught, stairwell, no music, no voice",
+   "duration": 8,
+   "loop": true
+  },
+  {
+   "id": "finale_STAIRSDOWN",
+   "batch": 4,
+   "kind": "sfx",
+   "prompt": "Concrete stairs creaking and ticking, long hollow stairwell, no music, no voice",
+   "duration": 8,
+   "loop": true
+  }
+ ]
+}

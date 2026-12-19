@@ -3,6 +3,7 @@
 import { audio, db } from './engine.js';
 import { voiceParams } from './voiceParams.js';
 import { buffer, isHunting } from '../core/list.js';
+import { peek } from './files.js';
 
 const RAMP = 0.12; // time constant: settles well inside 0.3 s
 const LEN = 4;     // seconds, all loops are exact cycles
@@ -36,6 +37,8 @@ const GEN = {
   rattle: () => make((d, sr) => { const r = rand(31); for (let k = 0; k < 14; k++) click(d, Math.floor(r() * (d.length - 3000)), sr, 0.12 + r() * 0.15, 5200 + r() * 1500, 7000, 0.004); }),
   // old sofa springs settling: low twangs
   springs: () => make((d, sr) => { const r = rand(41); for (let k = 0; k < 6; k++) { const at = Math.floor(r() * (d.length - 14000)), f = 210 + r() * 160; for (let i = 0; i < 12000; i++) { const t = i / sr, e = Math.exp(-t * 14), ph = 2 * Math.PI * (f + 40 * Math.exp(-t * 9)) * t; d[at + i] += 0.3 * e * (Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.25 * Math.sin(3.01 * ph)); } } }),
+  // rain and far traffic from a doorway
+  rain: () => make((d, sr, n) => { let a = 0, b = 0, lo = 0; for (let i = 0; i < n; i++) { const x = Math.random() * 2 - 1; a += 0.5 * (x - a); b += 0.02 * (x - b); lo += 0.004 * (x - lo); d[i] = 0.5 * (x - a) * 0.4 + 0.35 * b * (0.7 + 0.3 * Math.sin(2 * Math.PI * i / sr * 0.37)) + 1.4 * lo * (0.6 + 0.4 * Math.sin(2 * Math.PI * i / sr * 0.25)); } }),
   // the neighbour's room tone through a wall
   murmur: (root) => make((d, sr, n) => { let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr; lp += 0.05 * ((Math.random() * 2 - 1) - lp); d[i] = 0.35 * Math.sin(2 * Math.PI * root * t) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 0.25 * t)) + lp * 0.8; } }),
   draught: () => make((d, sr, n) => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const x = Math.random() * 2 - 1; a += 0.03 * (x - a); b += 0.4 * (a - b); d[i] = b * (0.6 + 0.4 * Math.sin(2 * Math.PI * i / sr * 0.25)); } }),
@@ -47,7 +50,7 @@ export function createVoices(level, world) {
   const c = audio.ctx, voices = new Map();
   for (const l of level.lines) {
     const spec = level.voices?.[l.id]; if (!spec) continue;
-    const buf = GEN[spec.gen](spec.arg);
+    const buf = peek(`${level.id}_${l.id}`) ?? GEN[spec.gen](spec.arg); // a generated loop replaces the procedural one
     const rev = c.createBuffer(1, buf.length, buf.sampleRate); // some grains reversed, for ITS
     rev.getChannelData(0).set(buf.getChannelData(0).slice().reverse());
 
@@ -79,8 +82,15 @@ export function createVoices(level, world) {
   }
 
   const set = (p, v, tc = RAMP) => p.setTargetAtTime(v, c.currentTime, tc);
+  let frozen = false;
   return {
     voices,
+    // The end: every line voice stops in list order, bottom to top, over `secs`; `keep` (the rain) stays.
+    silenceInOrder(order, secs, keep) {
+      frozen = true;
+      const ids = order.slice().reverse().filter((id) => voices.has(id) && id !== keep);
+      ids.forEach((id, i) => voices.get(id).lvl.gain.setTargetAtTime(0, c.currentTime + (i * secs) / Math.max(1, ids.length), 0.4));
+    },
     // One footstep cut from a line's own voice (sofa springs, kettle ticks, curtain rings), played from IT.
     grain(id, pos) {
       const v = voices.get(id); if (!v) return false;
@@ -93,6 +103,7 @@ export function createVoices(level, world) {
     },
     // Retarget every voice from the list. `lastPassed` = the line IT passed last; `cam` for the behind-you filter.
     update(st, cam, lastPassed) {
+      if (frozen) return;
       const buf0 = buffer(st) === 0 ? 0 : 1; // buffer 0: only IT's last line and the player remain
       const drift = Math.max(0, 3 - buffer(st)) * 13; // up to 40 cents apart at buffer 0
       for (const [id, v] of voices) {

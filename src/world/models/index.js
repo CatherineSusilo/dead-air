@@ -24,9 +24,12 @@ import { build as suitcase } from './suitcase.js';
 import { build as basket } from './basket.js';
 import { build as coatrack } from './coatrack.js';
 import { build as mirror } from './mirror.js';
+import { build as hatbox } from './hatbox.js';
+import { build as pram } from './pram.js';
+import { build as chute } from './chute.js';
 
 // The only place that knows how a model is made: swap an entry to swap the model.
-const BUILDERS = { wardrobe, shoebox, coat, rug, calendar, crate, it, fridge, kettle, table, chair, bin, towel, bed, clock, armchair, curtain, washstand, sofa, netcurtain, television, sewingtin, suitcase, basket, coatrack, mirror };
+const BUILDERS = { wardrobe, shoebox, coat, rug, calendar, crate, it, fridge, kettle, table, chair, bin, towel, bed, clock, armchair, curtain, washstand, sofa, netcurtain, television, sewingtin, suitcase, basket, coatrack, mirror, hatbox, pram, chute };
 
 export const modelIds = Object.keys(BUILDERS);
 export function getModel(id) {

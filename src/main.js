@@ -1,23 +1,30 @@
 // Boot and loop only.
 import * as THREE from 'three';
 import { FEEL, RENDER, bus } from './config.js';
-import { canSort, isHunting } from './core/list.js';
+import { canSort } from './core/list.js';
 import { byId, levels } from './levels/index.js';
 import { buildWorld } from './world/builder.js';
 import { renderFrame, renderSimple, setInternalResolution } from './render/ordered.js';
 import { bindInput, input } from './player/input.js';
 import { createController } from './player/controller.js';
 import { createFlat } from './play/flat.js';
+import { createFinale } from './play/finale.js';
 import { lookCandidate, createTargeter } from './play/targeting.js';
 import { createHints } from './play/hints.js';
 import { createIt } from './it/it.js';
 import { smear, sideOf } from './ui/smear.js';
 import { createClipboard } from './ui/clipboard.js';
 import { showMenu, hideMenu } from './ui/menu.js';
+import { showEnding } from './ui/ending.js';
+import { showCredits } from './ui/credits.js';
+import { showSettings, defaults, apply } from './ui/settings.js';
 import { modelSheet, createDebugHud } from './ui/debug.js';
 import { audio } from './audio/engine.js';
+import { readerSettings } from './audio/reader.js';
 import { createMix } from './audio/mix.js';
 import * as sfx from './audio/sfx.js';
+import { preloadLevel } from './audio/files.js';
+import * as store from './save.js';
 
 const q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -31,18 +38,24 @@ bindInput(canvas);
 
 const cam = new THREE.PerspectiveCamera(FEEL.fov, RENDER.width / RENDER.height, 0.05, 40);
 const hands = new THREE.Scene();
-const fade = document.getElementById('fade');
+const fade = document.getElementById('fade'), ink = document.getElementById('ink');
 const hud = q.has('debug') ? createDebugHud(renderer) : null;
-let G = null, mode = 'title', sheet = null, tClock = 0;
 const targeter = createTargeter(), hints = createHints();
-let sel = 0; // clipboard wheel selection
-let huntHint = null, caught = false;
-const ink = document.getElementById('ink');
+let G = null, mode = 'title', sheet = null, tClock = 0, sel = 0, clipUp = false, leaveHeld = 0;
+let huntHint = null, ending = false;
 
-function startFlat(id) {
-  if (G) { G.clip.dispose(); G.mix.dispose(); G.it.dispose(); audio.reset(); } else audio.start();
-  huntHint = null; caught = false; ink.style.opacity = 0;
+// ---- settings and progress (storage may throw: save.js copes) ----
+let settings = { ...defaults(), ...store.load().settings };
+const applyAll = () => apply(settings, { cam, hints });
+applyAll();
+const flicker = () => settings.flicker;
+
+async function startFlat(id) {
+  if (G) { G.clip.dispose(); G.mix.dispose(); G.it.dispose(); G.fin.dispose(); audio.reset(); } else audio.start();
+  applyAll(); readerSettings.muted = false;
+  huntHint = null; ending = false; clipUp = false; leaveHeld = 0; ink.style.opacity = 0; hints.forget();
   const level = byId[id] ?? byId.f1;
+  await preloadLevel(level); // generated audio, if any (a no-op when none is listed)
   for (const o of [...hands.children]) hands.remove(o);
   const world = buildWorld(level);
   const player = createController(cam);
@@ -50,7 +63,8 @@ function startFlat(id) {
   const clip = createClipboard(level); hands.add(clip.rig);
   const mix = createMix({ level, world, flat, cam });
   const it = createIt({ level, world, flat, player });
-  G = { level, world, player, flat, clip, mix, it, cam };
+  const fin = createFinale({ level, flat, player });
+  G = { level, world, player, flat, clip, mix, it, fin, cam };
   for (const s of (q.get('sink') ?? '').split(',').filter(Boolean)) flat.request('sink', s);
   hideMenu(); canvas.requestPointerLock?.();
   mode = 'play';
@@ -60,76 +74,124 @@ function startFlat(id) {
   sfx.pencil(null, 4);
 }
 
-function titleCard() {
-  mode = 'title';
-  showMenu('LAST ON THE LIST', ['headphones recommended', 'about 15 minutes'], [['START', () => startFlat(q.get('flat') ?? 'f1')]]);
+// ---- cards ----
+const ids = levels.map((l) => l.id);
+const settingsRoot = () => document.getElementById('settings');
+function openSettings(back) {
+  showSettings(settingsRoot(), settings, (s) => { settings = s; applyAll(); store.save({ settings }); }, back);
 }
+function titleCard() {
+  mode = 'title'; if (G) audio.resume();
+  const saved = store.load(), next = store.nextToPlay(ids);
+  showMenu('LAST ON THE LIST', ['headphones recommended', 'about 15 minutes'], [
+    ['START', () => startFlat(q.get('flat') ?? 'f1')],
+    ...(saved.cleared.length && next ? [['CONTINUE', () => startFlat(next)]] : []),
+    ['FLATS', flatsCard],
+    ['SETTINGS', () => openSettings(titleCard)],
+  ]);
+}
+// every flat and the finale are open from the first launch
+function flatsCard() {
+  const saved = store.load();
+  showMenu('flats', ['all open'], [
+    ...levels.map((l) => [`${saved.cleared.includes(l.id) ? '✓ ' : ''}${l.title}`, () => startFlat(l.id)]),
+    ['BACK', titleCard],
+  ]);
+}
+function resume() { audio.resume(); hideMenu(); canvas.requestPointerLock?.(); mode = 'play'; }
 function pauseCard() {
   mode = 'pause'; audio.pause();
-  showMenu('listed', ['Esc'], [['RESUME', () => { audio.resume(); hideMenu(); canvas.requestPointerLock?.(); mode = 'play'; }], ['RESTART THIS FLAT', () => { G.flat.restart(); audio.resume(); hideMenu(); canvas.requestPointerLock?.(); mode = 'play'; }]]);
+  showMenu('listed', ['Esc'], [
+    ['RESUME', resume],
+    ['RESTART THIS FLAT', () => { G.flat.restart(); hints.forget(); resume(); }],
+    ['SETTINGS', () => openSettings(pauseCard)],
+    ['TITLE', () => { audio.resume(); titleCard(); }],
+  ]);
 }
 document.addEventListener('pointerlockchange', () => { if (mode === 'play' && document.pointerLockElement !== canvas) pauseCard(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pauseCard(); });
-const nextFlat = (id) => levels.slice(levels.findIndex((l) => l.id === id) + 1).find((l) => l.geometry.length);
+
+const nextFlat = (id) => levels[levels.findIndex((l) => l.id === id) + 1];
+function advance(id) { const n = nextFlat(id); n ? startFlat(n.id) : titleCard(); }
+
 bus.on('win', () => setTimeout(() => {
   if (mode !== 'play') return;
   document.exitPointerLock?.(); mode = 'won';
-  const next = nextFlat(G.level.id), id = G.level.id;
-  showMenu(`${G.level.title}: cleared`, [`${G.flat.sorts} sort${G.flat.sorts === 1 ? '' : 's'}, ${Math.round(G.flat.time)} s`, next ? '' : 'the next flats arrive with M5'],
-    [...(next ? [[`NEXT: ${next.title}`, () => startFlat(next.id)]] : []), ['AGAIN', () => startFlat(id)]]);
+  const id = G.level.id, next = nextFlat(id); store.markCleared(id);
+  showMenu(`${G.level.title}: cleared`, [`${G.flat.sorts} sort${G.flat.sorts === 1 ? '' : 's'}, ${Math.round(G.flat.time)} s`],
+    [...(next ? [[`NEXT: ${next.title}`, () => startFlat(next.id)]] : []), ['AGAIN', () => startFlat(id)], ['TITLE', titleCard]]);
 }, 1600));
-bus.on('it:surface', () => { huntHint = { id: 'IT', glyph: 'sink' }; });   // pulse its line and the Q glyph
+
+bus.on('it:surface', () => { huntHint = { id: 'IT', glyph: 'sink', pulse: true }; }); // pulse its line and the Q glyph
 bus.on('hunt:end', () => { huntHint = null; });
-bus.on('caught-restore', () => { huntHint = null; });
+bus.on('caught-restore', () => { huntHint = null; hints.forget(); });
 bus.on('sort:climb', ({ passed }) => { // an ink smear on the screen edge IT is on
-  if (G && passed) smear(sideOf(cam, new THREE.Vector3(...G.level.itAnchor)), 500);
+  if (G && passed) smear(sideOf(cam, new THREE.Vector3(G.level.itAnchor[0], 0, G.level.itAnchor[2])), 500);
 });
 // caught: ink overpaints the screen for 0.6 s, then the snapshot from before the sort that started the hunt comes back
 bus.on('caught', () => {
-  caught = true; ink.style.transition = 'opacity .5s ease-in'; ink.style.opacity = 1;
-  setTimeout(() => { G.flat.caughtRestore(); ink.style.transition = 'opacity .3s ease-out'; ink.style.opacity = 0; caught = false; }, 650);
+  ink.style.transition = 'opacity .5s ease-in'; ink.style.opacity = 1;
+  setTimeout(() => { G.flat.caughtRestore(); ink.style.transition = 'opacity .3s ease-out'; ink.style.opacity = 0; }, 650);
+});
+
+// the finale's two endings, then the credits (the frozen list)
+bus.on('ending', ({ kind, between }) => {
+  if (ending) return; ending = true; mode = 'ending';
+  document.exitPointerLock?.();
+  G.mix.endSequence(kind);
+  const labels = Object.fromEntries(G.level.lines.map((l) => [l.id, l.label]));
+  store.markCleared('finale'); store.markEnding(kind);
+  showEnding({ kind, between, labels, clipCanvas: G.clip.canvas, onDone: () => showCredits(() => { audio.reset(); titleCard(); }) });
 });
 
 if (q.has('models')) { setInternalResolution(960, 720); sheet = modelSheet(q.get('only'), +(q.get('page') ?? 0)); fade.style.opacity = 0; }
-else if (q.has('flat')) { /* ?flat= still needs one click for audio; the card does that */ titleCard(); }
-else titleCard();
+else titleCard(); // ?flat= still needs one click (for audio); the START card does that
 
 // is IT roughly in front of the camera (inside the view cone)?
-function isVisible(world, camera, p) {
+function isVisible(camera, p) {
   const f = camera.getWorldDirection(new THREE.Vector3()), to = new THREE.Vector3(p.x - camera.position.x, 1 - camera.position.y, p.z - camera.position.z).normalize();
   return f.dot(to) > 0.55;
 }
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta());
   if (sheet) { renderSimple(renderer, sheet.scene, sheet.cam); return; }
   if (!G) { hands.updateMatrixWorld(); renderer.setRenderTarget(null); renderer.setClearColor(0, 1); renderer.clear(); return; }
-  const { level, world, player, flat, clip, mix } = G;
+  const { level, world, player, flat, clip, mix, it, fin } = G;
   if (mode === 'play') {
     tClock += dt;
-    const raised = input.held('Tab') || input.buttons.has(2);
-    if (raised) sel = Math.max(0, Math.min(level.lines.length - 1, sel + input.wheel));
+    // the clipboard: hold Tab / right mouse, or toggle it, as set. At the street door it lifts by itself.
+    const press = input.hit('Tab') || input.clicked.has(2);
+    if (settings.clipboard === 'toggle' && press) clipUp = !clipUp;
+    const raised = fin.moment || (settings.clipboard === 'toggle' ? clipUp : input.held('Tab') || input.buttons.has(2));
     const lines = level.lines.filter((l) => l.id !== 'YOU');
-    const selId = lines[Math.max(0, Math.min(lines.length - 1, sel))].id;
+    if (raised) sel = Math.max(0, Math.min(lines.length - 1, sel + input.wheel));
     const look = targeter.update(dt, lookCandidate(cam, world, level, { lit: flat.lit() }));
-    const target = raised ? selId : look;
+    const target = fin.moment ? 'LIST' : raised ? lines[Math.max(0, Math.min(lines.length - 1, sel))].id : look; // only THE LIST at the street door
     flat.target = look; flat.raised = raised;
-    const can = (op, id) => id !== 'YOU' && canSort(flat.st, op, id, { overlaps: flat.overlaps }).ok;
+    const can = (op, id) => id !== 'YOU' && canSort(flat.st, op, id, { overlaps: flat.overlaps, listOpen: flat.listOpen }).ok;
     if (input.hit('KeyQ') && target) flat.request('sink', target);
-    if (input.hit('KeyE') && target) flat.request('raise', target);
+    if (input.hit('KeyE') && target && !fin.moment) flat.request('raise', target);
     if (input.hit('KeyZ')) flat.undo();
-    if (input.hit('KeyR')) { fade.style.transition = 'none'; fade.style.opacity = 1; void fade.offsetWidth; fade.style.transition = 'opacity 0.5s'; fade.style.opacity = 0; flat.restart(); }
+    if (input.hit('KeyR')) { fade.style.transition = 'none'; fade.style.opacity = 1; void fade.offsetWidth; fade.style.transition = 'opacity 0.5s'; fade.style.opacity = 0; flat.restart(); hints.forget(); }
 
     const boxes = world.colliders();
     if (player.update(dt, boxes) === 'step') bus.emit('step');
     flat.update(dt);
-    G.it.update(dt, boxes);
-    if (G.it.state === 'HUNTING' && !isVisible(world, cam, G.it.pos)) smear(sideOf(cam, G.it.pos), 250); // out of sight: the edge tells you where
-    if (input.hit('KeyQ') || input.hit('KeyE') || input.hit('KeyZ')) hints.reset();
-    world.update(tClock);
+    it.update(dt, boxes); fin.update();
+    if (it.state === 'HUNTING' && !isVisible(cam, it.pos)) smear(sideOf(cam, it.pos), 250); // out of sight: the edge tells you where
+    world.update(tClock, flicker());
     cam.updateMatrixWorld();
     clip.rig.position.copy(cam.position); clip.rig.quaternion.copy(cam.quaternion);
-    clip.update(dt, { st: flat.st, target, hint: huntHint ?? hints.update(dt, level, flat.sorts), raised, delivered: flat.delivered, canSort: can });
+
+    // hints: the ladder, on the clipboard. A hunt or a closed menu pauses it.
+    const ladder = hints.update(dt, level, flat);
+    const hint = fin.moment ? { id: 'LIST', glyph: 'sink', pulse: true } : huntHint ?? ladder;
+    // "leave this flat": hold L for a second once it is offered
+    leaveHeld = ladder?.leave && input.held('KeyL') ? leaveHeld + dt : 0;
+    if (leaveHeld > 1) { store.markSkipped(level.id); document.exitPointerLock?.(); advance(level.id); }
+    clip.update(dt, { st: flat.st, target, hint, raised, delivered: flat.delivered, canSort: can, leave: !!ladder?.leave });
     mix.update(dt);
   }
   hands.updateMatrixWorld();
@@ -138,4 +200,4 @@ renderer.setAnimationLoop(() => {
   input.endFrame();
 });
 if (q.has('debug')) import('./audio/measure.js').then((m) => { window.__lotl.measure = m.measure; });
-window.__lotl = { get G() { return G; }, cam, THREE, start: startFlat, input };
+window.__lotl = { get G() { return G; }, get hints() { return hints; }, get settings() { return settings; }, cam, THREE, start: startFlat, input };

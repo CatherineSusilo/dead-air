@@ -21,6 +21,7 @@ export function createFlat({ level, world, player, cam }) {
   const f = {
     level, world, player, st: createState(level.lines), held: null, delivered: [],
     sorts: 0, undos: 0, restarts: 0, time: 0, anim: null, history: [], won: false, fall: 0, target: null,
+    listOpen: false, groundY: 0,
 
     zone: () => zoneAt(level, player.pos),
     lit: () => isLit(level, f.st, f.zone()),
@@ -37,7 +38,7 @@ export function createFlat({ level, world, player, cam }) {
       f.anim = null; f.st = structuredClone(s.st); f.held = s.held; f.delivered = [...s.delivered];
       world.setState(f.st);
       for (const [m, o] of Object.entries(s.offsets)) world.setOffset(m, new THREE.Vector3(...o));
-      player.teleport(s.player, s.player.yaw);
+      player.teleport(s.player, s.player.yaw); f.groundY = s.player.y; f.listOpen = false;
     },
 
     // The player's own box, and anything being carried, may not share space with a line being raised.
@@ -51,7 +52,7 @@ export function createFlat({ level, world, player, cam }) {
 
     request(op, id) {
       if (f.anim || f.won) return false;
-      const r = canSort(f.st, op, id, { overlaps: f.overlaps });
+      const r = canSort(f.st, op, id, { overlaps: f.overlaps, listOpen: f.listOpen });
       if (!r.ok) { bus.emit('refuse', { op, id, reason: r.reason }); return false; }
       f.history.push(f.snapshot());
       const res = applySort(f.st, op, id);
@@ -97,6 +98,14 @@ export function createFlat({ level, world, player, cam }) {
         }
       }
       return null;
+    },
+
+    // Where the solver should start from: the live state of the flat.
+    solverFrom() {
+      return {
+        state: structuredClone(f.st), held: f.held, done: [...f.delivered], zone: f.zone(),
+        at: Object.fromEntries(level.marked.map((m) => [m, zoneAt(level, world.centerOf(m))])),
+      };
     },
 
     pickup(id) { f.held = id; bus.emit('pickup', { id }); },
@@ -160,8 +169,9 @@ export function createFlat({ level, world, player, cam }) {
       }
       if (input.clicked.has(0) && !f.raised) f.interact();
       // sinking the floor under you: fall for at most 1.2 s, then restore from before that sort, free
+      if (player.grounded) f.groundY = player.pos.y; // 'the floor' is wherever you last stood (the finale goes down nine floors)
       f.fall = !player.grounded && player.vel.y < -1 ? f.fall + dt : 0;
-      if (player.pos.y < -1.5 || f.fall > 1.2) {
+      if (player.pos.y < f.groundY - 1.5 || f.fall > 1.2) {
         f.fall = 0;
         if (f.history.length) { f.restore(f.history.pop()); f.sorts = Math.max(0, f.sorts - 1); bus.emit('fall-restore'); }
         else f.restart();

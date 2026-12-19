@@ -12,8 +12,8 @@ export const itSettings = { slow: false, noChase: false }; // slow hunt = 60% sp
 const BASE = 1.2, PER_CLIMB = 0.2, SURFACE_TIME = 1.0, REACH_DIST = 0.9, REACH_TIME = 0.6, CAUGHT_TIME = 0.7, STEP = 0.75;
 
 export function createIt({ level, world, flat, player }) {
-  const anchor = new THREE.Vector3(level.itAnchor[0], 0, level.itAnchor[2]);
-  const pos = { x: anchor.x, y: 0, z: anchor.z }, vel = { y: 0 };
+  const anchor = new THREE.Vector3(level.itAnchor[0], level.itAnchor[1], level.itAnchor[2]);
+  const pos = { x: anchor.x, y: anchor.y, z: anchor.z }, vel = { y: 0 };
   const it = { state: 'LISTED', pos, firstHunt: true };
   let t = 0, climbs = 0, reach = 0, stepAcc = 0, yaw = 0, sway = 0, speed0 = BASE;
 
@@ -30,14 +30,14 @@ export function createIt({ level, world, flat, player }) {
       const far = (level.itSpawns ?? []).map((s) => [s, horiz({ x: s[0], z: s[1] }, player.pos)]).sort((a, b) => b[1] - a[1])[0];
       if (far) start = far[0];
     }
-    pos.x = start[0]; pos.z = start[1]; pos.y = 0; vel.y = 0;
+    pos.x = start[0]; pos.z = start[1]; pos.y = anchor.y; vel.y = 0;
     speed0 = it.firstHunt && hunt.speed ? hunt.speed : BASE;
     it.firstHunt = false; climbs = 0; reach = 0; stepAcc = 0; t = SURFACE_TIME; sway = 2;
     it.state = 'SURFACING'; world.lampMul = 0.3; face(); pose();
     bus.emit('it:surface', { pos });
   }
   function reset() {
-    it.state = 'LISTED'; pos.x = anchor.x; pos.z = anchor.z; pos.y = 0; vel.y = 0; yaw = 0;
+    it.state = 'LISTED'; pos.x = anchor.x; pos.z = anchor.z; pos.y = anchor.y; vel.y = 0; yaw = 0;
     climbs = 0; reach = 0; world.lampMul = 1; pose();
     if (level.itCurtain) world.setOffset(level.itCurtain, new THREE.Vector3());
   }

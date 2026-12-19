@@ -7,6 +7,10 @@ export const overlaps = (p, b) =>
   p.z + HW > b.min.z + EPS && p.z - HW < b.max.z - EPS &&
   p.y + PLAYER.h > b.min.y + EPS && p.y < b.max.y - EPS;
 
+// Is there room for the head if the player steps up onto b? (a low ceiling means no climbing there)
+const overXZ = (p, b) => p.x + HW > b.min.x + EPS && p.x - HW < b.max.x - EPS && p.z + HW > b.min.z + EPS && p.z - HW < b.max.z - EPS;
+const headroom = (p, b, boxes) => !boxes.some((o) => o !== b && overXZ(p, o) && o.min.y >= p.y + PLAYER.h - 0.4 && o.min.y < b.max.y + PLAYER.h - EPS && o.min.y > b.max.y - 0.01);
+
 // Resolve X, then Z: step up onto anything no higher than 0.32 m, otherwise stop at its face.
 export function moveHoriz(p, dx, dz, boxes) {
   for (const axis of ['x', 'z']) {
@@ -15,7 +19,7 @@ export function moveHoriz(p, dx, dz, boxes) {
     p[axis] += d;
     for (const b of boxes) {
       if (!overlaps(p, b)) continue;
-      if (b.max.y - p.y <= PLAYER.step + EPS) p.y = b.max.y;
+      if (b.max.y - p.y <= PLAYER.step + EPS && headroom(p, b, boxes)) p.y = b.max.y;
       else p[axis] = d > 0 ? b.min[axis] - HW : b.max[axis] + HW;
     }
   }

@@ -26,7 +26,6 @@ export default {
   itAnchor: [1.15, 0, -0.9],
   target: { sorts: 2, huntFree: true },
   start: { pos: [0.8, 1.6, -0.5], yaw: Math.PI },
-  hint: { id: 'FRIDGE', glyph: 'sink', after: 35 },
   voices: {
     LIGHT: { gen: 'buzz', arg: 98, gain: 0.07, tonal: true },
     FRIDGE: { gen: 'hum', arg: 49, gain: 0.7, tonal: true },

@@ -54,7 +54,7 @@ export function createClipboard(level) {
   }
 
   return {
-    rig, raisedAmount: () => raised,
+    rig, canvas: cv, raisedAmount: () => raised,
     dispose() { bus.off('sort:start', onSort); bus.off('refuse', onRefuse); },
     // ctx: { st, target, hint:{id,glyph}|null, raised:bool, delivered:[], canSort:(op,id)->bool }
     update(dt, ctx) {
@@ -78,7 +78,8 @@ export function createClipboard(level) {
         const sunk = i > you, its = isIts(ctx.st, id);
         if (sunk) { g.fillStyle = its ? 'rgba(20,16,12,.28)' : 'rgba(60,64,60,.13)'; g.fillRect(2, y - 12, W - 4, ROW); }
         const isTarget = ctx.target === id;
-        const pulse = ctx.hint?.id === id ? 0.5 + 0.5 * Math.sin(time * 7) : 0;
+        const pulse = ctx.hint?.id === id && ctx.hint.pulse ? 0.5 + 0.5 * Math.sin(time * 7) : 0;
+        if (ctx.hint?.id === id && ctx.hint.dot) { g.fillStyle = 'rgba(43,47,51,.55)'; g.beginPath(); g.arc(W - 8, y - 4, 2.2, 0, 6.3); g.fill(); } // a faint pencil dot
         if (pulse) { g.fillStyle = `rgba(224,160,64,${0.15 + pulse * 0.25})`; g.fillRect(2, y - 12, W - 4, ROW); }
         let w;
         if (id === 'YOU') { g.fillStyle = hex(PALETTE.pencil); g.fillRect(4, y - 9, 3, 9); w = glyphs('you', 11, y, id, 12, hex(PALETTE.pencil)); }
@@ -92,13 +93,14 @@ export function createClipboard(level) {
           if (isTarget) { g.strokeStyle = hex(PALETTE.pencil); g.lineWidth = 1.5; g.beginPath(); g.moveTo(10, y + 2); g.lineTo(14 + w, y + 2); g.stroke(); }
           const ops = isTarget ? ['sink', 'raise'].filter((op) => ctx.canSort(op, id)) : [ctx.hint.glyph];
           ops.forEach((op, k) => {
-            const gx = W - 30 + k * 13, glow = ctx.hint?.id === id && ctx.hint.glyph === op ? 0.5 + 0.5 * Math.sin(time * 7) : 0;
+            const gx = W - 30 + k * 13, glow = ctx.hint?.id === id && ctx.hint.glyph === op ? (ctx.hint.pulse ? 0.5 + 0.5 * Math.sin(time * 7) : 0.35) : 0;
             g.fillStyle = glow ? `rgba(224,160,64,${0.5 + glow * 0.5})` : hex(PALETTE.paper);
             g.fillRect(gx - 1, y - 10, 12, 12); g.strokeStyle = hex(PALETTE.pencil); g.lineWidth = 1; g.strokeRect(gx - 1, y - 10, 12, 12);
             glyphs(op === 'sink' ? 'Q' : 'E', gx + 2, y, 'glyph', 10, hex(PALETTE.pencil));
           });
         }
       }
+      if (ctx.leave) { g.fillStyle = 'rgba(43,47,51,.85)'; g.fillRect(4, H - 18, W - 8, 14); glyphs('hold L: leave this flat', 8, H - 7, 'leave', 9, hex(PALETTE.paper)); }
       tex.needsUpdate = true;
 
       // rest: low on the left, partly out of frame. raised: filling the view.

@@ -111,7 +111,7 @@ export function buildWorld(level) {
 
   if (raw.has('IT')) { // IT's box follows it; it is a target (while hunting), never a collider
     const a = level.itAnchor;
-    boxes.set('IT', [new THREE.Box3(new THREE.Vector3(a[0] - 0.3, 0, a[2] - 0.3), new THREE.Vector3(a[0] + 0.3, 2.1, a[2] + 0.3))]);
+    boxes.set('IT', [new THREE.Box3(new THREE.Vector3(a[0] - 0.3, a[1], a[2] - 0.3), new THREE.Vector3(a[0] + 0.3, a[1] + 2.1, a[2] + 0.3))]);
   }
   const groups = new Map(), its = new Map(), real = new Map();
   let always = new THREE.Group(), backdrop = new THREE.Group();
@@ -154,7 +154,7 @@ export function buildWorld(level) {
     lampMul: 1,
     // Stand IT at pos, facing yaw. Its group is in world coordinates, so turn it about its anchor.
     setPose(id, pos, yaw) {
-      const a = new THREE.Vector3(level.itAnchor[0], 0, level.itAnchor[2]);
+      const a = new THREE.Vector3(level.itAnchor[0], level.itAnchor[1], level.itAnchor[2]);
       offsets.set(id, pos.clone().sub(a));
       const g = groups.get(id); if (!g) return;
       g.rotation.y = yaw;
