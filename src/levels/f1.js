@@ -22,5 +22,31 @@ export default {
   entry: 'door', exit: 'crate',
   itAnchor: [0, 0, 5.5],
   target: { sorts: 1, huntFree: true },
-  geometry: [], // M2
+  start: { pos: [0, 1.6, 0.6], yaw: 0 },
+  // x across, y up, z down the corridor (the door is z = 0, the far wall z = -6). 1.1 m wide.
+  geometry: [
+    { line: 'FLOOR', prim: 'box', size: [1.2, 0.1, 6], pos: [0, -0.05, -3], tex: 'lino', tile: 1 },
+    { line: 'WALLS', prim: 'box', size: [0.1, 2.5, 6], pos: [-0.6, 1.2, -3], tex: 'wallpaper', tile: 1 },
+    { line: 'WALLS', prim: 'box', size: [0.1, 2.5, 6], pos: [0.6, 1.2, -3], tex: 'wallpaper', tile: 1 },
+      { line: 'WALLS', prim: 'box', size: [1.3, 0.1, 6], pos: [0, 2.45, -3], tex: 'wallpaper', tile: 1 },
+    // far wall with a hatch: through it you see whatever is painted behind the wall
+    { line: 'WALLS', prim: 'box', size: [1.3, 1.1, 0.1], pos: [0, 0.55, -6.05], tex: 'wallpaper', tile: 1 },
+    { line: 'WALLS', prim: 'box', size: [1.3, 0.4, 0.1], pos: [0, 2.3, -6.05], tex: 'wallpaper', tile: 1 },
+    { line: 'WALLS', prim: 'box', size: [0.65, 1.0, 0.1], pos: [-0.325, 1.6, -6.05], tex: 'wallpaper', tile: 1 },
+    { line: 'DOOR', prim: 'box', size: [1.1, 0.12, 0.14], pos: [0, 2.3, 0], tex: 'darkwood' },
+    { line: 'DOOR', prim: 'box', size: [0.04, 2.1, 0.8], pos: [-0.5, 1.05, 0.5], tex: 'darkwood' },
+    { line: 'LIGHT', prim: 'lamp', pos: [0, 2.35, -2.2], color: 'fluor', intensity: 7, kind: 'fluorescent' },
+    { line: 'WARDROBE', model: 'wardrobe', pos: [0, 0, -3] },
+    { line: 'SHOEBOX', model: 'shoebox', pos: [0.1, 0, -5.2] },
+    { line: 'COAT', model: 'coat', pos: [-0.5, 0, -1.2], ry: Math.PI / 2 },
+    { line: 'RUG', model: 'rug', pos: [0, 0, -1.8] },
+    { line: 'CALENDAR', model: 'calendar', pos: [0.25, 1.6, -6.3] },
+    { line: 'IT', model: 'it', pos: [-0.4, 0, -5.6] },
+    // always real: the landing and the crate
+    { prim: 'box', size: [3, 0.1, 3], pos: [0, -0.05, 1.5], tex: 'concrete', tile: 1 },
+    { prim: 'box', size: [3, 2.5, 0.1], pos: [0, 1.2, 3.05], tex: 'concrete', tile: 1 },
+    { prim: 'box', size: [0.1, 2.5, 3], pos: [-1.55, 1.2, 1.5], tex: 'concrete', tile: 1 },
+    { prim: 'box', size: [0.1, 2.5, 3], pos: [1.55, 1.2, 1.5], tex: 'concrete', tile: 1 },
+    { model: 'crate', pos: [0.8, 0, 1.6], ry: -0.3 },
+  ],
 };
