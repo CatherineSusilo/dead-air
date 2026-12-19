@@ -46,5 +46,5 @@ export function playFile(id, { gain = 1, bearing = null, distance = 1, rate = 1,
 
 // warm the cache during boot so the first scare isn't delayed by a fetch
 export function preloadSfx() {
-  for (const id of ['shriek', 'door_burst', 'wall_clank', 'growl', 'boom']) load(id);
+  for (const id of ['wall_clank', 'boom']) load(id);
 }

@@ -1,5 +1,5 @@
 {
-  "name": "dead-air",
+  "name": "last-on-the-list",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -7,13 +7,15 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "voice": "node --env-file=.env.local scripts/gen-voice.mjs"
+    "test": "node --test tests/*.test.js",
+    "solve": "node scripts/solve-all.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
-    "@elevenlabs/elevenlabs-js": "^2.78.0",
     "three": "^0.169.0"
   },
   "devDependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.78.0",
     "vite": "^5.4.8"
   }
 }
