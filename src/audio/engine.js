@@ -1,99 +1,75 @@
-// Core audio engine. Everything is synthesized — no audio assets.
+// Audio context, compressor, impulse reverb, the eight buses and world-space HRTF panners.
+// Sliders: master, effects, voices. Effects = player, ui, room. Voices = real, sunk, its, it, reader.
 
-class AudioEngine {
-  constructor() {
-    this.ctx = null;
-    this.master = null;
-    this.radioBus = null;   // headphone/radio content (static, voices)
-    this.roomBus = null;    // sounds physically in/around the room
-    this.micBus = null;     // directional mic monitor (a copy of emitters)
-    this.reverb = null;
-    this.noiseBuf = null;
-    this._started = false;
-  }
+const BUSES = ['real', 'sunk', 'its', 'it', 'player', 'ui', 'reader', 'room'];
+const EFFECT_BUSES = new Set(['player', 'ui', 'room']);
 
-  start() {
-    if (this._started) return;
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    this.ctx = ctx;
+class Engine {
+  constructor() { this.ctx = null; this.bus = {}; this.vol = { master: 0.9, effects: 1, voices: 1 }; this.mono = false; }
 
-    this.master = ctx.createGain();
-    this.master.gain.value = 0.9;
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.ratio.value = 6;
+  start(inject = null) {
+    if (this.ctx) { this.ctx.resume(); return; }
+    const ctx = (this.ctx = inject ?? new (window.AudioContext || window.webkitAudioContext)());
+    this.master = ctx.createGain(); this.master.gain.value = this.vol.master;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 6; comp.knee.value = 12;
     this.master.connect(comp).connect(ctx.destination);
-
-    this.radioBus = ctx.createGain(); // dry-ish, slight room
-    this.radioBus.gain.value = 1;
-    this.roomBus = ctx.createGain();
-    this.roomBus.gain.value = 1;
-    this.micBus = ctx.createGain();   // mic monitor feed, band-limited feel
-    this.micBus.gain.value = 1;
-
-    // cheap generated-impulse reverb for concrete room
-    this.reverb = ctx.createConvolver();
-    this.reverb.buffer = this._impulse(1.6, 2.2);
-    this.revGain = ctx.createGain();
-    this.revGain.gain.value = 0.28;
-    this.reverb.connect(this.revGain).connect(this.master);
-
-    this.radioBus.connect(this.master);
-    this.roomBus.connect(this.master);
-    const micFilter = ctx.createBiquadFilter(); // mic sounds slightly canned
-    micFilter.type = 'bandpass';
-    micFilter.frequency.value = 900;
-    micFilter.Q.value = 0.5;
-    this.micBus.connect(micFilter).connect(this.master);
-
-    // send taps to reverb
-    this.roomBus.connect(this.reverb);
-
+    this.effects = ctx.createGain(); this.voices = ctx.createGain();
+    this.effects.gain.value = this.vol.effects; this.voices.gain.value = this.vol.voices;
+    this.effects.connect(this.master); this.voices.connect(this.master);
+    for (const n of BUSES) { const g = (this.bus[n] = ctx.createGain()); g.connect(EFFECT_BUSES.has(n) ? this.effects : this.voices); }
+    // the flat's reverb: only lines that are real (and WALLS real) send into it
+    this.revIn = ctx.createGain();
+    this.reverb = ctx.createConvolver(); this.reverb.buffer = this._impulse(1.6, 2.2);
+    this.revReturn = ctx.createGain(); this.revReturn.gain.value = 0.5;
+    this.revIn.connect(this.reverb).connect(this.revReturn).connect(this.bus.room);
     this.noiseBuf = this._noise(2);
-    this._started = true;
+    this.setMono(this.mono);
   }
 
-  _noise(seconds) {
-    const len = Math.floor(this.ctx.sampleRate * seconds);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
+  setMono(on) {
+    this.mono = on;
+    if (!this.master) return;
+    this.master.channelCount = on ? 1 : 2; this.master.channelCountMode = on ? 'explicit' : 'max';
+  }
+  setVolume(which, v) { this.vol[which] = v; const n = this[which]; if (n) n.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+
+  _noise(sec) {
+    const len = Math.floor(this.ctx.sampleRate * sec), b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
+    return b;
   }
-
-  _impulse(seconds, decay) {
-    const rate = this.ctx.sampleRate;
-    const len = Math.floor(rate * seconds);
-    const buf = this.ctx.createBuffer(2, len, rate);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-      }
-    }
-    return buf;
+  _impulse(sec, decay) {
+    const len = Math.floor(this.ctx.sampleRate * sec), b = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** decay; }
+    return b;
   }
+  noiseSource(loop = true) { const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; s.loop = loop; return s; }
 
-  noiseSource(loop = true) {
-    const s = this.ctx.createBufferSource();
-    s.buffer = this.noiseBuf;
-    s.loop = loop;
-    return s;
+  // A world-space HRTF panner. pos = [x, y, z] or a Vector3.
+  spatial(pos, { ref = 1, rolloff = 1.2 } = {}) {
+    const p = this.ctx.createPanner();
+    p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = rolloff; p.maxDistance = 40;
+    this.place(p, pos);
+    return p;
   }
-
-  // Panner for a bearing in degrees (0 = ahead of player, ±90 sides, 180 behind).
-  panner(bearingDeg, distance = 1) {
-    const pan = this.ctx.createStereoPanner();
-    pan.pan.value = Math.sin((bearingDeg * Math.PI) / 180) *
-      (Math.abs(bearingDeg) > 90 ? -1 : 1) * 0.9;
-    const g = this.ctx.createGain();
-    g.gain.value = 1 / (1 + distance * 0.6);
-    pan.connect(g);
-    return { input: pan, output: g };
+  place(p, pos) {
+    const [x, y, z] = Array.isArray(pos) ? pos : [pos.x, pos.y, pos.z];
+    if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z);
   }
-
-  now() { return this.ctx ? this.ctx.currentTime : 0; }
-  resume() { if (this.ctx?.state === 'suspended') this.ctx.resume(); }
+  setListener(pos, fwd, up) {
+    if (!this.ctx) return;
+    const l = this.ctx.listener;
+    if (l.positionX) {
+      l.positionX.value = pos.x; l.positionY.value = pos.y; l.positionZ.value = pos.z;
+      l.forwardX.value = fwd.x; l.forwardY.value = fwd.y; l.forwardZ.value = fwd.z;
+      l.upX.value = up.x; l.upY.value = up.y; l.upZ.value = up.z;
+    } else { l.setPosition(pos.x, pos.y, pos.z); l.setOrientation(fwd.x, fwd.y, fwd.z, up.x, up.y, up.z); }
+  }
+  // a new flat gets a clean graph: nothing from the last one keeps sounding
+  reset() { this.ctx?.close?.(); this.ctx = null; this.bus = {}; this.start(); }
+  pause() { this.ctx?.suspend(); }
+  resume() { this.ctx?.resume(); }
 }
 
-export const audio = new AudioEngine();
+export const audio = new Engine();
+export const db = (d) => 10 ** (d / 20);

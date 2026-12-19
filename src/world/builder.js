@@ -8,7 +8,7 @@ import { box } from './prims.js';
 import { mat, flat, ink } from './materials.js';
 import { getModel } from './models/index.js';
 
-const OUTLINED = new Set(['prop', 'item', 'door', 'stairs']);
+export const OUTLINED = new Set(['prop', 'item', 'door', 'stairs']);
 const ITS_STRETCH = [0.85, 1.3, 0.85];
 
 // Baked shading: darker at the base and underneath, so props sit in the room.
@@ -72,6 +72,10 @@ export function buildWorld(level) {
   const kindOf = Object.fromEntries(level.lines.map((l) => [l.id, l.kind]));
 
   const raw = new Map(); // line id -> Group of loose parts
+  const boxes = new Map(); // line id ('ALWAYS' too) -> base Box3[]
+  const tagged = new Map(); // tag -> Box3[]
+  const points = new Map(); // lamps have a point, not a collider
+  const lineBoxes = (id) => boxes.get(id) ?? boxes.set(id, []).get(id);
   const lamps = [];
   const into = (id) => raw.get(id) ?? raw.set(id, new THREE.Group()).get(id);
 
@@ -81,14 +85,24 @@ export function buildWorld(level) {
       const light = new THREE.PointLight(PALETTE[e.color ?? 'fluor'], e.intensity ?? 6, 9, 1.4);
       light.position.set(...e.pos);
       scene.add(light);
+      points.set(line, new THREE.Vector3(...e.pos));
       lamps.push({ line, light, base: e.intensity ?? 6, kind: e.kind ?? 'fluorescent' });
       into(line).add(box(0.9, 0.05, 0.12, flat(PALETTE[e.color ?? 'fluor']), ...e.pos, 0));
-    } else if (e.model) {
-      const m = getModel(e.model);
-      m.position.set(...e.pos); m.rotation.y = e.ry ?? 0;
-      into(line).add(m);
     } else {
-      into(line).add(box(...e.size, mat(e.tex, e.tint ?? 0xffffff), ...e.pos, e.ry ?? 0, e.tile ?? 0));
+      let obj;
+      if (e.model) {
+        obj = getModel(e.model);
+        obj.position.set(...e.pos); obj.rotation.y = e.ry ?? 0;
+      } else {
+        obj = box(...e.size, mat(e.tex, e.tint ?? 0xffffff), ...e.pos, e.ry ?? 0, e.tile ?? 0);
+      }
+      into(line).add(obj);
+      if (!e.nocollide && line !== 'IT') {
+        obj.updateMatrixWorld(true);
+        const b = new THREE.Box3().setFromObject(obj);
+        lineBoxes(line).push(b);
+        if (e.tag) (tagged.get(e.tag) ?? tagged.set(e.tag, []).get(e.tag)).push(b);
+      }
     }
   }
 
@@ -110,8 +124,28 @@ export function buildWorld(level) {
     if (OUTLINED.has(kindOf[id]) && geometry) outlines.add(id, geometry);
   }
 
+  const offsets = new Map(), jitters = new Map(); // line id -> Vector3 / {amp, ttl}
+  const base = new THREE.Vector3();
+  const place = (id, v) => { groups.get(id)?.position.copy(v); outlines.get(id)?.position.copy(v); };
   const world = {
-    scene, groups, always, outlines, state,
+    scene, groups, always, outlines, state, tagged,
+    // Box3 clones of a line's colliders, moved with the line if it has been carried.
+    boxesOf(id) { const o = offsets.get(id); return (boxes.get(id) ?? []).map((b) => (o ? b.clone().translate(o) : b.clone())); },
+    baseBoxesOf: (id) => boxes.get(id) ?? [],
+    centerOf(id) { const bs = world.boxesOf(id); if (!bs.length) return points.get(id)?.clone() ?? new THREE.Vector3(); const u = new THREE.Box3(); for (const b of bs) u.union(b); return u.getCenter(new THREE.Vector3()); },
+    baseCenterOf(id) { const u = new THREE.Box3(); for (const b of world.baseBoxesOf(id)) u.union(b); return u.getCenter(new THREE.Vector3()); },
+    baseMinY(id) { return Math.min(...world.baseBoxesOf(id).map((b) => b.min.y)); },
+    taggedBoxes: (tag) => tagged.get(tag) ?? [],
+    // Colliders of every real line plus the always-real geometry.
+    colliders() {
+      const out = [...world.boxesOf('ALWAYS')];
+      for (let i = 0; i < world.state.order.indexOf('YOU'); i++) out.push(...world.boxesOf(world.state.order[i]));
+      return out;
+    },
+    getOffset: (id) => offsets.get(id)?.clone() ?? new THREE.Vector3(),
+    setOffset(id, v) { offsets.set(id, v.clone()); place(id, v); },
+    // A short shake of one line's geometry (stand-in for vertex jitter).
+    jitter(id, amp, ttl = 1) { jitters.set(id, { amp, ttl }); },
     hideAllLines() { for (const g of groups.values()) g.visible = false; always.visible = false; },
     sunkIds() {
       const s = new Set();
@@ -128,6 +162,11 @@ export function buildWorld(level) {
       }
     },
     update(t, flicker = true) {
+      for (const [id, j] of jitters) {
+        const o = offsets.get(id) ?? base;
+        if (j.ttl-- <= 0) { jitters.delete(id); place(id, o); continue; }
+        place(id, new THREE.Vector3(o.x + (Math.random() - 0.5) * j.amp, o.y + (Math.random() - 0.5) * j.amp, o.z + (Math.random() - 0.5) * j.amp));
+      }
       for (const l of lamps) l.light.intensity = lampIntensity(l.base, isReal(world.state, l.line), l.kind, t, flicker);
     },
   };

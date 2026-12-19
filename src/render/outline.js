@@ -18,6 +18,7 @@ export function createOutlines() {
       scene.add(lines);
       byId.set(id, lines);
     },
+    get: (id) => byId.get(id),
     // Never outlines IT: it is simply never added.
     render(r, cam, ids) {
       for (const [id, l] of byId) l.visible = ids.has(id);

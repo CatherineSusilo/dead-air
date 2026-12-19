@@ -1,0 +1,83 @@
+// The mix by buffer, the flat's room, and the audio side of every game event.
+import * as THREE from 'three';
+import { bus } from '../config.js';
+import { buffer, isHunting, isReal } from '../core/list.js';
+import { OUTLINED } from '../world/builder.js';
+import { audio } from './engine.js';
+import { createVoices } from './lineVoices.js';
+import { say } from './reader.js';
+import * as sfx from './sfx.js';
+import { caption, direction } from './captions.js';
+
+export function createMix({ level, world, flat, cam }) {
+  const c = audio.ctx;
+  const voices = createVoices(level, world);
+  const label = Object.fromEntries(level.lines.map((l) => [l.id, l.label ?? l.id.toLowerCase()]));
+  let lastPassed = null, tick = 0;
+
+  // room tone, the 38 Hz hum (with a 76 Hz overtone for laptop speakers), breath, open-shaft wind
+  const bed = audio.noiseSource(true), bedLP = c.createBiquadFilter(), bedG = c.createGain();
+  bedLP.type = 'lowpass'; bedLP.frequency.value = 6000; bedG.gain.value = 0;
+  bed.connect(bedLP).connect(bedG).connect(audio.bus.room); bed.start();
+  const hum = c.createOscillator(), hum2 = c.createOscillator(), humG = c.createGain();
+  hum.frequency.value = 38; hum2.frequency.value = 76; humG.gain.value = 0;
+  const h2 = c.createGain(); h2.gain.value = 0.4; hum.connect(humG); hum2.connect(h2).connect(humG); humG.connect(audio.bus.room); hum.start(); hum2.start();
+  const wind = audio.noiseSource(true), windBP = c.createBiquadFilter(), windG = c.createGain();
+  windBP.type = 'bandpass'; windBP.frequency.value = 400; windBP.Q.value = 0.5; windG.gain.value = 0;
+  wind.connect(windBP).connect(windG).connect(audio.bus.room); wind.start();
+  const breath = sfx.breath();
+  const set = (p, v, tc = 0.3) => p.setTargetAtTime(v, c.currentTime, tc);
+
+  function mixState() {
+    const st = flat.st, b = buffer(st), hunting = isHunting(st), zero = b === 0 && !hunting;
+    const tone = 0.05;
+    set(bedG.gain, zero ? 0 : (b === 1 ? tone * 0.5 : tone), zero ? 0.7 : 0.3); // 2 s fade at buffer 0
+    set(bedLP.frequency, b === 2 ? 1200 : 6000);
+    set(humG.gain, zero ? 0 : b === 2 ? 0.05 : b === 1 ? 0.07 : 0);
+    set(breath.gain, b <= 1 ? (zero ? 0.06 : 0.035) : 0);
+    // buffer 0: every line voice stops, except the one IT last passed (the `it` bus stays)
+    for (const n of ['real', 'sunk', 'its']) set(audio.bus[n].gain, zero ? 0 : 1, zero ? 0.5 : 0.3);
+    const walls = isReal(st, 'WALLS');
+    set(audio.revReturn.gain, walls ? 0.5 : 0); set(windG.gain, walls ? 0 : 0.05);
+    voices.update(st, cam, lastPassed);
+  }
+
+  const near = (id) => direction(cam, world.centerOf(id));
+  const insideSunk = () => {
+    const pb = new THREE.Box3(new THREE.Vector3(flat.player.pos.x - 0.3, flat.player.pos.y + 0.1, flat.player.pos.z - 0.3), new THREE.Vector3(flat.player.pos.x + 0.3, flat.player.pos.y + 1.7, flat.player.pos.z + 0.3));
+    return level.lines.some((l) => OUTLINED.has(l.kind) && !isReal(flat.st, l.id) && world.boxesOf(l.id).some((b) => b.intersectsBox(pb)));
+  };
+  const itPos = () => new THREE.Vector3(...level.itAnchor).setY(1.2);
+
+  const subs = [];
+  const on = (ev, fn) => { bus.on(ev, fn); subs.push([ev, fn]); };
+  on('sort:start', ({ id, op }) => {
+    sfx.pencil(); say(label[id] ?? id.toLowerCase(), { voice: 1 });
+    caption(`you murmur: "${label[id]}"`, 1800);
+  });
+  on('sort:apply', ({ id, op }) => {
+    const p = world.centerOf(id); sfx.thump(p);
+    caption(op === 'sink' ? `${label[id]} goes under paper, ${near(id)}` : `${label[id]} comes back, ${near(id)}`);
+    mixState();
+  });
+  on('sort:climb', ({ passed }) => {
+    const p = itPos(); sfx.tick(p);
+    if (passed && passed !== 'YOU') { lastPassed = passed; say(label[passed], { voice: 2, pos: p, delay: 0.4 }); caption(`something reads: "${label[passed]}", ${direction(cam, p)}`, 2200); }
+    caption(`a page ticks, ${direction(cam, p)}`);
+    mixState();
+  });
+  on('refuse', ({ reason }) => { if (reason === 'wont-fit') { sfx.scribble(); caption('pencil scribbles: it won\'t fit'); } else { sfx.tap(); caption('pencil taps'); } });
+  on('deliver', () => { sfx.crateLid(world.taggedBoxes('crate')[0].getCenter(new THREE.Vector3())); sfx.pencil(); caption('crate lid, pencil crosses a line off'); });
+  on('pickup', () => caption('you lift it'));
+  for (const ev of ['undo', 'restart', 'fall-restore']) on(ev, () => { lastPassed = null; mixState(); });
+  on('step', () => { if (insideSunk()) sfx.rustle(); else if (isReal(flat.st, 'FLOOR')) sfx.footstep(); });
+
+  mixState();
+  return {
+    dispose() { for (const [ev, fn] of subs) bus.off(ev, fn); },
+    update(dt) {
+      audio.setListener(cam.position, cam.getWorldDirection(new THREE.Vector3()), cam.up);
+      if ((tick += dt) > 0.1) { tick = 0; voices.update(flat.st, cam, lastPassed); }
+    },
+  };
+}

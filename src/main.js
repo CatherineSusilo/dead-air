@@ -1,63 +1,114 @@
 // Boot and loop only.
 import * as THREE from 'three';
-import { FEEL, RENDER } from './config.js';
-import { applySort, canSort } from './core/list.js';
+import { FEEL, RENDER, bus } from './config.js';
+import { canSort, isHunting } from './core/list.js';
 import { byId } from './levels/index.js';
 import { buildWorld } from './world/builder.js';
 import { renderFrame, renderSimple, setInternalResolution } from './render/ordered.js';
-import { modelSheet } from './ui/debug.js';
+import { bindInput, input } from './player/input.js';
+import { createController } from './player/controller.js';
+import { createFlat } from './play/flat.js';
+import { lookCandidate, createTargeter } from './play/targeting.js';
+import { createHints } from './play/hints.js';
+import { createClipboard } from './ui/clipboard.js';
+import { showMenu, hideMenu } from './ui/menu.js';
+import { modelSheet, createDebugHud } from './ui/debug.js';
+import { audio } from './audio/engine.js';
+import { createMix } from './audio/mix.js';
+import * as sfx from './audio/sfx.js';
 
 const q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
-document.body.prepend(renderer.domElement);
+const canvas = renderer.domElement;
+document.body.prepend(canvas);
 const fit = () => renderer.setSize(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio, false);
-renderer.domElement.style.cssText = 'width:100vw;height:100vh';
+canvas.style.cssText = 'width:100vw;height:100vh';
 addEventListener('resize', fit); fit();
+bindInput(canvas);
 
 const cam = new THREE.PerspectiveCamera(FEEL.fov, RENDER.width / RENDER.height, 0.05, 40);
-cam.rotation.order = 'YXZ';
-let sheet = null, world = null, level = null;
-const history = [];
+const hands = new THREE.Scene();
+const fade = document.getElementById('fade');
+const hud = q.has('debug') ? createDebugHud(renderer) : null;
+let G = null, mode = 'title', sheet = null, tClock = 0;
+const targeter = createTargeter(), hints = createHints();
+let sel = 0; // clipboard wheel selection
 
-function load(id) {
-  level = byId[id] ?? byId.f1;
-  world = buildWorld(level);
-  history.length = 0;
-  cam.position.set(...level.start.pos);
-  cam.rotation.set(0, level.start.yaw, 0);
-  for (const s of (q.get('sink') ?? '').split(',').filter(Boolean)) sort('sink', s);
+function startFlat(id) {
+  if (G) { G.clip.dispose(); G.mix.dispose(); audio.reset(); } else audio.start();
+  const level = byId[id] ?? byId.f1;
+  for (const o of [...hands.children]) hands.remove(o);
+  const world = buildWorld(level);
+  const player = createController(cam);
+  const flat = createFlat({ level, world, player, cam });
+  const clip = createClipboard(level); hands.add(clip.rig);
+  const mix = createMix({ level, world, flat, cam });
+  G = { level, world, player, flat, clip, mix, cam };
+  for (const s of (q.get('sink') ?? '').split(',').filter(Boolean)) flat.request('sink', s);
+  hideMenu(); canvas.requestPointerLock?.();
+  mode = 'play';
+  // black, a pencil sound, fade in at the door
+  fade.style.transition = 'none'; fade.style.opacity = 1; void fade.offsetWidth;
+  fade.style.transition = 'opacity 2.2s ease-out'; fade.style.opacity = 0;
+  sfx.pencil(null, 4);
 }
 
-function sort(op, id) {
-  if (!canSort(world.state, op, id, {}).ok) return;
-  history.push(structuredClone(world.state));
-  world.setState(applySort(world.state, op, id).state);
+function titleCard() {
+  mode = 'title';
+  showMenu('LAST ON THE LIST', ['headphones recommended', 'about 15 minutes'], [['START', () => startFlat('f1')]]);
 }
+function pauseCard() {
+  mode = 'pause'; audio.pause();
+  showMenu('listed', ['Esc'], [['RESUME', () => { audio.resume(); hideMenu(); canvas.requestPointerLock?.(); mode = 'play'; }], ['RESTART THIS FLAT', () => { G.flat.restart(); audio.resume(); hideMenu(); canvas.requestPointerLock?.(); mode = 'play'; }]]);
+}
+document.addEventListener('pointerlockchange', () => { if (mode === 'play' && document.pointerLockElement !== canvas) pauseCard(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pauseCard(); });
+bus.on('win', () => setTimeout(() => {
+  if (mode !== 'play') return;
+  document.exitPointerLock?.(); mode = 'won';
+  showMenu(`${G.level.title}: cleared`, [`${G.flat.sorts} sort${G.flat.sorts === 1 ? '' : 's'}, ${Math.round(G.flat.time)} s`, 'the next flats arrive with M4'], [['AGAIN', () => startFlat(G.level.id)]]);
+}, 1600));
+bus.on('step', () => {});
 
-if (q.has('models')) setInternalResolution(960, 720);
-if (q.has('models')) sheet = modelSheet(q.get('only'));
-else load(q.get('flat') ?? 'f1');
-
-// M2 stand-ins until the controller: click to look around, Q/E/Z sort the wardrobe, undo.
-renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock?.());
-addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement !== renderer.domElement) return;
-  cam.rotation.y -= e.movementX * 0.0022;
-  cam.rotation.x = Math.max(-1.3, Math.min(1.3, cam.rotation.x - e.movementY * 0.0022));
-});
-addEventListener('keydown', (e) => {
-  if (!world) return;
-  if (e.code === 'KeyQ') sort('sink', q.get('target') ?? 'WARDROBE');
-  if (e.code === 'KeyE') sort('raise', q.get('target') ?? 'WARDROBE');
-  if (e.code === 'KeyZ' && history.length) world.setState(history.pop());
-});
+if (q.has('models')) { setInternalResolution(960, 720); sheet = modelSheet(q.get('only')); fade.style.opacity = 0; }
+else if (q.has('flat')) { /* ?flat= still needs one click for audio; the card does that */ titleCard(); }
+else titleCard();
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const t = clock.elapsedTime;
-  clock.getDelta();
-  if (sheet) renderSimple(renderer, sheet.scene, sheet.cam);
-  else { world.update(t); renderFrame(renderer, world.scene, cam, world, null); }
+  const dt = Math.min(0.05, clock.getDelta());
+  if (sheet) { renderSimple(renderer, sheet.scene, sheet.cam); return; }
+  if (!G) { hands.updateMatrixWorld(); renderer.setRenderTarget(null); renderer.setClearColor(0, 1); renderer.clear(); return; }
+  const { level, world, player, flat, clip, mix } = G;
+  if (mode === 'play') {
+    tClock += dt;
+    const raised = input.held('Tab') || input.buttons.has(2);
+    if (raised) sel = Math.max(0, Math.min(level.lines.length - 1, sel + input.wheel));
+    const lines = level.lines.filter((l) => l.id !== 'YOU');
+    const selId = lines[Math.max(0, Math.min(lines.length - 1, sel))].id;
+    const look = targeter.update(dt, lookCandidate(cam, world, level, { lit: flat.lit() }));
+    const target = raised ? selId : look;
+    flat.target = look; flat.raised = raised;
+    const can = (op, id) => id !== 'YOU' && canSort(flat.st, op, id, { overlaps: flat.overlaps }).ok;
+    if (input.hit('KeyQ') && target) flat.request('sink', target);
+    if (input.hit('KeyE') && target) flat.request('raise', target);
+    if (input.hit('KeyZ')) flat.undo();
+    if (input.hit('KeyR')) { fade.style.transition = 'none'; fade.style.opacity = 1; void fade.offsetWidth; fade.style.transition = 'opacity 0.5s'; fade.style.opacity = 0; flat.restart(); }
+
+    if (player.update(dt, world.colliders()) === 'step') bus.emit('step');
+    flat.update(dt);
+    if (input.hit('KeyQ') || input.hit('KeyE') || input.hit('KeyZ')) hints.reset();
+    world.update(tClock);
+    cam.updateMatrixWorld();
+    clip.rig.position.copy(cam.position); clip.rig.quaternion.copy(cam.quaternion);
+    clip.update(dt, { st: flat.st, target, hint: hints.update(dt, level, flat.sorts), raised, delivered: flat.delivered, canSort: can });
+    mix.update(dt);
+  }
+  hands.updateMatrixWorld();
+  renderFrame(renderer, world.scene, cam, world, hands);
+  hud?.update(dt, flat);
+  input.endFrame();
 });
-window.__lotl = { get world() { return world; }, cam, sort, THREE };
+if (q.has('debug')) import('./audio/measure.js').then((m) => { window.__lotl.measure = m.measure; });
+window.__lotl = { get G() { return G; }, cam, THREE, start: startFlat, input };

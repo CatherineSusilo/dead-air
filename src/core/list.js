@@ -56,6 +56,7 @@ export function applySort(s, op, id) {
   const order = s.order.filter((x) => x !== id);
   order.splice(order.indexOf('YOU') + (op === 'sink' ? 1 : 0), 0, id);
   const events = [{ type: 'sorted', op, id }];
+  const mid = { order: [...order], stained: [...s.stained], final: s.final }; // before IT climbs
 
   if (id === 'IT') {
     events.push({ type: 'hunt-ended' });
@@ -70,5 +71,6 @@ export function applySort(s, op, id) {
   }
   const stained = rescue && !s.stained.includes(id) ? [...s.stained, id] : [...s.stained];
   if (rescue) events.push({ type: 'rescued', id });
-  return { state: { order, stained, final: s.final || (id === 'LIST' && op === 'sink') }, events };
+  const final = s.final || (id === 'LIST' && op === 'sink');
+  return { state: { order, stained, final }, events, mid: { ...mid, stained, final } };
 }

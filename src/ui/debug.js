@@ -27,3 +27,19 @@ export function modelSheet(only) {
   cam.lookAt(0, only ? 0.9 : -1.3, 0);
   return { scene, cam, update() {} };
 }
+
+// ?debug=1 : the list, buffer, fps, draw calls, zone and IT state.
+export function createDebugHud(renderer) {
+  const el = document.getElementById('debug'); let frames = 0, acc = 0, fps = 0;
+  renderer.info.autoReset = false;
+  return {
+    update(dt, flat) {
+      acc += dt; frames++;
+      if (acc > 0.5) { fps = Math.round(frames / acc); frames = acc = 0; }
+      const calls = renderer.info.render.calls, tris = renderer.info.render.triangles;
+      renderer.info.reset();
+      if (!flat) return;
+      el.textContent = `${flat.level.id}  fps ${fps}  draw ${calls}  tris ${tris}\nzone ${flat.zone()}  buffer ${flat.buffer}  sorts ${flat.sorts}  held ${flat.held ?? '-'}\n${flat.st.order.join('\n')}`;
+    },
+  };
+}
