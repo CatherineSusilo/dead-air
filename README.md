@@ -1,86 +1,66 @@
-# DEAD AIR
+# LAST ON THE LIST
 
-*The more you listen, the closer it gets.*
+A first-person PSX-grunge puzzle-horror for the browser. Chroma Awards Season 2, Game Division,
+Experimental & Open Format.
 
-A browser-based 3D psychological horror game. You're a night-shift sound
-technician alone in an underground recording room with three tools — a
-frequency tuner, a directional microphone, and a tape recorder. Station
-Control gives you six tasks. Something in the facility counts every
-sound you make.
+> Everything above you on the list is real. Something below you is climbing.
 
-Low-poly, PS1-era, analog-industrial aesthetic. Built with Three.js and
-the Web Audio API — the entire soundscape is synthesized or generated,
-there are no engine assets.
+You clear the flats of a condemned tower block. Each flat has a handwritten inventory, and the order
+of the list is the order the world is painted in. Anything above your own line is real. Anything
+below cannot touch you. Sink a wardrobe and walk through it. Raise a lamp and see. But every change
+lets one line climb, in handwriting that isn't yours. About 15 minutes.
 
-## Run it
+Headphones recommended. Desktop browser (Chrome, Edge, Firefox), keyboard and mouse.
 
-```bash
-npm install
-npm run dev
-# open http://localhost:5173 — click BEGIN SHIFT
+## Play
+
+| | |
+|---|---|
+| WASD | move |
+| mouse | look |
+| Q | sink the thing you look at (or the selected line) |
+| E | raise it |
+| click | pick up / put down / put in the crate |
+| hold Tab or right mouse | big clipboard; the wheel selects a line |
+| Z | undo (not during a hunt) |
+| R | restart the flat |
+| Esc | menu |
+
+The flats are open from the first launch (FLATS). Progress is saved in `localStorage` (`lotl.v1`);
+the game works if storage is blocked.
+
+## Develop
+
+```
+npm ci
+npm run dev        # http://localhost:5173
+npm run build      # static build, relative paths (works inside an itch.io embed)
+npm test           # unit tests + the solver table (scripts/solve-all.mjs)
+npm run e2e        # Playwright on Chromium with software WebGL
 ```
 
-Production build:
+`three` is the only runtime dependency. Debug: add `?debug=1` (list, buffer, fps, draw calls),
+`?flat=f1|f2|f3|f5|f4|f7|finale` to jump to a flat (after START), `?models=1` for the model
+contact sheet (`&page=N`, `&only=<id>`).
 
-```bash
-npm run build && npm run preview
-```
+### How it fits together
 
-## How to play
+- `src/core/` the list rules, walkability, and the solver. Pure, no `three`. The solver is the
+  source of the hint ladder and is checked against the design table on every `npm test`.
+- `src/levels/` the seven flats as data: lines, zones, edges, lights, geometry, voices.
+- `src/render/` the ordered renderer. A line below YOU is painted first, bottom to top, and anything
+  real is painted over it: that is the whole mechanic.
+- `src/audio/` every line has a voice and its place on the list decides how it sounds.
+  `voiceParams` is the pure rule; everything is procedural, and files made with
+  `scripts/gen-audio.mjs` (ElevenLabs, build time only) replace procedural sounds by id.
+- `src/it/` the entity: no sound of its own, only the voices of what it has passed.
 
-| Input | Action |
-|-------|--------|
-| Mouse | look around · hover equipment to raise the console · drag dials |
-| `A` / `D` | tune the radio down / up |
-| `Q` / `E` | rotate the directional mic |
-| `R` | record / stop recording |
-| `P` | play tape |
-| `F` or click | interact — grab the tape in the trash, turn the door wheel |
-| `T` | transmit (very loud. it hears it.) |
+### Audio generation
 
-### The six tasks
+`node scripts/gen-audio.mjs --dry-run` counts what a run would cost and sends nothing. A real run
+reads `ELEVENLABS_API_KEY` from the environment (never commit it). See `scripts/audio-shots.json`.
 
-1. Tune the radio to **87.4 MHz** (hold `D` — line the needle onto the red tick)
-2. Aim the mic at the noise (`Q`/`E` — the meter peaks when you're close)
-3. Record a tape (`R` for at least 2 seconds)
-4. Play it back (`P` — listen for what's underneath)
-5. Recover and play the tape in the trash can
-6. **Stay silent. Do not touch anything.**
+## Credits
 
-Each task is timed. Run out and the scratching in the walls reaches you.
-
-### Ways to die
-
-- Miss a task deadline — it comes through the door
-- Open the door when the voice tells you to — `SIGNAL LOST`
-- Leave the radio locked on a loud signal too long — it hears the carrier
-
-### How to win
-
-Complete all six tasks, then make **zero noise** during the final moment.
-*"Please stop making noise"* is literal — stay silent and you make it to
-`06:00 — SHIFT COMPLETE`.
-
-## Tech
-
-- **Three.js** — procedural low-poly room, equipment, entity; no models
-- **Web Audio API** — static, radio processing, formant voices, spatialized
-  emitters, convolution reverb, countdown claw-taps, door bursts
-- **ElevenLabs** — real voice lines (`public/voice/`) and sound effects
-  (`public/sfx/`) generated at build time via `@elevenlabs/elevenlabs-js`
-- **Vite** — dev server + bundler
-
-### Regenerating audio
-
-The committed `.mp3` files mean the game works without an API key —
-synth fallbacks cover anything missing. To regenerate with real voices:
-
-```bash
-npx -y @elevenlabs/cli@latest onboard init   # stores key in .env.local
-npm run voice                                 # writes public/voice + public/sfx
-```
-
-## Debug
-
-`window.__da` exposes the director, tuner, mic, recorder, refs, HUD and
-audio engine for poking at game state from the console.
+three.js (MIT). Handwriting, models and code by the team. Voices and sound effects generated with
+ElevenLabs where `public/audio/manifest.json` lists them. See `docs/` for notes and screenshots.

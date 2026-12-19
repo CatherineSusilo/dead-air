@@ -29,7 +29,12 @@ export const SCHEMA = [
   ['slow hunt (60% speed)', 'slowHunt', 'bool', false], ['no-chase (it surfaces but stands still)', 'noChase', 'bool', false],
 ];
 
-export const defaults = () => Object.fromEntries(SCHEMA.filter((r) => r[1]).map((r) => [r[1], r[3]]));
+// People who ask their system for reduced motion get gentler defaults (they can turn anything back on).
+const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const defaults = () => ({
+  ...Object.fromEntries(SCHEMA.filter((r) => r[1]).map((r) => [r[1], r[3]])),
+  ...(reducedMotion() ? { headBob: false, smear: 0.3, grain: false } : {}),
+});
 
 // hooks: { cam, hints } are owned by main; everything else is a module-level setting.
 export function apply(s, hooks = {}) {

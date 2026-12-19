@@ -147,7 +147,10 @@ bus.on('ending', ({ kind, between }) => {
   showEnding({ kind, between, labels, clipCanvas: G.clip.canvas, onDone: () => showCredits(() => { audio.reset(); titleCard(); }) });
 });
 
-if (q.has('models')) { setInternalResolution(960, 720); sheet = modelSheet(q.get('only'), +(q.get('page') ?? 0)); fade.style.opacity = 0; }
+// touch-only devices cannot play this: say so instead of showing a dead game
+const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+if (touchOnly) showMenu('LAST ON THE LIST', ['this game needs a desktop browser', 'keyboard and mouse'], []);
+else if (q.has('models')) { setInternalResolution(960, 720); sheet = modelSheet(q.get('only'), +(q.get('page') ?? 0)); fade.style.opacity = 0; }
 else titleCard(); // ?flat= still needs one click (for audio); the START card does that
 
 const PICK = {
