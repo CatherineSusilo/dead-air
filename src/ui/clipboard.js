@@ -88,9 +88,9 @@ export function createClipboard(level) {
         if (r.stroke < 1) { g.strokeStyle = hex(PALETTE.pencil); g.lineWidth = 2; g.beginPath(); g.moveTo(4, y - 3); g.lineTo(4 + (W - 8) * r.stroke, y - 5); g.stroke(); }
         if (r.scribble) { g.strokeStyle = '#7a2a24'; g.lineWidth = 1; g.beginPath(); for (let k = 0; k < 14; k++) g.lineTo(6 + k * 10.5, y - 3 + (k % 2 ? 4 : -4)); g.stroke(); }
         if (r.tap) { g.fillStyle = hex(PALETTE.pencil); g.fillRect(W - 12, y - 8, 3, 3); g.fillRect(W - 8, y - 5, 3, 3); }
-        if (isTarget) {
-          g.strokeStyle = hex(PALETTE.pencil); g.lineWidth = 1.5; g.beginPath(); g.moveTo(10, y + 2); g.lineTo(14 + w, y + 2); g.stroke();
-          const ops = ['sink', 'raise'].filter((op) => ctx.canSort(op, id));
+        if (isTarget || (ctx.hint?.id === id && ctx.hint.glyph)) {
+          if (isTarget) { g.strokeStyle = hex(PALETTE.pencil); g.lineWidth = 1.5; g.beginPath(); g.moveTo(10, y + 2); g.lineTo(14 + w, y + 2); g.stroke(); }
+          const ops = isTarget ? ['sink', 'raise'].filter((op) => ctx.canSort(op, id)) : [ctx.hint.glyph];
           ops.forEach((op, k) => {
             const gx = W - 30 + k * 13, glow = ctx.hint?.id === id && ctx.hint.glyph === op ? 0.5 + 0.5 * Math.sin(time * 7) : 0;
             g.fillStyle = glow ? `rgba(224,160,64,${0.5 + glow * 0.5})` : hex(PALETTE.paper);

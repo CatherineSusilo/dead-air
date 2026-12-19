@@ -10,7 +10,7 @@ import { heldCenter, groundAt, pickupOk, deliverOk, REACH } from './carry.js';
 export function zoneAt(level, p) {
   for (const [name, z] of Object.entries(level.zones)) {
     const b = z.bounds;
-    if (b && p.x >= b[0] && p.x <= b[2] && p.z >= b[1] && p.z <= b[3]) return name;
+    if (b && p.x >= b[0] && p.x <= b[2] && p.z >= b[1] && p.z <= b[3] && (!z.y || (p.y >= z.y[0] && p.y <= z.y[1]))) return name;
   }
   return level.entry;
 }
@@ -58,6 +58,7 @@ export function createFlat({ level, world, player, cam }) {
       if (f.held && op === 'sink' && (id === f.held || id === 'HANDS')) f.drop(true);
       f.st = res.state; f.sorts++;
       const passed = res.events.find((e) => e.type === 'climbed')?.passed ?? null;
+      if (res.events.some((e) => e.type === 'surfaced')) f.huntRestore = { snap: f.history[f.history.length - 1], len: f.history.length - 1, sorts: f.sorts - 1 };
       f.anim = { t: 0, res, op, id, passed, applied: false, climbed: false };
       bus.emit('sort:start', { op, id, passed, events: res.events });
       return true;
@@ -77,6 +78,25 @@ export function createFlat({ level, world, player, cam }) {
       f.player.pos.y = 0;
       f.history.length = 0; f.sorts = 0; f.won = false; f.time = 0; f.restarts++;
       bus.emit('restart');
+    },
+
+    // Caught: back to the moment before the sort that started the hunt.
+    caughtRestore() {
+      const h = f.huntRestore;
+      if (!h) return f.restart();
+      f.restore(h.snap); f.history.length = h.len; f.sorts = h.sorts;
+      bus.emit('caught-restore');
+    },
+    // the real line under the player's feet (stairs, loft floor, ...), for how footsteps sound
+    standingOn() {
+      for (let i = 0; i < f.st.order.indexOf('YOU'); i++) {
+        const id = f.st.order[i];
+        if (id === 'IT' || id === 'FLOOR') continue;
+        for (const b of world.boxesOf(id)) {
+          if (Math.abs(b.max.y - player.pos.y) < 0.03 && player.pos.x + 0.3 > b.min.x && player.pos.x - 0.3 < b.max.x && player.pos.z + 0.3 > b.min.z && player.pos.z - 0.3 < b.max.z) return id; // footprint, not centre
+        }
+      }
+      return null;
     },
 
     pickup(id) { f.held = id; bus.emit('pickup', { id }); },
@@ -125,6 +145,7 @@ export function createFlat({ level, world, player, cam }) {
         if (!a.applied && a.t >= SWAP_AT) {
           a.applied = true; world.setState(a.res.mid); world.jitter(a.id, 0.05, 1);
           bus.emit('sort:apply', { op: a.op, id: a.id });
+          if (a.res.events.some((e) => e.type === 'hunt-ended')) bus.emit('hunt:end');
         }
         if (!a.climbed && a.t >= SWAP_AT + FEEL.itClimbDelay) {
           a.climbed = true; world.setState(a.res.state);

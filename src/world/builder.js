@@ -109,6 +109,10 @@ export function buildWorld(level) {
     }
   }
 
+  if (raw.has('IT')) { // IT's box follows it; it is a target (while hunting), never a collider
+    const a = level.itAnchor;
+    boxes.set('IT', [new THREE.Box3(new THREE.Vector3(a[0] - 0.3, 0, a[2] - 0.3), new THREE.Vector3(a[0] + 0.3, 2.1, a[2] + 0.3))]);
+  }
   const groups = new Map(), its = new Map(), real = new Map();
   let always = new THREE.Group(), backdrop = new THREE.Group();
   for (const [id, loose] of raw) {
@@ -144,8 +148,17 @@ export function buildWorld(level) {
     // Colliders of every real line plus the always-real geometry.
     colliders() {
       const out = [...world.boxesOf('ALWAYS')];
-      for (let i = 0; i < world.state.order.indexOf('YOU'); i++) out.push(...world.boxesOf(world.state.order[i]));
+      for (let i = 0; i < world.state.order.indexOf('YOU'); i++) if (world.state.order[i] !== 'IT') out.push(...world.boxesOf(world.state.order[i]));
       return out;
+    },
+    lampMul: 1,
+    // Stand IT at pos, facing yaw. Its group is in world coordinates, so turn it about its anchor.
+    setPose(id, pos, yaw) {
+      const a = new THREE.Vector3(level.itAnchor[0], 0, level.itAnchor[2]);
+      offsets.set(id, pos.clone().sub(a));
+      const g = groups.get(id); if (!g) return;
+      g.rotation.y = yaw;
+      g.position.copy(pos).sub(a.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
     },
     getOffset: (id) => offsets.get(id)?.clone() ?? new THREE.Vector3(),
     setOffset(id, v) { offsets.set(id, v.clone()); place(id, v); },
@@ -172,7 +185,7 @@ export function buildWorld(level) {
         if (j.ttl-- <= 0) { jitters.delete(id); place(id, o); continue; }
         place(id, new THREE.Vector3(o.x + (Math.random() - 0.5) * j.amp, o.y + (Math.random() - 0.5) * j.amp, o.z + (Math.random() - 0.5) * j.amp));
       }
-      for (const l of lamps) l.light.intensity = lampIntensity(l.base, isReal(world.state, l.line), l.kind, t, flicker);
+      for (const l of lamps) l.light.intensity = lampIntensity(l.base, isReal(world.state, l.line), l.kind, t, flicker) * world.lampMul;
     },
   };
   world.setState(state);

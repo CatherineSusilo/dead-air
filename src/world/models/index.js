@@ -16,9 +16,17 @@ import { build as clock } from './clock.js';
 import { build as armchair } from './armchair.js';
 import { build as curtain } from './curtain.js';
 import { build as washstand } from './washstand.js';
+import { build as sofa } from './sofa.js';
+import { build as netcurtain } from './netcurtain.js';
+import { build as television } from './television.js';
+import { build as sewingtin } from './sewingtin.js';
+import { build as suitcase } from './suitcase.js';
+import { build as basket } from './basket.js';
+import { build as coatrack } from './coatrack.js';
+import { build as mirror } from './mirror.js';
 
 // The only place that knows how a model is made: swap an entry to swap the model.
-const BUILDERS = { wardrobe, shoebox, coat, rug, calendar, crate, it, fridge, kettle, table, chair, bin, towel, bed, clock, armchair, curtain, washstand };
+const BUILDERS = { wardrobe, shoebox, coat, rug, calendar, crate, it, fridge, kettle, table, chair, bin, towel, bed, clock, armchair, curtain, washstand, sofa, netcurtain, television, sewingtin, suitcase, basket, coatrack, mirror };
 
 export const modelIds = Object.keys(BUILDERS);
 export function getModel(id) {

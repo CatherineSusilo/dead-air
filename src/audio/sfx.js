@@ -43,6 +43,13 @@ export function footstep(pos = null) {
   shot({ pos, dur: 0.15, gain: 0.5, filter: ['lowpass', 170, 1.2], attack: 0.012 });
   shot({ pos, dur: 0.05, gain: 0.08, filter: ['bandpass', 1800, 1], attack: 0.004 });
 }
+// IT with nothing passed yet: bare wet paper
+export function wetPaperStep(pos) {
+  shot({ pos, bus: 'it', dur: 0.2, gain: 0.8, filter: ['bandpass', 700, 0.7], attack: 0.02 });
+  shot({ pos, bus: 'it', dur: 0.07, gain: 0.7, filter: ['lowpass', 200, 1], attack: 0.006 });
+}
+// rescued things answer your step a beat late and lower
+export function echoStep(delay = 0.22) { shot({ delay, dur: 0.18, gain: 0.3, filter: ['lowpass', 110, 1.2], attack: 0.015 }); }
 export function tap() { shot({ bus: 'ui', dur: 0.03, gain: 0.25, filter: ['bandpass', 1500, 2], attack: 0.002 }); }
 export function scribble() { for (let i = 0; i < 5; i++) shot({ bus: 'ui', delay: i * 0.04, dur: 0.05, gain: 0.14, filter: ['bandpass', 3000, 1.5], attack: 0.01 }); }
 export function crateLid(pos) { shot({ pos, dur: 0.22, gain: 0.45, filter: ['lowpass', 500, 1], attack: 0.006 }); shot({ pos, dur: 0.08, gain: 0.2, filter: ['bandpass', 1200, 1.2], delay: 0.04 }); }

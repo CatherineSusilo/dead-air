@@ -36,8 +36,9 @@ function analyse(buf) {
   return { peak: +dB(peak).toFixed(1), rms: +dB(Math.sqrt(sum / n)).toFixed(1), loudest50msVsPrev2s: Math.round(worst), spectrumDb: { '<150': band(20, 150), '150-800': band(150, 800), '800-3k': band(800, 3000), '>3k': band(3000, 16000) } };
 }
 
-export async function measure(G, states, evt = { id: 'WARDROBE', op: 'sink', passed: 'CALENDAR' }) {
+export async function measure(G, states, evt = { id: 'WARDROBE', op: 'sink', passed: 'CALENDAR' }, extra = null) {
   const rows = [];
+  G.mix?.dispose(); // the live mix would otherwise answer the same events on the wrong context
   for (const [name, st] of states) {
     for (const only of ['all', ...BUSES]) {
       const off = new OfflineAudioContext(2, 44100 * SECS, 44100);
@@ -45,7 +46,9 @@ export async function measure(G, states, evt = { id: 'WARDROBE', op: 'sink', pas
       if (only !== 'all') for (const b of BUSES) if (b !== only) audio.bus[b].disconnect();
       G.flat.st = st; G.world.setState(st);
       const mix = createMix({ level: G.level, world: G.world, flat: G.flat, cam: G.cam ?? G.player.cam });
-      if (evt) { events.emit('sort:start', { id: evt.id, op: evt.op }); events.emit('sort:apply', { op: evt.op, id: evt.id }); events.emit('sort:climb', { passed: evt.passed }); }
+      if (evt) { events.emit('sort:start', { id: evt.id, op: evt.op }); events.emit('sort:apply', { op: evt.op, id: evt.id }); events.emit('sort:climb', { passed: evt.passed, events: [] }); }
+      // at(seconds, fn): run fn at that moment of the offline render (so things can happen after the 1 s cut)
+      extra?.(events, (sec, fn) => { off.suspend(Math.ceil(sec * 44100 / 128) * 128 / 44100).then(() => { fn(); off.resume(); }); });
       const r = analyse(await off.startRendering());
       mix.dispose(); rows.push({ state: name, bus: only, ...r });
     }

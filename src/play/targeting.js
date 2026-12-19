@@ -13,7 +13,7 @@ export function lookCandidate(cam, world, level, { lit = true } = {}) {
   const occluders = world.colliders();
   let best = null;
   for (const l of level.lines) {
-    if (!OUTLINED.has(l.kind)) continue;
+    if (!OUTLINED.has(l.kind) && !(l.id === 'IT' && order.indexOf('IT') < you)) continue;
     const real = order.indexOf(l.id) < you;
     for (const b of world.boxesOf(l.id)) {
       const c = b.getCenter(new THREE.Vector3()), d = c.distanceTo(o), r = b.getSize(new THREE.Vector3()).length() / 2;

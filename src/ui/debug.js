@@ -4,15 +4,15 @@ import { modelIds, getModel } from '../world/models/index.js';
 import { bakeModel } from '../world/builder.js';
 
 // ?models=1 : every model, normal (top row) and as ITS (bottom row), in the game's renderer.
-// ?models=1&only=wardrobe zooms on one.
-export function modelSheet(only) {
+// ?models=1&only=wardrobe zooms on one; &page=N pages through them (9 a page).
+export function modelSheet(only, page = 0) {
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xa0a088, 1.6));
   const key = new THREE.PointLight(PALETTE.fluor, 60, 40, 1.2); key.position.set(-2, 4, 8); scene.add(key);
   // a pale backdrop so ink reads against it
   const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshBasicMaterial({ color: 0x4a4c42 }));
   back.position.set(0, -1.6, -1.2); scene.add(back);
-  const ids = only ? [only] : modelIds;
+  const PER = 9, ids = only ? [only] : modelIds.slice(page * PER, page * PER + PER);
   const gap = 1.5;
   ids.forEach((id, i) => {
     const x = (i - (ids.length - 1) / 2) * gap;

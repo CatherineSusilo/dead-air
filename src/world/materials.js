@@ -92,6 +92,19 @@ const TEX = {
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(32 + Math.sin(a) * 24, 32 - Math.cos(a) * 24); g.lineTo(32 + Math.sin(a) * 29, 32 - Math.cos(a) * 29); g.stroke(); }
     g.beginPath(); g.moveTo(32, 32); g.lineTo(32, 12); g.moveTo(32, 32); g.lineTo(44, 38); g.stroke();
   }),
+  net: () => canvasTex(64, (g, s) => {
+    g.fillStyle = '#b8b4a0'; g.fillRect(0, 0, s, s);
+    g.fillStyle = 'rgba(30,30,24,.55)'; for (let y = 2; y < s; y += 6) for (let x = (y / 6 % 2) * 3; x < s; x += 6) g.fillRect(x, y, 2, 2);
+  }),
+  wicker: () => canvasTex(64, (g, s) => {
+    speckle(g, s, '#9a7a4a', 120, ['#7a5a2e', '#b89a62'], 2);
+    g.strokeStyle = 'rgba(50,30,10,.5)'; for (let y = 0; y < s; y += 6) { g.beginPath(); g.moveTo(0, y); g.lineTo(s, y + 2); g.stroke(); }
+  }),
+  glass: () => canvasTex(64, (g, s) => {
+    g.fillStyle = '#6a7470'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(210,220,210,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(6, 52); g.lineTo(26, 6); g.stroke();
+    g.fillStyle = 'rgba(20,24,20,.3)'; g.fillRect(0, 44, s, 20);
+  }),
   scrawl: () => canvasTex(64, (g, s) => {
     g.fillStyle = '#13110f'; g.fillRect(0, 0, s, s);
     g.strokeStyle = '#2c2a30'; g.lineWidth = 1;

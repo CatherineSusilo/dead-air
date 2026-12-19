@@ -30,7 +30,7 @@ export function createMix({ level, world, flat, cam }) {
   const set = (p, v, tc = 0.3) => p.setTargetAtTime(v, c.currentTime, tc);
 
   function mixState() {
-    const st = flat.st, b = buffer(st), hunting = isHunting(st), zero = b === 0 && !hunting;
+    const st = flat.st, b = buffer(st), zero = b === 0; // a hunt is buffer 0 too: only footsteps, breath and pencil
     const tone = 0.05;
     set(bedG.gain, zero ? 0 : (b === 1 ? tone * 0.5 : tone), zero ? 0.7 : 0.3); // 2 s fade at buffer 0
     set(bedLP.frequency, b === 2 ? 1200 : 6000);
@@ -68,11 +68,31 @@ export function createMix({ level, world, flat, cam }) {
     caption(`a page ticks, ${direction(cam, p)}`);
     mixState();
   });
+  // IT: the room cuts for 1 s, a second voice reads "you", then its footsteps are cut from the last voice it passed
+  on('it:surface', ({ pos }) => {
+    const p = new THREE.Vector3(pos.x, 1.2, pos.z);
+    audio.duck(1.0); say('you', { voice: 2, pos: p, delay: 1.05 }); // just after the 1 s cut, so it is heard
+    caption('the room goes quiet', 1400); caption(`something reads: "you", ${direction(cam, p)}`, 2200); mixState();
+  });
+  let steps = 0;
+  on('it:hunt', () => { steps = 0; });
+  on('it:step', ({ pos }) => {
+    const p = new THREE.Vector3(pos.x, 0.1, pos.z), from = lastPassed && level.voices?.[lastPassed];
+    if (!(from && voices.grain(lastPassed, p))) sfx.wetPaperStep(p);
+    if (steps++ % 4 === 0) caption(`footsteps like ${from ? (from.sound ?? label[lastPassed]) : 'wet paper'}, ${direction(cam, p)}`, 2200);
+  });
+  on('hunt:end', () => { caption('it goes back under'); mixState(); });
+  on('caught', () => caption('ink'));
   on('refuse', ({ reason }) => { if (reason === 'wont-fit') { sfx.scribble(); caption('pencil scribbles: it won\'t fit'); } else { sfx.tap(); caption('pencil taps'); } });
   on('deliver', () => { sfx.crateLid(world.taggedBoxes('crate')[0].getCenter(new THREE.Vector3())); sfx.pencil(); caption('crate lid, pencil crosses a line off'); });
   on('pickup', () => caption('you lift it'));
-  for (const ev of ['undo', 'restart', 'fall-restore']) on(ev, () => { lastPassed = null; mixState(); });
-  on('step', () => { if (insideSunk()) sfx.rustle(); else if (isReal(flat.st, 'FLOOR')) sfx.footstep(); });
+  for (const ev of ['undo', 'restart', 'fall-restore', 'caught-restore']) on(ev, () => { lastPassed = null; mixState(); });
+  on('step', () => {
+    if (insideSunk()) { sfx.rustle(); return; }
+    if (isReal(flat.st, 'FLOOR') || flat.standingOn()) sfx.footstep();
+    const on_ = flat.standingOn(); // rescued things answer your step a beat late and lower
+    if (on_ && flat.st.stained.includes(on_)) { sfx.echoStep(); caption(`${label[on_]} answers a beat late, under you`, 1800); }
+  });
 
   mixState();
   return {

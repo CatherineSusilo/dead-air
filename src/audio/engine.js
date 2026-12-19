@@ -67,6 +67,8 @@ class Engine {
   }
   // a new flat gets a clean graph: nothing from the last one keeps sounding
   reset() { this.ctx?.close?.(); this.ctx = null; this.bus = {}; this.start(); }
+  // Surfacing: everything cuts for `sec`, then returns.
+  duck(sec) { const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.02); g.setTargetAtTime(this.vol.master, t + sec, 0.15); }
   pause() { this.ctx?.suspend(); }
   resume() { this.ctx?.resume(); }
 }

@@ -34,6 +34,8 @@ const GEN = {
   metalTicks: () => make((d, sr) => { const r = rand(23); for (let k = 0; k < 7; k++) click(d, Math.floor(r() * (d.length - 3000)), sr, 0.3 + r() * 0.3, 1200 + r() * 600, 2500, 0.012); }),
   // rattle of rings / springs settling
   rattle: () => make((d, sr) => { const r = rand(31); for (let k = 0; k < 14; k++) click(d, Math.floor(r() * (d.length - 3000)), sr, 0.12 + r() * 0.15, 5200 + r() * 1500, 7000, 0.004); }),
+  // old sofa springs settling: low twangs
+  springs: () => make((d, sr) => { const r = rand(41); for (let k = 0; k < 6; k++) { const at = Math.floor(r() * (d.length - 14000)), f = 210 + r() * 160; for (let i = 0; i < 12000; i++) { const t = i / sr, e = Math.exp(-t * 14), ph = 2 * Math.PI * (f + 40 * Math.exp(-t * 9)) * t; d[at + i] += 0.3 * e * (Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.25 * Math.sin(3.01 * ph)); } } }),
   // the neighbour's room tone through a wall
   murmur: (root) => make((d, sr, n) => { let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr; lp += 0.05 * ((Math.random() * 2 - 1) - lp); d[i] = 0.35 * Math.sin(2 * Math.PI * root * t) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 0.25 * t)) + lp * 0.8; } }),
   draught: () => make((d, sr, n) => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const x = Math.random() * 2 - 1; a += 0.03 * (x - a); b += 0.4 * (a - b); d[i] = b * (0.6 + 0.4 * Math.sin(2 * Math.PI * i / sr * 0.25)); } }),
@@ -73,15 +75,25 @@ export function createVoices(level, world) {
     const itPan = audio.spatial(level.itAnchor); const itSend = c.createGain(); itSend.gain.value = 0;
     lvl.connect(itSend).connect(itPan); itPan.connect(audio.bus.it);
     src.start(); rsrc.start(); lfo.start(); rl.start();
-    voices.set(l.id, { spec, src, lp, lvl, lfoDepth, rg, pan, to, rev_send, ghost, itSend, behind: 1 });
+    voices.set(l.id, { spec, buf, src, lp, lvl, lfoDepth, rg, pan, to, rev_send, ghost, itSend, behind: 1 });
   }
 
   const set = (p, v, tc = RAMP) => p.setTargetAtTime(v, c.currentTime, tc);
   return {
     voices,
+    // One footstep cut from a line's own voice (sofa springs, kettle ticks, curtain rings), played from IT.
+    grain(id, pos) {
+      const v = voices.get(id); if (!v) return false;
+      const t = c.currentTime, src = c.createBufferSource(); src.buffer = v.buf; src.playbackRate.value = 0.8;
+      const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v.spec.gain * 4.5, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      const p = audio.spatial(pos); src.connect(lp).connect(g).connect(p); p.connect(audio.bus.it);
+      src.start(t, Math.random() * (v.buf.duration - 0.4)); src.stop(t + 0.3);
+      return true;
+    },
     // Retarget every voice from the list. `lastPassed` = the line IT passed last; `cam` for the behind-you filter.
     update(st, cam, lastPassed) {
-      const buf0 = buffer(st) === 0 && !isHunting(st) ? 0 : 1; // buffer 0: only IT's last line and the player remain
+      const buf0 = buffer(st) === 0 ? 0 : 1; // buffer 0: only IT's last line and the player remain
       const drift = Math.max(0, 3 - buffer(st)) * 13; // up to 40 cents apart at buffer 0
       for (const [id, v] of voices) {
         const p = voiceParams(st, id); if (!p) continue;

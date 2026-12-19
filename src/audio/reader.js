@@ -18,7 +18,7 @@ export function say(name, { voice = 1, pos = null, delay = 0 } = {}) {
   }
   const t0 = c.currentTime + delay;
   const pitch = (voice === 1 ? 104 : 128) * (1 + (Math.random() - 0.5) * 0.06); // +-3%
-  const level = (voice === 1 ? 0.22 : 0.3) * db((Math.random() - 0.5) * 4);      // +-2 dB
+  const level = (voice === 1 ? 0.22 : 0.55) * db((Math.random() - 0.5) * 4);      // +-2 dB
   const dest = c.createGain(); dest.gain.value = level;
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = voice === 1 ? 2600 : 3400;
   dest.connect(lp);
