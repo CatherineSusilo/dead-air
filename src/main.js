@@ -42,8 +42,9 @@ const fade = document.getElementById('fade'), ink = document.getElementById('ink
 const hud = q.has('debug') ? createDebugHud(renderer) : null;
 const targeter = createTargeter(), hints = createHints();
 let G = null, mode = 'title', sheet = null, tClock = 0, sel = 0, clipUp = false, leaveHeld = 0;
-let huntHint = null, ending = false, controlsT = 0;
+let huntHint = null, ending = false, controlsT = 0, wasRaised = false, lastHint = null;
 const controlsEl = document.getElementById('controls'), promptEl = document.getElementById('prompt');
+const RAISED = '<b>scroll</b>: choose a line &nbsp; <b>Q</b>: sink it &nbsp; <b>E</b>: raise it &nbsp; (lines above <b>you</b> are real, lines below are not)';
 const CONTROLS = '<b>WASD</b> move &nbsp; <b>mouse</b> look &nbsp; <b>Q</b> sink the thing you look at &nbsp; <b>E</b> raise it &nbsp; <b>click</b> pick up / put down &nbsp; <b>hold Tab</b> big clipboard &nbsp; <b>Z</b> undo &nbsp; <b>R</b> restart<br>goal: carry the <b>circled</b> things back to the crate';
 
 // ---- settings and progress (storage may throw: save.js copes) ----
@@ -154,9 +155,12 @@ const PICK = {
   dark: 'too dark to find it: raise the light', hands: 'your hands are under paper: raise them with <b>E</b>',
   blocked: "you can't get to it yet: sink what's in the way with <b>Q</b>",
 };
-function promptFor(flat, look) {
+function promptFor(flat, look, level) {
   if (flat.held) return flat.atCrate() ? (isHunting(flat.st) ? 'the crate lid is shut while it is behind you' : '<b>click</b>: put it in the crate') : '<b>click</b>: put it down &nbsp; (take it to the crate)';
-  if (!look) return '';
+  if (!look) { // in the dark nothing can be looked at: say how to get light
+    const lamp = level.lines.find((l) => l.kind === 'lamp' && !isReal(flat.st, l.id));
+    return !flat.lit() && lamp ? `too dark to see: hold <b>Tab</b>, then press <b>E</b> to raise <b>${lamp.label}</b>` : '';
+  }
   const st = flat.pickState(look);
   if (st) return PICK[st];
   const real = isReal(flat.st, look);
@@ -181,14 +185,22 @@ renderer.setAnimationLoop(() => {
     if (settings.clipboard === 'toggle' && press) clipUp = !clipUp;
     const raised = fin.moment || (settings.clipboard === 'toggle' ? clipUp : input.held('Tab') || input.buttons.has(2));
     const lines = level.lines.filter((l) => l.id !== 'YOU');
+    if (raised && !wasRaised) { // opening the clipboard: start on the line the game wants (the hint, or the lamp in a dark room)
+      const lamp = level.lines.find((l) => l.kind === 'lamp' && !isReal(flat.st, l.id));
+      const want = lastHint?.id ?? (!flat.lit() && lamp ? lamp.id : null), at = lines.findIndex((l) => l.id === want);
+      if (at >= 0) sel = at;
+    }
+    wasRaised = raised;
     if (raised) sel = Math.max(0, Math.min(lines.length - 1, sel + input.wheel));
     const look = targeter.update(dt, lookCandidate(cam, world, level, { lit: flat.lit() }));
     const target = fin.moment ? 'LIST' : raised ? lines[Math.max(0, Math.min(lines.length - 1, sel))].id : look; // only THE LIST at the street door
     flat.target = look; flat.raised = raised;
     // the controls stay up until your first sort (or 40 s), and step aside for the big clipboard
-    controlsT -= dt; controlsEl.innerHTML = CONTROLS; controlsEl.style.opacity = controlsT > 0 && flat.sorts === 0 && !raised ? 1 : 0;
+    controlsT -= dt;
+    controlsEl.innerHTML = raised ? RAISED : CONTROLS;
+    controlsEl.style.opacity = raised ? 1 : controlsT > 0 && flat.sorts === 0 ? 1 : 0;
     // what you can do with the thing under the reticle, in plain words
-    promptEl.innerHTML = raised || fin.moment ? '' : promptFor(flat, look);
+    promptEl.innerHTML = raised || fin.moment ? '' : promptFor(flat, look, level);
     const can = (op, id) => id !== 'YOU' && canSort(flat.st, op, id, { overlaps: flat.overlaps, listOpen: flat.listOpen }).ok;
     if (input.hit('KeyQ') && target) flat.request('sink', target);
     if (input.hit('KeyE') && target && !fin.moment) flat.request('raise', target);
@@ -207,6 +219,7 @@ renderer.setAnimationLoop(() => {
     // hints: the ladder, on the clipboard. A hunt or a closed menu pauses it.
     const ladder = hints.update(dt, level, flat);
     const hint = fin.moment ? { id: 'LIST', glyph: 'sink', pulse: true } : huntHint ?? ladder;
+    lastHint = hint;
     // "leave this flat": hold L for a second once it is offered
     leaveHeld = ladder?.leave && input.held('KeyL') ? leaveHeld + dt : 0;
     if (leaveHeld > 1) { store.markSkipped(level.id); document.exitPointerLock?.(); advance(level.id); }
