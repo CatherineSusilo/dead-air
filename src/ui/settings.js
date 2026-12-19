@@ -18,6 +18,7 @@ export const SCHEMA = [
   ['resolution', 'resolution', 'select', 240, [[240, '240p'], [360, '360p'], [480, '480p']]],
   ['field of view', 'fov', 'range', 70, 60, 90, 1],
   ['Controls', null],
+  ['crosshair dot', 'crosshair', 'bool', true],
   ['sensitivity', 'sensitivity', 'range', 1, 0.3, 2.5, 0.1], ['invert Y', 'invertY', 'bool', false],
   ['clipboard', 'clipboard', 'select', 'hold', [['hold', 'hold'], ['toggle', 'toggle']]],
   ['Sound', null],

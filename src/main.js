@@ -43,7 +43,7 @@ const hud = q.has('debug') ? createDebugHud(renderer) : null;
 const targeter = createTargeter(), hints = createHints();
 let G = null, mode = 'title', sheet = null, tClock = 0, sel = 0, clipUp = false, leaveHeld = 0;
 let huntHint = null, ending = false, controlsT = 0, wasRaised = false, lastHint = null;
-const controlsEl = document.getElementById('controls'), promptEl = document.getElementById('prompt');
+const reticleEl = document.getElementById('reticle'), controlsEl = document.getElementById('controls'), promptEl = document.getElementById('prompt');
 const RAISED = '<b>scroll</b>: choose a line &nbsp; <b>Q</b>: sink it &nbsp; <b>E</b>: raise it &nbsp; (lines above <b>you</b> are real, lines below are not)';
 const CONTROLS = '<b>WASD</b> move &nbsp; <b>mouse</b> look &nbsp; <b>Q</b> sink the thing you look at &nbsp; <b>E</b> raise it &nbsp; <b>click</b> pick up / put down &nbsp; <b>hold Tab</b> big clipboard &nbsp; <b>Z</b> undo &nbsp; <b>R</b> restart<br>goal: carry the <b>circled</b> things back to the crate';
 
@@ -84,7 +84,7 @@ function openSettings(back) {
   showSettings(settingsRoot(), settings, (s) => { settings = s; applyAll(); store.save({ settings }); }, back);
 }
 function titleCard() {
-  mode = 'title'; if (G) { audio.resume(); G.clip.setVisible(false); }
+  mode = 'title'; reticleEl.style.display = 'none'; if (G) { audio.resume(); G.clip.setVisible(false); }
   const saved = store.load(), next = store.nextToPlay(ids);
   showMenu('LAST ON THE LIST', ['headphones recommended', 'about 15 minutes', 'WASD move · mouse look · Q sink · E raise · click pick up · Tab clipboard'], [
     ['START', () => startFlat(q.get('flat') ?? 'f1')],
@@ -103,7 +103,7 @@ function flatsCard() {
 }
 function resume() { audio.resume(); hideMenu(); canvas.requestPointerLock?.(); mode = 'play'; }
 function pauseCard() {
-  mode = 'pause'; audio.pause();
+  mode = 'pause'; audio.pause(); reticleEl.style.display = 'none';
   showMenu('listed', ['Esc'], [
     ['RESUME', resume],
     ['RESTART THIS FLAT', () => { G.flat.restart(); hints.forget(); resume(); }],
@@ -202,6 +202,9 @@ renderer.setAnimationLoop(() => {
     controlsEl.innerHTML = raised ? RAISED : CONTROLS;
     controlsEl.style.opacity = raised ? 1 : controlsT > 0 && flat.sorts === 0 ? 1 : 0;
     // what you can do with the thing under the reticle, in plain words
+    // the dot: where you are pointing; it lights up when there is something there
+    reticleEl.style.display = settings.crosshair && !raised && !fin.moment ? 'block' : 'none';
+    reticleEl.classList.toggle('on', !!look || flat.atCrate());
     promptEl.innerHTML = raised || fin.moment ? '' : promptFor(flat, look, level);
     const can = (op, id) => id !== 'YOU' && canSort(flat.st, op, id, { overlaps: flat.overlaps, listOpen: flat.listOpen }).ok;
     if (input.hit('KeyQ')) target ? flat.request('sink', target) : bus.emit('refuse', { op: 'sink', id: null, reason: 'notarget' });

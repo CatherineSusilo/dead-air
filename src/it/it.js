@@ -9,30 +9,39 @@ import { moveHoriz, moveVert } from '../player/collision.js';
 
 export const itSettings = { slow: false, noChase: false }; // slow hunt = 60% speed; no-chase: it surfaces but stands still
 
-const BASE = 1.2, PER_CLIMB = 0.2, SURFACE_TIME = 1.0, REACH_DIST = 0.9, REACH_TIME = 0.6, CAUGHT_TIME = 0.7, STEP = 0.75;
+const BASE = 1.2, PER_CLIMB = 0.2, SURFACE_TIME = 1.0, REACH_DIST = 0.8, REACH_DY = 0.5, REACH_TIME = 0.6, CAUGHT_TIME = 0.7, STEP = 0.75;
 
 export function createIt({ level, world, flat, player }) {
   const anchor = new THREE.Vector3(level.itAnchor[0], level.itAnchor[1], level.itAnchor[2]);
   const pos = { x: anchor.x, y: anchor.y, z: anchor.z }, vel = { y: 0 };
   const it = { state: 'LISTED', pos, firstHunt: true };
-  let t = 0, climbs = 0, reach = 0, stepAcc = 0, yaw = 0, sway = 0, speed0 = BASE;
+  let t = 0, climbs = 0, reach = 0, stepAcc = 0, yaw = 0, sway = 0, speed0 = BASE, walked = 0;
 
   const horiz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const pose = () => world.setPose('IT', new THREE.Vector3(pos.x, pos.y, pos.z), yaw);
+  // it bleeds up from the floor while surfacing, and bobs and sways as it walks (it never just appears)
+  const pose = () => {
+    const rise = it.state === 'SURFACING' ? 1 - Math.max(0, t / SURFACE_TIME) : 1, e = 1 - (1 - rise) ** 3;
+    const step = Math.sin(walked * Math.PI / STEP);
+    world.setPose('IT', new THREE.Vector3(pos.x, pos.y + Math.abs(step) * 0.05, pos.z), yaw, Math.max(0.02, e), 1 + (1 - e) * 0.8, step * 0.03);
+  };
+  const forward = () => ({ x: -Math.sin(player.yaw ?? 0), z: -Math.cos(player.yaw ?? 0) });
+  const inView = (x, z) => { const f = forward(), dx = x - player.pos.x, dz = z - player.pos.z, d = Math.hypot(dx, dz) || 1; return (f.x * dx + f.z * dz) / d > 0.45; };
   const face = () => { yaw = Math.atan2(player.pos.x - pos.x, player.pos.z - pos.z); };
 
   function surface() {
     const hunt = level.hunt ?? {};
     const minDist = it.firstHunt ? (hunt.minDist ?? 3) : 3;
-    let start = [anchor.x, anchor.z];
-    if (horiz({ x: start[0], z: start[1] }, player.pos) < minDist) {
-      // too close: start from the farthest spawn point instead
-      const far = (level.itSpawns ?? []).map((s) => [s, horiz({ x: s[0], z: s[1] }, player.pos)]).sort((a, b) => b[1] - a[1])[0];
-      if (far) start = far[0];
-    }
+    // start at the anchor if it is far enough; otherwise from a spawn point at least minDist away,
+    // preferring one you cannot see (so it comes from behind you, not out of thin air in front of you)
+    const spots = [[anchor.x, anchor.z], ...(level.itSpawns ?? [])].map((c) => ({ c, d: horiz({ x: c[0], z: c[1] }, player.pos) }));
+    const far = spots.filter((sp) => sp.d >= minDist);
+    const hidden = far.filter((sp) => !inView(sp.c[0], sp.c[1]));
+    const pool = hidden.length ? hidden : far;
+    // the anchor wins if it qualifies (the scare is built around it); else the farthest qualifying spot; else the farthest there is
+    const start = (pool.find((sp) => sp.c === spots[0].c) ?? (pool.length ? pool : spots).slice().sort((a, b) => b.d - a.d)[0]).c;
     pos.x = start[0]; pos.z = start[1]; pos.y = anchor.y; vel.y = 0;
     speed0 = it.firstHunt && hunt.speed ? hunt.speed : BASE;
-    it.firstHunt = false; climbs = 0; reach = 0; stepAcc = 0; t = SURFACE_TIME; sway = 2;
+    it.firstHunt = false; climbs = 0; reach = 0; stepAcc = 0; walked = 0; t = SURFACE_TIME; sway = 2;
     it.state = 'SURFACING'; world.lampMul = 0.3; face(); pose();
     bus.emit('it:surface', { pos });
   }
@@ -70,11 +79,12 @@ export function createIt({ level, world, flat, player }) {
         if (d > 0.05 && sp > 0) {
           const dx = (player.pos.x - pos.x) / d * sp * dt, dz = (player.pos.z - pos.z) / d * sp * dt, ox = pos.x, oz = pos.z;
           moveHoriz(pos, dx, dz, boxes); moveVert(pos, vel, dt, boxes);
-          stepAcc += Math.hypot(pos.x - ox, pos.z - oz);
+          const moved = Math.hypot(pos.x - ox, pos.z - oz); stepAcc += moved; walked += moved;
           if (stepAcc >= STEP) { stepAcc -= STEP; bus.emit('it:step', { pos }); }
         }
         pose();
-        if (d < REACH_DIST && Math.abs(pos.y - player.pos.y) < 1.2) {
+        // reach is real 3D: a thing on a lower step, or under the loft, is not touching you
+        if (d < REACH_DIST && Math.abs(pos.y - player.pos.y) < REACH_DY) {
           it.state = 'REACHING'; reach += dt;
           if (reach >= REACH_TIME) { it.state = 'CAUGHT'; t = CAUGHT_TIME; bus.emit('caught'); }
         } else { it.state = 'HUNTING'; reach = 0; }

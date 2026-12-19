@@ -26,7 +26,7 @@ export default {
   target: { sorts: 2, huntFree: false },
   start: { pos: [0, 1.6, 1.4], yaw: 0 },
   hunt: { speed: 1.0, minDist: 4 },                 // the first hunt is slower and starts well away
-  itSpawns: [[-1.6, 1.6], [1.6, 1.6]],               // used when its anchor would be too close
+  itSpawns: [[0.05, 3.6], [-1.6, 1.6], [1.6, 1.6]],               // used when its anchor would be too close
   itCurtain: 'NETCURTAIN',
   voices: {
     LIGHT: { gen: 'buzz', arg: 87.5, gain: 0.08, tonal: true, sound: 'a bare bulb' },

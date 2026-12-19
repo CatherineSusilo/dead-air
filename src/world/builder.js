@@ -153,12 +153,14 @@ export function buildWorld(level) {
     },
     lampMul: 1,
     // Stand IT at pos, facing yaw. Its group is in world coordinates, so turn it about its anchor.
-    setPose(id, pos, yaw) {
+    setPose(id, pos, yaw, sy = 1, sxz = 1, sway = 0) {
       const a = new THREE.Vector3(level.itAnchor[0], level.itAnchor[1], level.itAnchor[2]);
       offsets.set(id, pos.clone().sub(a));
       const g = groups.get(id); if (!g) return;
-      g.rotation.y = yaw;
-      g.position.copy(pos).sub(a.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
+      g.rotation.y = yaw; g.scale.set(sxz, sy, sxz);
+      // turn and scale about the anchor, then stand it at pos (sway = sideways step, perpendicular to facing)
+      const Y = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(sway);
+      g.position.copy(pos).add(side).sub(a.clone().multiply(new THREE.Vector3(sxz, sy, sxz)).applyAxisAngle(Y, yaw));
     },
     getOffset: (id) => offsets.get(id)?.clone() ?? new THREE.Vector3(),
     setOffset(id, v) { offsets.set(id, v.clone()); place(id, v); },
