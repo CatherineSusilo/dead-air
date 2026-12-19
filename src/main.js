@@ -42,7 +42,9 @@ const fade = document.getElementById('fade'), ink = document.getElementById('ink
 const hud = q.has('debug') ? createDebugHud(renderer) : null;
 const targeter = createTargeter(), hints = createHints();
 let G = null, mode = 'title', sheet = null, tClock = 0, sel = 0, clipUp = false, leaveHeld = 0;
-let huntHint = null, ending = false;
+let huntHint = null, ending = false, controlsT = 0;
+const controlsEl = document.getElementById('controls');
+const CONTROLS = '<b>WASD</b> move &nbsp; <b>mouse</b> look &nbsp; <b>Q</b> sink the thing you look at &nbsp; <b>E</b> raise it &nbsp; <b>click</b> pick up / put down &nbsp; <b>hold Tab</b> big clipboard &nbsp; <b>Z</b> undo &nbsp; <b>R</b> restart<br>goal: carry the <b>circled</b> things back to the crate';
 
 // ---- settings and progress (storage may throw: save.js copes) ----
 let settings = { ...defaults(), ...store.load().settings };
@@ -53,7 +55,7 @@ const flicker = () => settings.flicker;
 async function startFlat(id) {
   if (G) { G.clip.dispose(); G.mix.dispose(); G.it.dispose(); G.fin.dispose(); audio.reset(); } else audio.start();
   applyAll(); readerSettings.muted = false;
-  huntHint = null; ending = false; clipUp = false; leaveHeld = 0; ink.style.opacity = 0; hints.forget();
+  controlsT = 40; huntHint = null; ending = false; clipUp = false; leaveHeld = 0; ink.style.opacity = 0; hints.forget();
   const level = byId[id] ?? byId.f1;
   await preloadLevel(level); // generated audio, if any (a no-op when none is listed)
   for (const o of [...hands.children]) hands.remove(o);
@@ -66,7 +68,7 @@ async function startFlat(id) {
   const fin = createFinale({ level, flat, player });
   G = { level, world, player, flat, clip, mix, it, fin, cam };
   for (const s of (q.get('sink') ?? '').split(',').filter(Boolean)) flat.request('sink', s);
-  hideMenu(); canvas.requestPointerLock?.();
+  hideMenu(); canvas.requestPointerLock?.(); clip.setVisible(true);
   mode = 'play';
   // black, a pencil sound, fade in at the door
   fade.style.transition = 'none'; fade.style.opacity = 1; void fade.offsetWidth;
@@ -81,9 +83,9 @@ function openSettings(back) {
   showSettings(settingsRoot(), settings, (s) => { settings = s; applyAll(); store.save({ settings }); }, back);
 }
 function titleCard() {
-  mode = 'title'; if (G) audio.resume();
+  mode = 'title'; if (G) { audio.resume(); G.clip.setVisible(false); }
   const saved = store.load(), next = store.nextToPlay(ids);
-  showMenu('LAST ON THE LIST', ['headphones recommended', 'about 15 minutes'], [
+  showMenu('LAST ON THE LIST', ['headphones recommended', 'about 15 minutes', 'WASD move · mouse look · Q sink · E raise · click pick up · Tab clipboard'], [
     ['START', () => startFlat(q.get('flat') ?? 'f1')],
     ...(saved.cleared.length && next ? [['CONTINUE', () => startFlat(next)]] : []),
     ['FLATS', flatsCard],
@@ -170,6 +172,8 @@ renderer.setAnimationLoop(() => {
     const look = targeter.update(dt, lookCandidate(cam, world, level, { lit: flat.lit() }));
     const target = fin.moment ? 'LIST' : raised ? lines[Math.max(0, Math.min(lines.length - 1, sel))].id : look; // only THE LIST at the street door
     flat.target = look; flat.raised = raised;
+    // the controls stay up until your first sort (or 40 s), and step aside for the big clipboard
+    controlsT -= dt; controlsEl.innerHTML = CONTROLS; controlsEl.style.opacity = controlsT > 0 && flat.sorts === 0 && !raised ? 1 : 0;
     const can = (op, id) => id !== 'YOU' && canSort(flat.st, op, id, { overlaps: flat.overlaps, listOpen: flat.listOpen }).ok;
     if (input.hit('KeyQ') && target) flat.request('sink', target);
     if (input.hit('KeyE') && target && !fin.moment) flat.request('raise', target);

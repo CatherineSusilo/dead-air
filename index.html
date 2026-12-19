@@ -11,6 +11,8 @@
     #fade { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; transition: opacity 2.2s ease-out; z-index: 5; }
     #captions { position: fixed; left: 0; right: 0; bottom: 6%; text-align: center; font-size: 18px; color: #d9d2b8;
       text-shadow: 0 0 3px #000, 1px 1px 0 #000, -1px -1px 0 #000; pointer-events: none; z-index: 6; line-height: 1.5; }
+    #controls { position: fixed; left: 0; right: 0; top: 14px; text-align: center; font-size: 16px; color: #d9d2b8; text-shadow: 0 0 3px #000, 1px 1px 0 #000; pointer-events: none; z-index: 6; opacity: 0; transition: opacity .6s; }
+    #controls b { color: #e0a040; font-weight: normal; }
     #menu { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
       background: rgba(11, 13, 10, 0.88); z-index: 10; color: #d9d2b8; text-align: center; }
     #menu.on { display: flex; }
@@ -27,6 +29,7 @@
 <body>
   <div id="fade"></div>
   <div id="ink" style="position:fixed;inset:0;background:#0b0d0a;opacity:0;pointer-events:none;z-index:7"></div>
+  <div id="controls"></div>
   <div id="captions"></div>
   <div id="menu"></div>
   <div id="settings"></div>

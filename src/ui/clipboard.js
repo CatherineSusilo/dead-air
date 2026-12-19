@@ -31,7 +31,9 @@ export function createClipboard(level) {
   board.add(new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.51), new THREE.MeshBasicMaterial({ map: tex, fog: false, color: 0xa8a290 })));
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.54, 0.012), mat('darkwood')); back.position.z = -0.009; board.add(back);
   const clip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.035, 0.02), mat('metal')); clip.position.set(0, 0.255, 0.006); board.add(clip);
-  rig.add(board);
+  rig.add(board); rig.visible = false; // the board is drawn as a crisp overlay now: 3D at 240p was unreadable
+  cv.style.cssText = 'position:fixed;left:0;bottom:0;z-index:3;pointer-events:none;image-rendering:pixelated;filter:brightness(.92) contrast(1.05)';
+  document.body.appendChild(cv);
 
   const rows = new Map(); // id -> { y, from, to, t, stroke, scribble, tap }
   level.lines.forEach((l) => rows.set(l.id, { y: -40, from: -40, to: -40, t: 1, delay: 0, stroke: 1, scribble: 0, tap: 0 }));
@@ -55,7 +57,8 @@ export function createClipboard(level) {
 
   return {
     rig, canvas: cv, raisedAmount: () => raised,
-    dispose() { bus.off('sort:start', onSort); bus.off('refuse', onRefuse); },
+    dispose() { bus.off('sort:start', onSort); bus.off('refuse', onRefuse); cv.remove(); },
+    setVisible(v) { cv.style.display = v ? '' : 'none'; },
     // ctx: { st, target, hint:{id,glyph}|null, raised:bool, delivered:[], canSort:(op,id)->bool }
     update(dt, ctx) {
       time += dt;
@@ -84,7 +87,15 @@ export function createClipboard(level) {
         let w;
         if (id === 'YOU') { g.fillStyle = hex(PALETTE.pencil); g.fillRect(4, y - 9, 3, 9); w = glyphs('you', 11, y, id, 12, hex(PALETTE.pencil)); }
         else if (id === 'IT') w = glyphs('IT', 11, y, 'IT', 14, '#2a1a3a'); // not your handwriting
-        else w = glyphs(label[id], 11, y, id, 11, sunk ? '#4a4e52' : hex(PALETTE.pencil));
+        else {
+          // long names shrink to fit the paper
+          let size = 11; g.font = `${size}px "Courier New", monospace`;
+          while (size > 7 && g.measureText(label[id]).width > W - 52) { size--; g.font = `${size}px "Courier New", monospace`; }
+          w = glyphs(label[id], 11, y, id, size, sunk ? '#4a4e52' : hex(PALETTE.pencil));
+          if (level.marked.includes(id) && !ctx.delivered.includes(id)) { // a pencil circle: this is what you are here to clear
+            g.strokeStyle = '#8a3a2a'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(11 + w / 2, y - 4, w / 2 + 6, 8.5, -0.05, 0, 6.2); g.stroke();
+          }
+        }
         if (ctx.delivered.includes(id)) { g.strokeStyle = hex(PALETTE.pencil); g.lineWidth = 1.5; g.beginPath(); g.moveTo(8, y - 4); g.lineTo(12 + w, y - 5); g.stroke(); }
         if (r.stroke < 1) { g.strokeStyle = hex(PALETTE.pencil); g.lineWidth = 2; g.beginPath(); g.moveTo(4, y - 3); g.lineTo(4 + (W - 8) * r.stroke, y - 5); g.stroke(); }
         if (r.scribble) { g.strokeStyle = '#7a2a24'; g.lineWidth = 1; g.beginPath(); for (let k = 0; k < 14; k++) g.lineTo(6 + k * 10.5, y - 3 + (k % 2 ? 4 : -4)); g.stroke(); }
@@ -105,9 +116,11 @@ export function createClipboard(level) {
 
       // rest: low on the left, partly out of frame. raised: filling the view.
       const k = raised;
-      board.position.set(-0.27 + 0.27 * k, -0.21 + 0.21 * k, -0.5 + 0.1 * k);
-      board.rotation.set(-0.25 * (1 - k), 0.38 * (1 - k), 0.06 * (1 - k));
-      board.scale.setScalar(0.8 + 0.22 * k);
+      // rest: low on the left, bottom part off screen. raised: big, in the middle. Whole-number-ish scales keep pixels square.
+      const sRest = Math.max(2, Math.round(innerHeight / 330)), sUp = (innerHeight * 0.94) / H, sc = sRest + (sUp - sRest) * k;
+      const restBottom = -H * sc * 0.3, upBottom = (innerHeight - H * sc) / 2, upLeft = (innerWidth - W * sc) / 2;
+      cv.style.width = `${W * sc}px`; cv.style.height = `${H * sc}px`;
+      cv.style.left = `${14 + (upLeft - 14) * k}px`; cv.style.bottom = `${restBottom + (upBottom - restBottom) * k}px`;
     },
     // for hint dots on rows: clipboard reads them from ctx
     rowIds: () => [...rows.keys()],
