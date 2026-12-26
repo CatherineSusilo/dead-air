@@ -32,6 +32,7 @@ const vanResult = (g, style) => {
 export async function fork(g) {
   const s = g.s;
   g.checkpoint();
+  g.autosave('fork');
   g.world.home();
   g.world.view.pose = 'close';
   g.stamp('Choose where to stand.', 1, 0);
@@ -55,6 +56,15 @@ export async function fork(g) {
   return result;
 }
 
+
+// pick the free hours back up (after a reload) without replaying the fork
+export async function resumeRoom(g) {
+  g.free = true;
+  g.world.view.pose = 'close';
+  const result = await room(g);
+  g.free = false;
+  return result;
+}
 
 // ---------- the Care Round, by ear ----------
 // Four things in the room are making a sound that frightens him, and the
@@ -89,6 +99,7 @@ async function roomLoop(g) {
   const s = g.s;
   for (;;) {
     if (s.vanTriggered || s.calledVan) return vanResult(g);
+    g.autosave();
     if (s.clock >= hhmm(2) && s.clock < hhmm(2, 50) && !s.plays.check && !s.bin) {
       s.plays.check = 1;
       await g.narrate('At two the house wants its second check.', 'You have the Bin tape from the kitchen drawer. Play it to him, keep it, or put it back in the bin.');
@@ -113,16 +124,17 @@ async function roomLoop(g) {
       { id: 'door', label: 'Go to his door', primary: true },
       !s.aids && { id: 'drawer', label: 'The sideboard drawer, where the whine is' },
       { id: 'recorder', label: s.bin ? 'The deck' : 'The deck, and the Bin tape' },
-      { id: 'monitor', label: 'Press CALL OUT on the monitor' },
-      { id: 'musicbox', label: "Wind Mum's music box" },
+      { id: 'monitor', label: 'Press CALL OUT on the monitor', minor: true },
+      { id: 'musicbox', label: "Wind Mum's music box", minor: true },
       !s.round.curtains && { id: 'curtains', label: 'The curtains' },
       !s.round.mainOff && { id: 'mainswitch', label: 'The ceiling light' },
       !s.round.cloth && { id: 'tv', label: 'The television' },
       !s.round.radio && { id: 'radio', label: 'The radio' },
-      !s.round.pills && { id: 'pills', label: 'Fill the pill organiser' },
-      !s.checklist && { id: 'checklist', label: 'The care-home checklist' },
-      { id: 'sofa', label: 'Sit quietly for a while' },
-      { id: 'phone', label: 'The telephone' },
+      // the paperwork waits until the room has been quieted: the room speaks first
+      !troubleNow(s) && !s.round.pills && { id: 'pills', label: 'Fill the pill organiser' },
+      !troubleNow(s) && !s.checklist && { id: 'checklist', label: 'The care-home checklist' },
+      { id: 'sofa', label: 'Sit quietly for a while', minor: true },
+      { id: 'phone', label: 'The telephone', minor: true },
       g.world.spill.visible && { id: 'spill', label: 'Step on the loose tape' },
     ].filter(Boolean);
     const id = await g.look(items);
@@ -163,6 +175,14 @@ function finishRound(g) {
     g.ui.sound('the house settles: lamplight, and nothing talking', 4);
   }
 }
+
+// what the room says when the last scene is about to happen without it
+const READY = {
+  aids: 'He cannot hear you over the whine. Something in the sideboard drawer is still singing at the dark.',
+  answers: 'You have not answered him enough. There are phrases he has hummed that you have not met.',
+  bin: 'There is a tape in the kitchen drawer that he has never heard.',
+  round: 'The house is not settled: the room, the pills and the form.',
+};
 
 const ACTIONS = {
   curtains: (g) => round(g, 'curtains', 'curtains', () => { g.world.view.curtainsClosed = true; }),
@@ -238,7 +258,10 @@ const ACTIONS = {
       await g.narrate('The hall is longer than it should be. It always is, when he is not calm. It gets shorter the closer you stay.');
     }
     if (s.agitation < 70) g.amb.callPhrase(0, { gain: 0.12 });
-    const c = await g.modal('HIS DOOR', [s.agitation >= 70 ? 'Behind it, a stop-start pace, and the board that gives.' : 'Behind it, he hums the first phrase, and waits.'], [
+    const c = await g.modal('HIS DOOR', [
+      s.agitation >= 70 ? 'Behind it, a stop-start pace, and the board that gives.' : 'Behind it, he hums the first phrase, and waits.',
+      ...(s.answers < 3 ? ['He has not heard you answer him yet tonight. A voice at the door, now, would be a stranger\'s.'] : []),
+    ], [
       { id: 'tap', label: 'Tap twice, softly' },
       s.aids && !s.plays.aidsGiven && { id: 'aids', label: 'Give the aids to him' },
       { id: 'mum', label: "Play Mum's greeting through the monitor, then open the door", disabled: s.erased.includes('mum'), why: 'You erased it.' },
@@ -247,13 +270,20 @@ const ACTIONS = {
       { id: 'back', label: 'Step back' },
     ].filter(Boolean));
     if (c === 'tap') {
-      const r = await tapPanel(g);
+      let r = await tapPanel(g);
+      // two more goes before he settles or does not: nothing but a little calm is lost
+      for (let tries = 0; r && r !== 'soft' && tries < 2; tries++) {
+        g.agitate(r === 'hard' ? 4 : 1);
+        await g.sound('wallSlide', { pan: -0.8 }, 1.2);
+        await g.narrate(r === 'hard' ? 'Too hard. Behind the glass the shape flinches. Softly, like you are not really there.' : 'Not quite. Two taps, with a breath between them.');
+        r = await tapPanel(g);
+      }
       if (r === 'soft') {
         await g.sound('taps', { pan: -0.8 });
         g.agitate(-9);
         await goneToHim(g);
-      } else if (r === 'rushed') {
-        g.agitate(8);
+      } else if (r) {
+        g.agitate(4);
         await g.sound('pacing', { pan: -0.8 });
       }
       g.advance(4);
@@ -276,7 +306,10 @@ const ACTIONS = {
   async piano(g) {
     const s = g.s;
     g.world.focus('piano');
-    const c = await g.modal('THE PIANO', [s.answers < 6 ? `You have answered him ${s.answers} time${s.answers === 1 ? '' : 's'}.` : 'You have answered every phrase he gave you.'], [
+    const c = await g.modal('THE PIANO', [
+      s.answers < 6 ? `You have answered him ${s.answers} time${s.answers === 1 ? '' : 's'}.` : 'You have answered every phrase he gave you.',
+      ...(s.answers < 6 ? ['Mum used to say the first verse had six phrases.'] : []),
+    ], [
       s.answers < 6 && { id: 'answer', label: 'Answer his phrase' },
       { id: 'wait', label: 'Wait here for the second verse', title: 'This is the end of the night.' },
       { id: 'back', label: 'Step back' },
@@ -293,7 +326,21 @@ const ACTIONS = {
         await goneToHim(g);
       }
     }
-    if (c === 'wait') return lastScene(g);
+    if (c === 'wait') {
+      // the last scene ends the night: before it, say once what still is not in place
+      const missing = nearMisses(s).filter((k) => READY[k] && (k !== 'round' || !s.roundDone) && (k !== 'bin' || !s.bin) && (k !== 'aids' || !s.aids));
+      const key = missing.join();
+      if (missing.length && s.plays.warnedFor !== key) {
+        s.plays.warnedFor = key;
+        await g.narrate('Something in the house is not in place yet.', ...missing.map((k) => READY[k]));
+        const w = await g.choose([
+          { id: 'go', label: 'Wait for the second verse anyway', small: 'This is the end of the night.' },
+          { id: 'not', label: 'Not yet', small: 'There is still time.' },
+        ]);
+        if (w === 'not') return;
+      }
+      return lastScene(g);
+    }
   },
 
   async recorder(g) {
@@ -424,6 +471,7 @@ async function openDoor(g, { greeting }) {
   } else {
     await g.say('you_itsme');
     await g.narrate('You say it gently. He takes his hands back, politely, to think about it.');
+    await g.narrate('He thinks about it for a long time. Then he asks, politely, where Ruth has gone, and the lamp behind him goes on being a lamp.');
   }
   return conclude(g, 'door');
 }
@@ -452,7 +500,6 @@ async function lastScene(g) {
   if (c === 'rec') {
     s.rec = true;
     s.recAfterReframe = true;
-    await g.look([{ id: 'rec:rec', label: 'Press REC', primary: true }]);
     g.wear(WEAR.record);
     await g.sound('clunk', {}, 0.5);
     return conclude(g, 'recLast', { tried: true });

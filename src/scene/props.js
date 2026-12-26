@@ -128,6 +128,8 @@ export function buildHeroes() {
   const plid = box(0.46, 0.3, 0.015, M(0x4a2e18), 0, 0.24, -0.2);
   plid.rotation.x = -0.25;
   const arm = group(0.17, 0.14, -0.11, box(0.012, 0.012, 0.2, M(0xb5b5b5), -0.03, 0, 0.1, -0.35));
+  // the arm is thin as a pencil: a fat invisible box around it makes it easy to find
+  arm.add(box(0.09, 0.07, 0.3, new THREE.MeshBasicMaterial({ visible: false }), -0.03, 0, 0.1));
   arm.traverse((o) => { o.userData.rec = 'arm'; });
   const meterTex = drawnTex(96, 14, (g, w, h, tune = 0, target = 63, clarity = 0) => {
     g.fillStyle = '#0a0a08'; g.fillRect(0, 0, w, h);

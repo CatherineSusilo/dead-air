@@ -1,6 +1,6 @@
 import { UI, el, btn } from './ui/ui.js';
 import { World } from './scene/world.js';
-import { Director, CHECKPOINT } from './game/director.js';
+import { Director, CHECKPOINT, AUTOSAVE } from './game/director.js';
 import { Ambience } from './audio/ambience.js';
 import { audio } from './audio/engine.js';
 import { onCaption } from './audio/sfx.js';
@@ -8,7 +8,7 @@ import { onLine } from './audio/voice.js';
 import { SHELF } from './story/shelf.js';
 import { createState, restore, hhmm } from './game/state.js';
 import { opening, tune, locate, record, play, found as foundTape } from './game/night.js';
-import { fork } from './game/free.js';
+import { fork, resumeRoom } from './game/free.js';
 import { runEnding, ENDINGS, found } from './game/endings.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -89,7 +89,14 @@ $('#shelf div').append(...SHELF.map((item) => {
 }));
 
 const saved = () => { try { return restore(localStorage.getItem(CHECKPOINT)); } catch { return null; } };
+const autosaved = () => {
+  try {
+    const d = JSON.parse(localStorage.getItem(AUTOSAVE));
+    return d?.state ? { beat: d.beat, state: Object.assign(createState(), d.state) } : null;
+  } catch { return null; }
+};
 $('#resume').hidden = !saved();
+$('#continue').hidden = !autosaved();
 const ids = found();
 $('#found').textContent = ids.length ? `Found ${ids.length} of 3: ${ids.map((id) => ENDINGS[id]?.name).filter(Boolean).join(', ')}` : '';
 
@@ -125,13 +132,22 @@ function reset(state) {
   window.__da.g = g;
 }
 
-async function fromFork() {
-  for (;;) {
-    const result = await fork(g);
+async function fromFork(resume = false) {
+  for (let first = true; ; first = false) {
+    const result = resume && first ? await resumeRoom(g) : await fork(g);
+    try { localStorage.removeItem(AUTOSAVE); } catch { /* private window */ }   // the night is over: nothing to continue
     const next = await runEnding(g, result);
     const back = next === 'fork' && saved();
     if (!back) { location.reload(); return; }
     reset(back);
+  }
+}
+
+const BEATS = [opening, tune, locate, record, play, foundTape];
+async function runBeats(from = 0) {
+  for (let i = from; i < BEATS.length; i++) {
+    g.autosave(i);   // the state as the scene starts, so a reload replays it cleanly
+    await BEATS[i](g);
   }
 }
 
@@ -142,7 +158,19 @@ $('#begin').onclick = async () => {
   amb.whineLevel = 1;
   ui.clock('8:04 PM');
   world.setEra('now', true);
-  for (const beat of [opening, tune, locate, record, play, foundTape]) await beat(g);
+  await runBeats();
+  await fromFork();
+};
+
+$('#continue').onclick = async () => {
+  const save = autosaved();
+  if (!save || !(await wake())) return;
+  reset(save.state);
+  if (save.beat === 'room') return fromFork(true);
+  if (typeof save.beat === 'number') {
+    amb.whineLevel = save.state.aids ? 0 : 1;
+    await runBeats(save.beat);
+  }
   await fromFork();
 };
 

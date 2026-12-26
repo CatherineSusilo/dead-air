@@ -69,7 +69,8 @@ export function tunePanel(g) {
     g.world.recordMode = (ev) => {
       if (ev.type === 'needle') return needle();
       if (ev.type === 'spin' && down && !clear) {
-        tune = Math.max(0, Math.min(100, tune - ev.dx * 0.09));
+        // dragging right moves the white marker right, as the words say
+        tune = Math.max(0, Math.min(100, tune + ev.dx * 0.09));
         rp.disc.rotation.y += ev.dx * 0.045;
       }
     };
@@ -167,7 +168,7 @@ export function tunePanel(g) {
 export function keysPanel(g, index, { find = false, intro, canLeave = true, fromMonitor = true, findOnly = false, demo = null } = {}) {
   return new Promise((resolve) => {
     const notes = phraseNotes(index);
-    let pos = 0, wrong = 0, misses = 0, done = false, lastInput = Date.now();
+    let pos = 0, wrong = 0, misses = 0, done = false, lastInput = Date.now(), guide = null;
     // you can only answer on keys you can see: tonight that means the piano
     // spot (a line through the wall may have just turned you to his door).
     // memories frame their own shot of the keys.
@@ -182,7 +183,17 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
       if (demo) demo();   // a memory shows it its own way: his hand on the keys, his voice
       else if (fromMonitor) g.amb.callPhrase(index);
       else hum('dad40', index);
-      g.ui.sound(`he hums ${notes.length} notes`, notes.length * BEAT);
+      // gentle mode also names the keys, for anyone who cannot hear which they are
+      const names = g.world.settings.gentle ? `: ${notes.map((n) => KEYBOARD.find((k) => k.note === n)?.key.toUpperCase()).join(' ')}` : '';
+      g.ui.sound(`he hums ${notes.length} notes${names}`, notes.length * BEAT);
+      if (g.world.settings.gentle) {
+        // and the letters themselves, lighting in time with the hum
+        guide?.remove();
+        guide = el('div', { className: 'keyguide', ariaHidden: 'true' }, ...notes.map((n) => el('span', { textContent: KEYBOARD.find((k) => k.note === n)?.key.toUpperCase() ?? '?' })));
+        document.body.append(guide);
+        let at = 0;
+        PHRASES[index].forEach(([, d], i) => { setTimeout(() => guide?.children[i]?.classList.add('on'), at * 1000 * (FAST ? 0.04 : 1)); at += d * BEAT; });
+      }
       let t = 0;
       PHRASES[index].forEach(([n, d]) => {
         setTimeout(() => {
@@ -266,6 +277,7 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
     const loop = setInterval(() => { if (!paid && !done && Date.now() - lastInput > 8000) { lastInput = Date.now(); hear(); } if (!done) hint(); }, 2000);
     function end(result) {
       clearInterval(loop);
+      guide?.remove();
       if (paid) g.ui.clearThings();
       removeEventListener('keydown', onKey);
       g.world.keyMode = null;
@@ -285,6 +297,7 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
 // it stops. The middle is a soft tap — either end hits too hard, and a hard
 // knock frightens him. Two knocks, and the hidden timer between them still
 // decides whether they breathe like a polite knock or a panicked one.
+const SOFT = [0.22, 0.78];   // the soft part of the sweep, as a share of the meter
 export function tapPanel(g) {
   return new Promise((resolve) => {
     // no panel: the meter stands beside his door, the words sit where the
@@ -299,7 +312,7 @@ export function tapPanel(g) {
     const knocks = [];
     const t0 = performance.now();
     let frozen = -1, raf = 0, done = false, missTimer = null;
-    const sweep = FAST ? 90 : 380;
+    const sweep = FAST ? 90 : 520;   // slow enough to read; the words say "slowly"
     const pos = () => (frozen >= 0 ? frozen : 0.5 + 0.5 * Math.sin((performance.now() - t0) / sweep));
     // by ear as well as by eye: a soft tick as the needle enters the soft zone,
     // a low one at the dead middle; a knock lands where you hear the low tick
@@ -308,7 +321,7 @@ export function tapPanel(g) {
       const p = pos();
       ptr.style.top = `${(1 - p) * 100}%`;
       if (frozen < 0) {
-        const now = p > 0.26 && p < 0.74, mid = Math.abs(p - 0.5) < 0.08;
+        const now = p > SOFT[0] && p < SOFT[1], mid = Math.abs(p - 0.5) < 0.08;
         if (now && !inside) cue('tap1', { caption: false, gain: 0.12 });
         if (mid && !centred) cue('clunk', { caption: false, gain: 0.22 });
         inside = now; centred = mid;
@@ -333,17 +346,17 @@ export function tapPanel(g) {
       const [a, b] = knocks;
       const gap = b ? (b.t - a.t) / 1000 : 0;
       // one soft tap and no second is too little, not too loud
-      finish(!a?.soft || (b && !b.soft) ? 'hard' : !b ? 'rushed' : FAST || (gap > 0.35 && gap < 1.6) ? 'soft' : 'rushed');
+      finish(!a?.soft || (b && !b.soft) ? 'hard' : !b ? 'rushed' : FAST || (gap > 0.3 && gap < 3.5) ? 'soft' : 'rushed');
     }
     function knock() {
       if (done || frozen >= 0) return;
       const v = pos();
       frozen = v;
-      const soft = v > 0.26 && v < 0.74;
+      const soft = v > SOFT[0] && v < SOFT[1];
       knocks.push({ t: performance.now(), soft });
       ptr.classList.add(soft ? 'ok' : 'bad');
       cue(soft ? 'tap1' : 'hardKnock', { caption: false });
-      g.ui.sound(soft ? 'tap' : 'a knock, too loud', 1);
+      g.ui.sound(soft ? (knocks.length === 1 ? 'tap. Once more, softly' : 'tap') : 'a knock, too loud', 1.6);
       clearTimeout(missTimer);
       setTimeout(() => {
         frozen = -1;
@@ -408,19 +421,25 @@ export async function splicePanel(g) {
   });
 }
 
+// what you did last time, so a rewind does not make you fill the same sheets again
+const CHORES = 'playback_chores';
+const chores = () => { try { return JSON.parse(localStorage.getItem(CHORES)) ?? {}; } catch { return {}; } };
+const keep = (k, v) => { try { localStorage.setItem(CHORES, JSON.stringify({ ...chores(), [k]: v })); } catch { /* private window */ } };
+
 // ---------- the pill organiser ----------
 export async function pillPanel(g) {
   await g.world.arrived();   // over there first, then the panel
   return new Promise((resolve) => {
     const p = g.ui.panel('PILL ORGANISER');
     const need = new Set(['blue', 'white']);
-    const done = btn('Close the lids', () => { p.close(); resolve(); }, { disabled: true });
+    const done = btn('Close the lids', () => { keep('pills', true); p.close(); resolve(); }, { disabled: true });
     const status = el('p', { textContent: "Dana's sheet, in round writing: Evening, blue. Morning, white." });
     const fill = (kind, label) => {
       const b = btn(label, () => { cue('lid'); b.disabled = true; need.delete(kind); done.disabled = need.size > 0; if (!need.size) done.focus(); });
       return b;
     };
-    p.add(status, el('div', { className: 'row' }, fill('blue', 'Evening: the blue one'), fill('white', 'Morning: the white one'), done));
+    p.add(status, el('div', { className: 'row' }, fill('blue', 'Evening: the blue one'), fill('white', 'Morning: the white one'), done,
+      chores().pills && btn('Same as before', () => { cue('lid'); p.close(); resolve(); })));
   });
 }
 
@@ -437,7 +456,9 @@ export async function checklistPanel(g) {
     const answers = qs.map(() => null);
     const done = btn('Put the pencil down', () => {
       p.close();
-      resolve(qs.every((x, i) => answers[i] === x.truth) ? 'honest' : 'flatter');
+      const result = qs.every((x, i) => answers[i] === x.truth) ? 'honest' : 'flatter';
+      keep('checklist', result);
+      resolve(result);
     }, { disabled: true });
     p.add(el('p', { textContent: 'A clipboard with a pencil on a string. You can answer truthfully, or the way a person answers when they want the form to say they have managed.' }));
     qs.forEach((x, i) => {
@@ -450,6 +471,6 @@ export async function checklistPanel(g) {
       }
       p.add(el('div', { className: 'row' }, el('span', { textContent: x.q }), yes, no));
     });
-    p.add(el('div', { className: 'row' }, done));
+    p.add(el('div', { className: 'row' }, done, chores().checklist && btn('Same answers as last time', () => { p.close(); resolve(chores().checklist); })));
   });
 }

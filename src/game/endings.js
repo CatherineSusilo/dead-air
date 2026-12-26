@@ -8,6 +8,8 @@ import { audio } from '../audio/engine.js';
 import { hum } from '../audio/song.js';
 import { tone } from '../audio/synth.js';
 import { BLAME } from '../story/script.js';
+// a night whose van you have already seen does not need its accusation at full length
+const seenVan = () => { try { return JSON.parse(localStorage.getItem('playback_found'))?.includes('van'); } catch { return false; } };
 
 export const ENDINGS = {
   duet: { name: 'THE DUET', card: 'ANSWERED', note: 'The tape counter does not move. The whine stays gone.', hollow: 'The tape counter does not move. On the fridge the board still says it was something else.' },
@@ -87,16 +89,17 @@ async function blameScene(g) {
   });
   nodes.forEach((n) => { n.visible = false; });
 
+  const k = seenVan() ? 0.6 : 1;
   for (let i = 0; i < SELVES.length; i++) {
     nodes[i].visible = true;
-    await g.sleep(0.9);
-    await g.ui.flash(BLAME_FLASHES[i], i === SELVES.length - 1 ? 2.4 : 1.1);
+    await g.sleep(0.9 * k);
+    await g.ui.flash(BLAME_FLASHES[i], (i === SELVES.length - 1 ? 2.4 : 1.1) * k);
   }
   // they hold the point. the room starts to swim.
   g.ui.sound('three of you, and every hand finds you', 4);
   g.sound('sobs', {}, 4);
   g.world.setBlur(9, 4.5);
-  await g.sleep(4.6);
+  await g.sleep(4.6 * k);
   await g.ui.veil(true);
   g.world.setBlur(0, 0);
   for (const sel of SELVES) g.world.people?.hide(sel.id);
@@ -170,6 +173,11 @@ const SCENES = {
     g.amb.present = false;
     await g.sleep(2);
     await g.sound('sobscream', {}, 7);
+    if (!g.s.calledVan) {
+      // nobody rang: say how the van knew
+      g.ui.sound('a pendant alarm clicks, once, through the monitor', 3);
+      await g.narrate('He has pulled the cord by his bed, or the night has pulled it for him. Somewhere, a line lights up.');
+    }
     await g.sound('porch', { pan: 0.4 }, 5);
     await g.sound('knock', { pan: 0.4 }, 2.5);
     await g.narrate('You let them in. A low voice, the kind one from the phone all week, at the door of his room.');

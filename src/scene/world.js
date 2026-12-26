@@ -94,7 +94,9 @@ export class World {
     cv.addEventListener('pointermove', (e) => {
       if (down) {
         const dx = e.clientX - down.x, dy = e.clientY - down.y;
-        if (down.rec === 'disc' && (down.drag || Math.hypot(dx, dy) > 4)) {
+        // while the record is being cued, a drag anywhere spins it: a stroke that
+        // starts a little off the disc must not swing the camera away
+        if (this._recordMode && down.rec !== 'arm' && (down.drag || Math.hypot(dx, dy) > 4)) {
           down.drag = true;
           this._recordMode?.({ type: 'spin', dx });
           down.x = e.clientX; down.y = e.clientY;

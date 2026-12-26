@@ -152,7 +152,7 @@ export class UI {
 
   setThings(list, onPick) {
     this.things.replaceChildren(...list.map((t) => {
-      const b = btn(t.label, () => onPick(t.id), { disabled: !!t.disabled, title: t.why || '', className: t.primary ? 'primary' : '' });
+      const b = btn(t.label, () => onPick(t.id), { disabled: !!t.disabled, title: t.why || '', className: t.primary ? 'primary' : t.minor ? 'minor' : '' });
       b.dataset.id = t.id;
       return b;
     }));

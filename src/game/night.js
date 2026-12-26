@@ -23,6 +23,7 @@ export async function opening(g) {
     'At nine tomorrow the Elm Court van comes for him. One recorder, one blank tape, tonight. You are going to save his voice.',
   );
 
+  g.world.focus('machine');   // the red light in view while the player is told to press it
   await g.look([{ id: 'machine', label: 'Press the red light on the answering machine', primary: true }]);
   g.time(20, 6);
   await g.sound('tapeStop', {}, 0.6);
@@ -38,6 +39,8 @@ export async function tune(g) {
   await g.narrate("A home-cut acetate, the label in Mum's handwriting. Forty seconds of him humming, because she asked and he went red to the ears.");
   await tunePanel(g);
   await g.narrate('It is the best the song will ever sound. Every needle drop thins the groove a little.');
+  // the player wearing down is on purpose: the first lesson that things here decay, and that the counter on the tape only goes up
+  await g.narrate('The player has worn with it: scuffed, smeared, slower. It will not mend. The counter on the tape is what tonight is costing, and nothing tonight turns it back.');
 }
 
 export async function locate(g) {

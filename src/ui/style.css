@@ -98,6 +98,13 @@ body.van #todo { display: none; }
 #things button:hover:not(:disabled), #menu-btn:hover, #menu button:hover, #things button:focus-visible { color: #8a2414; border-color: #8a2414; outline: none; }
 #menu button[aria-pressed="true"] { background: #2a1c10; color: #e4dccb; }
 #things button.primary { border-color: #8a2414; color: #8a2414; font-weight: 700; }
+/* the main ways forward first; small extras kept quieter and set apart */
+#things button.minor { font-size: calc(11px * var(--scale)); opacity: .82; border-color: #5a4630; }
+#things button.primary + button:not(.primary) { margin-top: 8px; }
+/* gentle mode: the keys he hums, lighting in time */
+.keyguide { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 15; pointer-events: none; }
+.keyguide span { font: 700 calc(18px * var(--scale)) "Courier New", monospace; min-width: 30px; padding: 4px 6px; text-align: center; color: #cdbb90; background: #2a1f15; border: 2px solid #1a120a; box-shadow: 3px 3px 0 rgba(0,0,0,.8); }
+.keyguide span.on { color: #24180e; background: #e8b25c; }
 #menu-btn { position: absolute; right: 16px; top: 14px; font-size: 11px; padding: 4px 9px; }
 #tooltip { position: absolute; transform: translate(14px, 14px); background: rgba(0,0,0,.75); padding: 3px 9px; font-size: calc(13px * var(--scale)); display: none; white-space: nowrap; }
 
@@ -170,7 +177,7 @@ body.van #todo { display: none; }
 .tapmeter { position: relative; width: 44px; height: 190px; margin: 6px auto; background: #2a1f15; border: 3px solid #1a120a; cursor: pointer; }
 /* beside his door while you knock: no panel around it */
 .tapmeter.float { position: fixed; left: calc(50% + 190px); top: 50%; margin: 0; transform: translateY(-50%); z-index: 15; box-shadow: 4px 4px 0 rgba(0,0,0,.8); }
-.tapmeter .zone { position: absolute; left: 4px; right: 4px; top: 26%; height: 48%; background: repeating-linear-gradient(0deg, #6f7a46 0 4px, #5f6a3a 4px 8px); }
+.tapmeter .zone { position: absolute; left: 4px; right: 4px; top: 22%; height: 56%; background: repeating-linear-gradient(0deg, #6f7a46 0 4px, #5f6a3a 4px 8px); }
 .tapmeter .ptr { position: absolute; left: -8px; right: -8px; height: 5px; background: #e4dccb; border: 1px solid #1a120a; transform: translateY(-50%); }
 .tapmeter .ptr.ok { background: #8fbf5a; }
 .tapmeter .ptr.bad { background: #c0391f; }

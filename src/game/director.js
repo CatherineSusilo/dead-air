@@ -9,6 +9,7 @@ import { LINES, MESSAGES } from '../story/script.js';
 import { CUES } from '../story/cues.js';
 
 export const CHECKPOINT = 'playback_fork';
+export const AUTOSAVE = 'playback_autosave';   // the latest moment, so a reload (or a dropped connection in dev) costs nothing
 
 export class Director {
   constructor({ world, ui, amb }) {
@@ -216,7 +217,7 @@ export class Director {
 
   // anything on the piano or shelf can be looked at whenever the room is yours
   shelfThings() {
-    return this.s.shelf.map((id) => ({ id: `shelf:${id}`, label: SHELF.find((x) => x.id === id).label }));
+    return this.s.shelf.map((id) => ({ id: `shelf:${id}`, label: SHELF.find((x) => x.id === id).label, minor: true }));
   }
 
   // wait for one of `list`, answering shelf glimpses along the way
@@ -235,6 +236,11 @@ export class Director {
   // save the fork so seeing every ending doesn't take an evening each
   checkpoint() {
     try { localStorage.setItem(CHECKPOINT, S.snapshot(this.s)); } catch { /* private window */ }
+  }
+
+  // `beat` is the index of the opening scene about to run, or 'room' in the free hours
+  autosave(beat = 'room') {
+    try { localStorage.setItem(AUTOSAVE, JSON.stringify({ beat, state: this.s })); } catch { /* private window */ }
   }
 
   // make the room agree with a restored state
