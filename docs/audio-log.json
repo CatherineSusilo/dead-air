@@ -1278,7 +1278,7 @@
     "tool": "elevenlabs tts eleven_v3",
     "file": "voice/down.mp3",
     "voice": "dad",
-    "tts": "[calm, a little confused] Oh! [pause] I fell. [pause] I fell? [small chuckle] Where\u2026 am I?"
+    "tts": "[calm, a little confused] Oh! [pause] I fell. [pause] I fell? [small chuckle] Where… am I?"
   },
   {
     "date": "2026-12-05",
@@ -1364,7 +1364,7 @@
     "tool": "elevenlabs tts eleven_v3",
     "file": "sfx/breakdown.mp3",
     "voice": "you",
-    "tts": "[a sharp breath catches] [sobbing, ugly and uncontrolled] Hhh... [wet sniffle] [gasping sob] Hh\u2014 hh\u2014 [crying hard, face crumpling] [loud sniff] [choking sob] [broken, barely a whisper] I'm sorry, Dad... [sobbing harder, breath hitching] [wet sniffling] [ragged gasp] [wailing, muffled] [sniffs hard] [shuddering breath] [sobbing] [sniffle] [whimpering cry] [long shaky breath out] [sniffles]",
+    "tts": "[a sharp breath catches] [sobbing, ugly and uncontrolled] Hhh... [wet sniffle] [gasping sob] Hh— hh— [crying hard, face crumpling] [loud sniff] [choking sob] [broken, barely a whisper] I'm sorry, Dad... [sobbing harder, breath hitching] [wet sniffling] [ragged gasp] [wailing, muffled] [sniffs hard] [shuddering breath] [sobbing] [sniffle] [whimpering cry] [long shaky breath out] [sniffles]",
     "note": "the Tuesday tape: down at his door; \"I'm sorry, Dad\" (at 6.8 s) in place of \"No\". best of 3, all tagged crying"
   },
   {
@@ -1505,7 +1505,35 @@
     "tool": "elevenlabs tts eleven_v3",
     "file": "voice/a11_try.mp3",
     "voice": "kid11",
-    "tts": "[scared, begging, voice cracking, on the edge of tears] Please. [desperate, faster] Please\u2014 [breath hitches] try again.",
+    "tts": "[scared, begging, voice cracking, on the edge of tears] Please. [desperate, faster] Please— [breath hitches] try again.",
     "note": "best of 3 takes (stability 0, style 0.8): widest pitch swing"
+  },
+  {
+    "date": "2026-12-26",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/troubleTv.mp3",
+    "sec": 4,
+    "prompt": "old CRT television static hiss with a faint electrical whine in a dark living room at night, steady, close, no voices, no music"
+  },
+  {
+    "date": "2026-12-26",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/troubleRadio.mp3",
+    "sec": 4,
+    "prompt": "small radio murmuring quiet indistinct late-night talk voices in the next room, muffled through a wall, no clear words, steady"
+  },
+  {
+    "date": "2026-12-26",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/troubleLight.mp3",
+    "sec": 4,
+    "prompt": "old ceiling fluorescent light fixture buzzing harshly with a slight flicker, steady electrical buzz, quiet room"
+  },
+  {
+    "date": "2026-12-26",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/troubleDraught.mp3",
+    "sec": 4,
+    "prompt": "cold draught whistling softly through a loose window frame, glass rattling lightly in its frame, night, quiet"
   }
 ]

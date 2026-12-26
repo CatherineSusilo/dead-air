@@ -57,6 +57,11 @@ const SYNTH = {
   marker: (d) => click(d, 0, 0.3, 2700),
   reversed: (d) => { for (let i = 0; i < 6; i++) hiss(d, { at: i * 0.22, dur: 0.24, gain: 0.07, freq: 320 + Math.random() * 300, q: 6, attack: 0.21 }); },
   creak: (d) => tone(d, { freq: 190, type: 'sawtooth', dur: 1.3, gain: 0.045, glide: 270, attack: 0.5 }),
+  // stand-ins for the Care Round's four trouble sounds until the files play
+  troubleTv: (d) => hiss(d, { dur: 2.2, gain: 0.16, type: 'highpass', freq: 4800, attack: 0.1 }),
+  troubleRadio: (d) => { for (let i = 0; i < 10; i++) hiss(d, { at: i * 0.2 + Math.random() * 0.08, dur: 0.22, gain: 0.07, freq: 380 + Math.random() * 420, q: 5, attack: 0.05 }); },
+  troubleLight: (d) => { tone(d, { freq: 118, type: 'sawtooth', dur: 2, gain: 0.045, attack: 0.05 }); tone(d, { freq: 237, type: 'square', dur: 2, gain: 0.015, attack: 0.05 }); },
+  troubleDraught: (d) => { hiss(d, { dur: 2, gain: 0.12, type: 'lowpass', freq: 380, glide: 160, attack: 0.5 }); [0.3, 0.9, 1.5].forEach((t) => hiss(d, { at: t, dur: 0.04, gain: 0.1, freq: 2400, q: 3 })); },
 };
 
 const listeners = [];

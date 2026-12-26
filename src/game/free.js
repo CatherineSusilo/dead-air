@@ -8,7 +8,7 @@ import { MESSAGES } from '../story/script.js';
 import { audio } from '../audio/engine.js';
 import { playArrangement } from '../audio/song.js';
 import { hearingAids } from '../scene/kit.js';
-import { tone, hiss } from '../audio/synth.js';
+import { cue } from '../audio/sfx.js';
 import { FAST } from '../ui/ui.js';
 
 const LAST = hhmm(2, 55);
@@ -62,14 +62,10 @@ export async function fork(g) {
 // stops. A wrong guess costs a little calm. Nothing here is a list: the room
 // tells you what is wrong.
 const TROUBLES = [
-  { key: 'cloth', id: 'tv', pan: -0.7, caption: 'a thin electric hiss, high and to the left: a screen with nobody watching',
-    play: (d) => hiss(d, { dur: 2.2, gain: 0.16, type: 'highpass', freq: 4800, attack: 0.1 }) },
-  { key: 'radio', id: 'radio', pan: -0.2, caption: 'voices that are almost words, a radio turned low in the next room',
-    play: (d) => { for (let i = 0; i < 10; i++) hiss(d, { at: i * 0.2 + Math.random() * 0.08, dur: 0.22, gain: 0.07, freq: 380 + Math.random() * 420, q: 5, attack: 0.05 }); } },
-  { key: 'mainOff', id: 'mainswitch', pan: 0.6, caption: 'a harsh buzz from the ceiling, steady, with a flicker in it',
-    play: (d) => { tone(d, { freq: 118, type: 'sawtooth', dur: 2, gain: 0.045, attack: 0.05 }); tone(d, { freq: 237, type: 'square', dur: 2, gain: 0.015, attack: 0.05 }); } },
-  { key: 'curtains', id: 'curtains', pan: 0.8, caption: 'a cold draught in the window, the glass ticking in its frame',
-    play: (d) => { hiss(d, { dur: 2, gain: 0.12, type: 'lowpass', freq: 380, glide: 160, attack: 0.5 }); [0.3, 0.9, 1.5].forEach((t) => hiss(d, { at: t, dur: 0.04, gain: 0.1, freq: 2400, q: 3 })); } },
+  { key: 'cloth', id: 'tv', pan: -0.7, cue: 'troubleTv' },
+  { key: 'radio', id: 'radio', pan: -0.2, cue: 'troubleRadio' },
+  { key: 'mainOff', id: 'mainswitch', pan: 0.6, cue: 'troubleLight' },
+  { key: 'curtains', id: 'curtains', pan: 0.8, cue: 'troubleDraught' },
 ];
 
 // whichever has not been quieted yet, in the order this night's draw gave
@@ -82,8 +78,7 @@ async function room(g) {
   const sound = () => {
     const t = troubleNow(g.s);
     if (!t || g.ui.busy()) return;
-    if (audio.ctx) t.play(audio.panned(t.pan, audio.room));
-    g.ui.sound(t.caption, 4);
+    cue(t.cue, { pan: t.pan });   // the cue's own caption goes on screen with it
   };
   ticker = setInterval(sound, FAST ? 800 : 9000);
   setTimeout(sound, FAST ? 200 : 1500);

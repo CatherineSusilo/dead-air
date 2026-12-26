@@ -89,6 +89,10 @@
     "tapeStop",
     "taps",
     "thud",
+    "troubleDraught",
+    "troubleLight",
+    "troubleRadio",
+    "troubleTv",
     "vanDoor",
     "wallSlide"
   ],

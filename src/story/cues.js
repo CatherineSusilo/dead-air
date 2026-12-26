@@ -49,4 +49,9 @@ export const CUES = {
   marker: C('a marker cap clicks', 'whiteboard marker cap clicking off', 0.6),
   reversed: C('a reversed murmur under your foot', 'reversed unintelligible soft human murmur, tape played backwards, gentle', 2),
   creak: C('a door eases open', 'old interior wooden door easing open slowly, soft creak', 2),
+  // the Care Round: the four sounds in the room that frighten him, one at a time on the monitor
+  troubleTv: C('a thin electric hiss, high and to the left: a screen with nobody watching', 'old CRT television static hiss with a faint electrical whine in a dark living room at night, steady, close, no voices, no music', 4),
+  troubleRadio: C('voices that are almost words, a radio turned low in the next room', 'small radio murmuring quiet indistinct late-night talk voices in the next room, muffled through a wall, no clear words, steady', 4),
+  troubleLight: C('a harsh buzz from the ceiling, steady, with a flicker in it', 'old ceiling fluorescent light fixture buzzing harshly with a slight flicker, steady electrical buzz, quiet room', 4),
+  troubleDraught: C('a cold draught in the window, the glass ticking in its frame', 'cold draught whistling softly through a loose window frame, glass rattling lightly in its frame, night, quiet', 4),
 };
