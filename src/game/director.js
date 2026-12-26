@@ -3,7 +3,7 @@ import * as S from './state.js';
 import { audio } from '../audio/engine.js';
 import { cue } from '../audio/sfx.js';
 import { line, stopVoice, eraseLine } from '../audio/voice.js';
-import { sleep, btn, el } from '../ui/ui.js';
+import { sleep, btn, el, FAST } from '../ui/ui.js';
 import { SHELF } from '../story/shelf.js';
 import { LINES, MESSAGES } from '../story/script.js';
 import { CUES } from '../story/cues.js';
@@ -20,7 +20,18 @@ export class Director {
     this._two = false;
     this._drift = 0;
     this.sleep = sleep;
+    this._timers = new Set();
+    this._seenStage = 1;
   }
+
+  // a timer that belongs to the scene running now: a flashback ends it, so a
+  // late caption can never land in the next scene
+  later(fn, seconds) {
+    const id = setTimeout(() => { this._timers.delete(id); fn(); }, seconds * 1000 * (FAST ? 0.04 : 1));
+    this._timers.add(id);
+    return id;
+  }
+  _clearTimers() { for (const id of this._timers) clearTimeout(id); this._timers.clear(); }
 
   // ---------- state ----------
   time(h, m = 0) { this.s.clock = S.hhmm(h, m); this._clock(); }
@@ -30,7 +41,17 @@ export class Director {
     this._watch();
   }
   _clock() { this.ui.clock(S.clockLabel(this.s.clock)); }
-  wear(n) { S.addWear(this.s, n); }
+  wear(n) {
+    S.addWear(this.s, n);
+    this.ui.tape(this.s.wear);
+    // the first time each stage of decay lands, say which of his things took it
+    const stage = S.songStage(this.s.wear);
+    if (stage > this._seenStage) {
+      this._seenStage = stage;
+      const things = this.s.shelf.length ? this.s.shelf.map((id) => SHELF.find((x) => x.id === id).label.toLowerCase()) : ['recording'];
+      this.ui.sound(`the ${things[stage % things.length]} has lost some of its edges. So has his hum`, 5);
+    }
+  }
   agitate(n) { S.addAgitation(this.s, n); this._watch(); }
 
   // VAN EARLY can start by itself once the night is free
@@ -57,7 +78,7 @@ export class Director {
         this._drift = 0;
         // left alone, the evening gets harder for him; a built room helps
         if (!s.roundDone) S.addAgitation(s, 1);
-        if (s.rec) S.addWear(s, 0.8);   // every recorded minute wears
+        if (s.rec) this.wear(0.8);   // every recorded minute wears
       }
       this._watch();
       this._him(dt);
@@ -135,7 +156,7 @@ export class Director {
     this.world.cinematic(true);   // the memory stages its own shots
     this.ui.hush();
     this.ui.objective('');
-    const when = era === 'fall' ? 'A TUESDAY' : 'A LONG TIME AGO';
+    const when = { fall: 'A TUESDAY', a8: 'AGE EIGHT', a11: 'AGE ELEVEN', a14: 'AGE FOURTEEN' }[era] ?? 'A LONG TIME AGO';
     await this.ui.veil(true, '', when);
     this.amb.present = false;
     // under the black: the sound of the memory before it is shown
@@ -151,7 +172,13 @@ export class Director {
     this.world.renderer.compile(this.world.scene, this.world.camera);
     await sleep(1.6);
     await this.ui.veil(false);
+    // said once: a tape has no pictures, so what you see is what you remember
+    if (!this.s.plays.frame) {
+      this.s.plays.frame = 1;
+      await this.narrate('The tape has no pictures. What you see now is what you remember, from where you were standing.');
+    }
     await scene();
+    this._clearTimers();
     await this.ui.veil(true, '', 'BACK TO TONIGHT');
     // only once it's black do the people of the memory go
     this.world.people?.hideAll();
@@ -228,6 +255,8 @@ export class Director {
     this.amb.monitorOn = true;
     this.amb.present = true;
     this._two = false;
+    this._seenStage = S.songStage(s.wear);
+    this.ui.tape(s.wear);
     this.world.placeShelf(s.shelf);
     this.world.people?.hideAll();   // nobody left standing about from a scene before
     this.world.r.drawer.userData.aids.visible = !s.plays.aidsGiven;

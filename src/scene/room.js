@@ -620,6 +620,6 @@ export function buildRoom(scene) {
   return {
     root, things, heroes, lights, sil, crt, led, bars, hall, hallBody, door, leaf, glass, glassMat, underLight, curtains: [cl, cr], draw, cloth, shade, sky,
     dialLight, drawer, kdrawer, redLight, dust, boardTex, board, checklist, kettle, monitor, piano, pkeys, thing, furn, table,
-    dress, dressEra,
+    dress, dressEra, tv,
   };
 }

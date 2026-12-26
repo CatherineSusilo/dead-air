@@ -10,7 +10,7 @@ import { tone } from '../audio/synth.js';
 import { BLAME } from '../story/script.js';
 
 export const ENDINGS = {
-  duet: { name: 'THE DUET', card: 'ANSWERED', note: 'The tape counter stays at zero. The whine stays gone.' },
+  duet: { name: 'THE DUET', card: 'ANSWERED', note: 'The tape counter does not move. The whine stays gone.', hollow: 'The tape counter does not move. On the fridge the board still says it was something else.' },
   wrong: { name: 'WRONG NAME', card: 'ANSWER HIM', note: 'One note held a semitone flat, looping under the credits.' },
   van: { name: 'VAN EARLY', card: null },
 };
@@ -21,6 +21,7 @@ const MISS = {
   bin: 'There is one thing he has never heard, and it stays between you like a door.',
   round: 'Somewhere ahead of you, at nine, Dana will read the checklist and look at you, puzzled.',
   rec: 'The red light is on. He hears the click and stops mid-bar.',
+  blame: 'He sings it to you anyway. You can hear that you have not said the one true thing, and the verse cannot close around it.',
   wear: 'There is less of the song than there was. Somewhere in the middle of it a note is simply not there.',
 };
 
@@ -136,7 +137,8 @@ const SCENES = {
     await g.narrate('Then, through the door, not hummed but sung, in a voice unused for years and not forgotten:', s.wound > 0 ? 'He begins on the note the music box has lost.' : 'The music box, still whole, plays the first verse under him and waits for him to go on.');
     if (s.wound === 0) playBox(g);
     await g.say('verse2a', { pan: -0.6 });
-    await keysPanel(g, 3, { intro: 'Answer him on the piano. Your hands know the phrase.', canLeave: false });
+    // what you chose to say is the phrase your hands find: an apology, an invitation, an ending
+    await keysPanel(g, { sorry: 3, singit: 4, finishit: 5 }[c], { intro: 'Answer him on the piano. Your hands know the phrase.', canLeave: false });
     await g.say('verse2b', { pan: -0.6 });
     await g.choose([{ id: 'voice', label: 'Answer him with your own voice', small: 'Not a hum. Not a recording.' }]);
     g.ui.caption('You', 'know.', 3);
@@ -145,7 +147,13 @@ const SCENES = {
     await g.narrate('You say the last word with him. It is not much of a voice. It is enough.', 'Through the door the song ends, and neither of you stops it before it is done.');
     g.world.heroes.mend(keepsake(g));
     g.amb.callPhrase(0, { gain: 0.1 });
-    await g.narrate('This is what the hum meant all night. Not "save me". Not "remember me". A man in the next room saying: I am here. Are you?', 'The tape counter stays at zero. The whine is gone.');
+    if (s.turnedAway) await g.narrate('You closed your door on this song when you were fourteen, and he took it back with him and never sang it again. Tonight he sings it to the door you have opened.');
+    await g.narrate({
+      me: 'The whiteboard on the fridge says ME. It was the first honest thing you wrote all night, and he is singing to the person who wrote it.',
+      rug: 'The whiteboard on the fridge says RUG. A rug did not stop answering him for ten years. He sings anyway.',
+      tablet: 'The whiteboard on the fridge says TABLET. A tablet did not hush him in a kitchen. He sings anyway.',
+    }[s.blame] ?? 'He sings anyway.');
+    await g.narrate('This is what the hum meant all night. Not "save me". Not "remember me". A man in the next room saying: I am here. Are you?', 'The tape counter does not move. The whine is gone.');
     await g.choose([{ id: 'hum', label: 'Hum them back' }]);
     if (audio.ctx) await g.sleep(hum('you', 0, { dest: audio.voice, gain: 0.6 }));
   },
@@ -236,7 +244,8 @@ export async function runEnding(g, { id, nearMiss }) {
   const words = add('div', { className: 'words' });
   add('h2', { textContent: e.name }, words);
   if (e.card) add('p', { className: 'card', textContent: e.card }, words);
-  if (e.note) add('p', { className: 'note', textContent: e.note }, words);
+  const note = id === 'duet' && g.s.blame !== 'me' ? e.hollow : e.note;
+  if (note) add('p', { className: 'note', textContent: note }, words);
   if (g.s.blame) add('p', { className: 'caption', textContent: `[ ${BLAME[g.s.blame].tail} ]` });
   const row = add('nav', { className: 'row', ariaLabel: 'After the night' });
   return new Promise((res) => {

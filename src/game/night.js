@@ -48,6 +48,7 @@ export async function locate(g) {
   g.ui.sound('a hum through a cheap speaker: five notes. Then nothing. Then a second try, hoarser', hum + 4);
   await g.narrate('He hums the first phrase, never the second, and waits. The way to find his phrase is to find the first key.');
   // the tutorial: finding the first key falls into the oldest memory
+  g.ui.objective('Find the first key: click the keys, or press A to L.');
   await keysPanel(g, 0, { find: true, findOnly: true, canLeave: false, intro: 'Find the first key.' });
   await ageEight(g);
   g.stamp('Play his phrase.', 21, 12);
@@ -230,7 +231,9 @@ export async function record(g) {
   }[gone]);
 
   g.world.focus('recorder');
+  g.ui.objective('Press REC.');
   await g.look([{ id: 'rec:rec', label: 'Press REC', primary: true }]);
+  g.ui.objective('Go to his door.');
   await g.sound('clunk', {}, 0.5);
   g.wear(WEAR.record);
   g.world.view.recording = true;
@@ -320,6 +323,8 @@ async function funeralWeek(g) {
     await g.narrate('The house is all dust sheets and boxes. Rain on the windows. He has dragged the sheet half off the sofa and sits there, smaller than the man at the piano, his face in his hands.');
     await g.say('a11_cant', { pan: -0.4 });
     await g.narrate('You are eleven. You stand by the arm of the sofa. You have no idea what a person says, so you say the only thing you have.');
+    // you were eleven, and you asked a grieving man to sing for you. it cannot be unasked
+    await g.choose([{ id: 'try', label: '"Please. Please, try again."', small: 'You were eleven. It cannot be changed.' }]);
     await g.say('a11_try');
     // he takes his hands from his face to try
     g.world.people?.grieve(dad11, 'knees');
@@ -334,7 +339,7 @@ async function funeralWeek(g) {
       shake.connect(audio.panned(-0.4, audio.voice));
       lfo.start();
       const t = hum('dad40', [0, 1, 2], { dest: shake, gain: 0.8, gap: 0.7, upTo: 2 });
-      setTimeout(() => g.ui.sound('the third phrase falls apart in his mouth, and he stops', 4), (t - 1.5) * 1000);
+      g.later(() => g.ui.sound('the third phrase falls apart in his mouth, and he stops', 4), t - 1.5);
       await g.sleep(t + 1.2);
       lfo.stop();
     }
@@ -357,6 +362,8 @@ async function theFall(g) {
     g.sound('clockTick', { pan: 0.7, gain: 1.4, caption: false }, 0);
     g.ui.sound('a person\'s weight settling on carpet. Then only the clock', 5);
     const start = performance.now();
+    // the seconds you take, large and in the middle of the screen: this is the number he lies there for
+    document.body.classList.add('counting');
     const counter = setInterval(() => g.ui.objective(String(Math.floor((performance.now() - start) / 1000))), 250);
     const first = await g.choose([
       { id: 'go', label: 'GO' },
@@ -369,9 +376,9 @@ async function theFall(g) {
         await g.sleep(1);
         counted++;
       }
-      await g.choose([{ id: 'go', label: 'GO' }]);
     }
     clearInterval(counter);
+    document.body.classList.remove('counting');
     // your heart, quick from the start, quicker with every step to his door
     const heart = heartbeat(112);
     heart.to(138, 4);
@@ -397,7 +404,7 @@ async function theFall(g) {
     g.world.crouch();
     g.sound('breakdown', { pan: 0 }, 0);   // the whole of it plays out before the tape ends
     const until = performance.now() / 1000 + CUES.breakdown.sec - 0.6;
-    setTimeout(() => g.ui.caption('You', "I'm sorry, Dad.", 2.5), 6700);   // where the words come in the take
+    g.later(() => g.ui.caption('You', "I'm sorry, Dad.", 2.5), 6.7);   // where the words come in the take
     g.world.sob(1);
     g.world.tears.start(16);
     g.world.setBlur(1.5, 3);
@@ -457,7 +464,7 @@ async function whiteboard(g) {
 }
 
 export async function found(g) {
-  g.stamp('Find a pencil to write the date on the Tues tape.', 0, 40);
+  g.stamp('Look in the kitchen drawer.', 0, 40);
   g.world.home();
   await g.look([{ id: 'kitchendrawer', label: 'Look in the kitchen drawer for a pencil', primary: true }]);
   g.world.view.kdrawerOpen = true;
@@ -513,6 +520,10 @@ async function ageFourteen(g) {
     atKettle();
     await g.sound('fridge', { pan: -0.6 }, 3);
     await g.narrate('He pours the tea. He never sings that song again.');
+    // and you go back to your friends. the door closes on the humming
+    await g.choose([{ id: 'door', label: 'Go back to your friends', small: 'You close your bedroom door. It cannot be changed.' }]);
+    g.s.turnedAway = true;
+    await g.sound('fridge', { pan: -0.6, caption: false }, 1.5);
   });
 }
 

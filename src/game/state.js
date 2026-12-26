@@ -35,6 +35,7 @@ export function createState() {
     // everything else the endings and their closing lines remember
     asked: false,
     waited: null,        // seconds before GO on the fall tape
+    turnedAway: false,   // you closed your door on him at fourteen
     hushWait: null,      // seconds before hushing him at fourteen
     wound: 0,
     shelf: [],
@@ -88,7 +89,7 @@ export function checkVan(s) {
 const GATES = {
   van: (s) => s.vanTriggered || s.calledVan,
   duet: (s) => s.finale === 'piano' && s.answers >= 6 && !s.recAfterReframe && s.aids &&
-    s.bin === 'tohim' && s.roundDone && s.checklist === 'honest' && s.wear < 50,
+    s.bin === 'tohim' && s.roundDone && s.checklist === 'honest' && s.wear < 50 && s.blame !== 'none',
   wrong: (s) => s.answers >= 3 && s.answeredRuth && (s.mumPlayed || s.bin === 'tohim'),
 };
 
@@ -106,6 +107,7 @@ export function nearMisses(s) {
   if (s.bin !== 'tohim') m.push('bin');
   if (!s.roundDone || s.checklist !== 'honest') m.push('round');
   if (s.recAfterReframe) m.push('rec');
+  if (s.blame === 'none') m.push('blame');   // "no one": he sings to someone who will not own it
   if (s.wear >= 50) m.push('wear');
   return m;
 }

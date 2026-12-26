@@ -391,6 +391,7 @@ export class World {
     const old = name === 'a8' || name === 'a11' || name === 'a14';
     for (const n of [this.r.board, this.r.checklist, this.r.heroes.pills, this.r.monitor]) n.visible = !old;
     this.r.kettle.visible = name !== 'a11';
+    this.r.tv.visible = name !== 'a14';   // the kitchen at fourteen has no television in it
     this.heroes.setEra(name === 'dawn' ? 'now' : name);
     if (snap) this.home(true);
   }

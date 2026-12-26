@@ -47,7 +47,7 @@ test('duet needs every gate', () => {
   assert.equal(resolveEnding(duet()), 'duet');
   for (const patch of [
     { answers: 5 }, { aids: false }, { bin: 'alone' }, { checklist: 'flatter' },
-    { roundDone: false }, { wear: 50 }, { recAfterReframe: true }, { finale: 'dawn' },
+    { roundDone: false }, { wear: 50 }, { blame: 'none' }, { recAfterReframe: true }, { finale: 'dawn' },
   ]) assert.notEqual(resolveEnding(duet(patch)), 'duet', JSON.stringify(patch));
 });
 

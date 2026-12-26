@@ -4,9 +4,10 @@ import { el, btn, sleep, FAST } from '../ui/ui.js';
 import { audio } from '../audio/engine.js';
 import { cue } from '../audio/sfx.js';
 import { bed } from '../audio/synth.js';
-import { pianoNote, hum } from '../audio/song.js';
+import { pianoNote, hum, playPhrase } from '../audio/song.js';
 import { KEYBOARD, FREQ, BEAT, PHRASES, phraseNotes } from '../story/lullaby.js';
-import { WEAR } from './state.js';
+import { WEAR, songStage } from './state.js';
+import { SHELF } from '../story/shelf.js';
 
 // ---------- T1: cue the needle until his lullaby comes clear ----------
 export function tunePanel(g) {
@@ -27,6 +28,7 @@ export function tunePanel(g) {
       g.ui.caption('', t, 4);
     };
     say('The needle is up. Forty seconds of him, cut at a booth on the pier.');
+    g.ui.objective('Click the tonearm (the thin arm on the right) to drop the needle.');
     const needle = () => {
       if (down) {
         down = false;
@@ -60,6 +62,7 @@ export function tunePanel(g) {
             groove.loop = true;
           });
         }
+        g.ui.objective('Drag the record sideways, a little at a time, until the white marker sits in the green.');
         say('The needle drops. Now spin the record — slow, a little at a time, the way he taught you.');
       }
     };
@@ -83,12 +86,13 @@ export function tunePanel(g) {
       held = clarity > 0.9 ? held + (FAST ? 1 : 0.15) : 0;
       if (held > 1.6 && !clear) {
         clear = true;
+        g.ui.objective('Listen to him. When it ends, click the tonearm to lift the needle.');
         say('There. His voice, close — forty seconds of him, humming because she asked.');
         playThrough();
       } else if (clear && ended) {
         say('The needle is still down on his voice. Take it off.', 4200);
       } else if (!clear) {
-        say(clarity > 0.75 ? 'The song surfaces through the noise.' : clarity > 0.35 ? 'Something that is almost a tune.' : 'Rain on a tin roof two streets away.', 3200);
+        say(clarity > 0.75 ? 'The song surfaces through the noise.' : clarity > 0.35 ? 'Something that is almost a tune.' : 'Rain on a tin roof two streets away.', 1500);
       }
     };
     timer = setInterval(tick, 150);
@@ -170,7 +174,8 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
     if (g.world.era === 'now') g.world.focus('piano');
     const oct = KEYBOARD.map((k) => g.world.keyMesh(k.note)).filter(Boolean);
     const hint = () => {
-      const showHint = !done && (g.world.settings.gentle || misses >= 2 || (!find && wrong >= 1));
+      const idle = Date.now() - lastInput > 6000;   // stuck for a while: the key glows
+      const showHint = !done && (g.world.settings.gentle || misses >= 2 || idle || (!find && wrong >= 1));
       for (const m of oct) m.material.emissive.setHex(showHint && m.userData.note === notes[pos] ? 0x6a4210 : 0x1c1507);
     };
     const hear = () => {
@@ -222,7 +227,8 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
       hint();
       if (pos === notes.length) {
         done = true;
-        g.ui.sound(wrong ? 'you answer him — hesitant, like nerves' : 'you answer him — adult and warm and tired', 3);
+        const young = g.world.era !== 'now';   // in a memory you are a child, not the adult
+        g.ui.sound(wrong ? 'you answer him — hesitant, like nerves' : young ? 'you answer him — small, careful' : 'you answer him — adult and warm and tired', 3);
         await sleep(0.7);
         end({ answered: true, wrong });
       }
@@ -236,14 +242,37 @@ export function keysPanel(g, index, { find = false, intro, canLeave = true, from
     g.world.keyMode = (note) => press(note);
     // the hum replays whenever the player's hands have been still a while —
     // there is no button to ask him again, he simply does.
-    const loop = setInterval(() => { if (!done && Date.now() - lastInput > 8000) { lastInput = Date.now(); hear(); } }, 2000);
+    // in the tutorial he simply hums again. at the fork he hums once, free; to
+    // hear him again you press one of his things, and it pays for it: Wear, a
+    // lost detail, and a hum as worn as the tape is. a player who listened the
+    // first time never has to.
+    const paid = g.free && g.world.era === 'now' && !find && !demo;
+    const objects = [...g.s.shelf.map((id) => SHELF.find((x) => x.id === id).label.toLowerCase()), 'tape deck'];
+    let uses = 0;
+    const askAgain = () => {
+      const what = objects[uses % objects.length];
+      g.ui.setThings([{ id: 'again', label: `Press the ${what}: hear him again`, why: 'It wears a little each time.' }], () => {
+        uses++;
+        g.wear(2);
+        lastInput = Date.now();
+        const stage = songStage(g.s.wear);
+        if (stage <= 1) g.amb.callPhrase(index);
+        else playPhrase(index, { voice: 'hum', stage, dest: audio.song, gain: 0.12 });
+        g.ui.sound(`he hums again, but the ${what} has given something up: ${stage <= 1 ? 'still clear' : stage <= 3 ? 'a note is wrong' : 'notes are missing'}`, 4);
+        askAgain();
+      });
+    };
+    if (paid) askAgain();
+    const loop = setInterval(() => { if (!paid && !done && Date.now() - lastInput > 8000) { lastInput = Date.now(); hear(); } if (!done) hint(); }, 2000);
     function end(result) {
       clearInterval(loop);
+      if (paid) g.ui.clearThings();
       removeEventListener('keydown', onKey);
       g.world.keyMode = null;
       for (const m of oct) m.material.emissive.setHex(0x000000);
       resolve(result);
     }
+    if (!find) g.ui.objective(paid ? 'Answer him on the keys. Press one of his things to hear him again.' : 'Answer him on the piano: click the keys or press A to L.');
     g.ui.caption('', intro ?? 'He hums, and waits.', 4);
     g.ui.sound(canLeave ? 'click the keys under your hands — esc to step back' : 'click the keys under your hands', 5);
     hint();
@@ -265,14 +294,27 @@ export function tapPanel(g) {
     document.body.append(meter);
     g.ui.paused = true;
     g.ui.caption('', 'Knock the way you would on someone you did not want to wake. Two taps, slowly. Soft ones.', 120);
-    g.ui.sound('click, or press Space, when the needle rests in the middle', 8);
+    g.ui.sound('click, or press Space, on the low tick in the middle of the sweep', 8);
     g.ui.choose([{ id: 'back', label: 'Step back' }]).then((id) => { if (id === 'back') finish(null); });
     const knocks = [];
     const t0 = performance.now();
     let frozen = -1, raf = 0, done = false, missTimer = null;
     const sweep = FAST ? 90 : 380;
     const pos = () => (frozen >= 0 ? frozen : 0.5 + 0.5 * Math.sin((performance.now() - t0) / sweep));
-    const loop = () => { ptr.style.top = `${(1 - pos()) * 100}%`; raf = requestAnimationFrame(loop); };
+    // by ear as well as by eye: a soft tick as the needle enters the soft zone,
+    // a low one at the dead middle; a knock lands where you hear the low tick
+    let inside = false, centred = false;
+    const loop = () => {
+      const p = pos();
+      ptr.style.top = `${(1 - p) * 100}%`;
+      if (frozen < 0) {
+        const now = p > 0.26 && p < 0.74, mid = Math.abs(p - 0.5) < 0.08;
+        if (now && !inside) cue('tap1', { caption: false, gain: 0.12 });
+        if (mid && !centred) cue('clunk', { caption: false, gain: 0.22 });
+        inside = now; centred = mid;
+      }
+      raf = requestAnimationFrame(loop);
+    };
     loop();
     function finish(result) {
       if (done) return;
@@ -353,6 +395,8 @@ export async function splicePanel(g) {
       input.dataset.want = f.want;
       input.oninput = () => { f.at = Number(input.value); refresh(); };
       input.onchange = () => cue('razor', { gain: 0.5, caption: false });
+      // the join closes under your hand: a click you can hear when it is right
+      input.addEventListener('input', () => { if (Math.abs(f.at - f.want) <= 1.5) cue('lamp', { gain: 0.6, caption: false }); });
       return el('label', {}, f.label, input);
     });
     p.add(
@@ -371,7 +415,7 @@ export async function pillPanel(g) {
     const p = g.ui.panel('PILL ORGANISER');
     const need = new Set(['blue', 'white']);
     const done = btn('Close the lids', () => { p.close(); resolve(); }, { disabled: true });
-    const status = el('p', { textContent: "Dana's sheet, in round writing: Evening, blue. Morning, white. (Fictional labels.)" });
+    const status = el('p', { textContent: "Dana's sheet, in round writing: Evening, blue. Morning, white." });
     const fill = (kind, label) => {
       const b = btn(label, () => { cue('lid'); b.disabled = true; need.delete(kind); done.disabled = need.size > 0; if (!need.size) done.focus(); });
       return b;

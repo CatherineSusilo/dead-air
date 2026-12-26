@@ -69,6 +69,12 @@ export class UI {
   show() { this.hud.hidden = false; }
   // the player is reading or working: the night holds still for them
   busy() { return this.paused || !this.panelEl.hidden || this.narration.childElementCount > 0 || this.veilEl.classList.contains('on'); }
+  // the deck's tape counter: wear, as a number you were never told about
+  tape(wear) {
+    const box = $('#tape');
+    box.hidden = false;
+    box.querySelector('b').textContent = String(Math.round(wear * 3)).padStart(3, '0');
+  }
   clock(label) { $('#clock').textContent = label; }
   objective(text = '') { $('#objective').textContent = text; }
   // the care round as a scrap of paper: [{ label, done }], or null to put it away
@@ -94,6 +100,7 @@ export class UI {
 
   // a sound's visual twin
   sound(text, seconds = 2) {
+    if ([...this.sounds.children].some((n) => n.textContent === `[ ${text} ]`)) return;   // already on the page
     const p = el('p', { textContent: `[ ${text} ]` });
     this.sounds.append(p);
     while (this.sounds.children.length > 3) this.sounds.firstChild.remove();

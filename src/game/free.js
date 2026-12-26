@@ -8,6 +8,8 @@ import { MESSAGES } from '../story/script.js';
 import { audio } from '../audio/engine.js';
 import { playArrangement } from '../audio/song.js';
 import { hearingAids } from '../scene/kit.js';
+import { tone, hiss } from '../audio/synth.js';
+import { FAST } from '../ui/ui.js';
 
 const LAST = hhmm(2, 55);
 
@@ -33,7 +35,7 @@ export async function fork(g) {
   g.world.home();
   g.world.view.pose = 'close';
   g.stamp('Choose where to stand.', 1, 0);
-  await g.narrate('The room offers three places to stand: the deck, where the work was. The door, where he is. Or the phone.', 'Only one of them puts you next to him.');
+  await g.narrate('The room offers three places to stand: the deck, where the work was. The door, where he is. Or the phone.');
   const c = await g.choose([
     { id: 'deck', label: 'The Deck', small: 'Keep him on tape. It is not the same as answering him.' },
     { id: 'door', label: 'The Door', small: 'Put the recorder down. Answer him while he can hear you.' },
@@ -53,14 +55,48 @@ export async function fork(g) {
   return result;
 }
 
+
+// ---------- the Care Round, by ear ----------
+// Four things in the room are making a sound that frightens him, and the
+// monitor carries it, one at a time. Hear which, click what makes it, and it
+// stops. A wrong guess costs a little calm. Nothing here is a list: the room
+// tells you what is wrong.
+const TROUBLES = [
+  { key: 'cloth', id: 'tv', pan: -0.7, caption: 'a thin electric hiss, high and to the left: a screen with nobody watching',
+    play: (d) => hiss(d, { dur: 2.2, gain: 0.16, type: 'highpass', freq: 4800, attack: 0.1 }) },
+  { key: 'radio', id: 'radio', pan: -0.2, caption: 'voices that are almost words, a radio turned low in the next room',
+    play: (d) => { for (let i = 0; i < 10; i++) hiss(d, { at: i * 0.2 + Math.random() * 0.08, dur: 0.22, gain: 0.07, freq: 380 + Math.random() * 420, q: 5, attack: 0.05 }); } },
+  { key: 'mainOff', id: 'mainswitch', pan: 0.6, caption: 'a harsh buzz from the ceiling, steady, with a flicker in it',
+    play: (d) => { tone(d, { freq: 118, type: 'sawtooth', dur: 2, gain: 0.045, attack: 0.05 }); tone(d, { freq: 237, type: 'square', dur: 2, gain: 0.015, attack: 0.05 }); } },
+  { key: 'curtains', id: 'curtains', pan: 0.8, caption: 'a cold draught in the window, the glass ticking in its frame',
+    play: (d) => { hiss(d, { dur: 2, gain: 0.12, type: 'lowpass', freq: 380, glide: 160, attack: 0.5 }); [0.3, 0.9, 1.5].forEach((t) => hiss(d, { at: t, dur: 0.04, gain: 0.1, freq: 2400, q: 3 })); } },
+];
+
+// whichever has not been quieted yet, in the order this night's draw gave
+const orderOf = (s) => (s.plays.order ??= TROUBLES.map((t) => t.key).sort(() => Math.random() - 0.5));
+const troubleNow = (s) => { const k = orderOf(s).find((key) => !s.round[key]); return TROUBLES.find((t) => t.key === k); };
+
 // ---------- the room, yours until three ----------
 async function room(g) {
+  let ticker = null;
+  const sound = () => {
+    const t = troubleNow(g.s);
+    if (!t || g.ui.busy()) return;
+    if (audio.ctx) t.play(audio.panned(t.pan, audio.room));
+    g.ui.sound(t.caption, 4);
+  };
+  ticker = setInterval(sound, FAST ? 800 : 9000);
+  setTimeout(sound, FAST ? 200 : 1500);
+  try { return await roomLoop(g); } finally { clearInterval(ticker); }
+}
+
+async function roomLoop(g) {
   const s = g.s;
   for (;;) {
     if (s.vanTriggered || s.calledVan) return vanResult(g);
     if (s.clock >= hhmm(2) && s.clock < hhmm(2, 50) && !s.plays.check && !s.bin) {
       s.plays.check = 1;
-      await g.narrate('At two the house wants its second check.', 'The Bin tape is in your pocket. Play it to him, keep it, or put it back in the bin.');
+      await g.narrate('At two the house wants its second check.', 'You have the Bin tape from the kitchen drawer. Play it to him, keep it, or put it back in the bin.');
     }
     if (s.clock >= hhmm(2, 50) && !s.plays.last) {
       s.plays.last = 1;
@@ -72,20 +108,22 @@ async function room(g) {
       );
     }
     g.world.home();
-    g.ui.objective(s.clock >= hhmm(2, 50) ? 'It is ten to three. What do you do?' : 'The room is yours. Listen to him.');
-    careList(g);
+    g.ui.objective(s.clock >= hhmm(2, 50) ? 'It is ten to three. What do you do?'
+      : troubleNow(s) ? 'Something in the room is frightening him. Listen, then click what is making the sound.'
+      : !s.roundDone ? 'The room is quiet. Finish the paperwork: the pills and the form.'
+      : 'The room is yours. Answer him at the piano, or go to his door.');
+    g.ui.todo(null);
     const items = [
       { id: 'piano', label: s.answers < 6 ? 'Sit at the piano' : 'Sit at the piano and wait', primary: true },
       { id: 'door', label: 'Go to his door', primary: true },
       !s.aids && { id: 'drawer', label: 'The sideboard drawer, where the whine is' },
-      { id: 'recorder', label: s.bin ? 'The deck' : 'The deck, and the tape in your pocket' },
+      { id: 'recorder', label: s.bin ? 'The deck' : 'The deck, and the Bin tape' },
       { id: 'monitor', label: 'Press CALL OUT on the monitor' },
       { id: 'musicbox', label: "Wind Mum's music box" },
-      !s.round.curtains && { id: 'curtains', label: 'Draw the curtains' },
-      !s.round.lamp && { id: 'lamp', label: 'Switch on the warm lamp' },
-      !s.round.mainOff && { id: 'mainswitch', label: 'Switch off the main light' },
-      !s.round.cloth && { id: 'tv', label: 'Put the dust cloth over the television' },
-      !s.round.radio && { id: 'radio', label: 'Turn the radio down to a click' },
+      !s.round.curtains && { id: 'curtains', label: 'The curtains' },
+      !s.round.mainOff && { id: 'mainswitch', label: 'The ceiling light' },
+      !s.round.cloth && { id: 'tv', label: 'The television' },
+      !s.round.radio && { id: 'radio', label: 'The radio' },
       !s.round.pills && { id: 'pills', label: 'Fill the pill organiser' },
       !s.checklist && { id: 'checklist', label: 'The care-home checklist' },
       { id: 'sofa', label: 'Sit quietly for a while' },
@@ -102,34 +140,27 @@ async function room(g) {
 // the Care Round: small choices that tell a frightened man the day is over
 async function round(g, key, sound, apply) {
   const s = g.s;
+  const now = troubleNow(s);
   if (!s.plays.round) {
     s.plays.round = 1;
-    await g.narrate('The Care Round: curtains drawn, warm lamp on, main light off, cloth over the television, radio down to a click. The pills, and the form.', 'A quiet that has to be built, like a fire.');
-    g.world.focus(key === 'mainOff' ? 'mainswitch' : key === 'cloth' ? 'tv' : key);
+    await g.narrate('Something in the room is frightening him, a sound he cannot place. The monitor carries it. Listen for where it comes from, and quiet it.');
+  }
+  // a guess: the sound that is playing is the one to find
+  if (TROUBLES.some((t) => t.key === key) && now && now.key !== key) {
+    g.agitate(2);
+    g.ui.sound('that is not it. The sound is still there. Listen again', 4);
+    return;
   }
   if (sound) await g.sound(sound, {}, 1.2);
   s.round[key] = true;
+  if (key === 'mainOff') { s.round.lamp = true; g.world.view.lampOn = true; g.ui.sound('the warm lamp comes on by itself in the dark: a softer light, a softer hum', 4); }
   apply?.();
+  g.agitate(-4);
   g.advance(3);
   finishRound(g);
 }
 
-// the round, written out: what has been done and what is left
-function careList(g) {
-  const s = g.s, r = s.round;
-  g.ui.todo([
-    { label: 'Draw the curtains', done: r.curtains },
-    { label: 'Warm lamp on', done: r.lamp },
-    { label: 'Main light off', done: r.mainOff },
-    { label: 'Cloth over the television', done: r.cloth },
-    { label: 'Radio down to a click', done: r.radio },
-    { label: 'Fill the pill organiser', done: r.pills },
-    { label: 'The care-home checklist', done: !!s.checklist },
-  ]);
-}
-
 function finishRound(g) {
-  careList(g);
   const s = g.s;
   if (!s.roundDone && s.checklist && Object.values(s.round).every(Boolean)) {
     s.roundDone = true;
@@ -186,7 +217,7 @@ const ACTIONS = {
     if (g.amb.whineLevel === 1) {
       g.amb.whineLevel = 0.8;
       g.ui.sound('the whine drops a hair, and does not stop', 4);
-      await g.narrate('His hearing aids in a felt tin, both still on. They have been singing at the dead air for months.', 'You turn them off. New ones wait under the string.');
+      await g.narrate('His hearing aids lie in a felt tin, both still switched on and shut in the dark, so they ring at themselves. It is the whine you have been hearing through the monitor all night. They have been singing at the dead air for months.', 'You switch them off, and it thins. The old cells are spent. New ones wait under the string.');
     }
     const c = await g.choose([
       { id: 'fit', label: 'Fit the new batteries', small: 'Two tiny clicks.' },
@@ -273,7 +304,7 @@ const ACTIONS = {
   async recorder(g) {
     const s = g.s;
     g.world.focus('recorder');
-    const c = await g.modal('THE DECK', [s.bin ? 'The recorder, dark.' : 'The Bin tape is in your pocket. You have been aware of it all night as a small, dense weight against your hip.'], [
+    const c = await g.modal('THE DECK', [s.bin ? 'The recorder, dark.' : 'The Bin tape, from the kitchen drawer. You have been aware of it since, as a small, dense weight against your hip.'], [
       !s.bin && { id: 'tohim', label: 'Play the Bin tape to him, through the wall' },
       !s.bin && { id: 'alone', label: 'Keep it, and listen alone on headphones' },
       !s.bin && { id: 'thrown', label: 'Put it back in the bin' },

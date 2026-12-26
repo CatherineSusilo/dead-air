@@ -246,3 +246,17 @@ body.still #ending *, #ending.still-frame * { animation: none !important; }
   #objective { max-width: calc(100vw - 40px); }
   .keys button { height: 96px; }
 }
+
+/* the deck's tape counter: it only ever goes up, and it is how Wear is seen */
+#tape { position: absolute; left: 130px; bottom: 16px; background: var(--panel); border: 1px solid var(--line); padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#tape span { font-size: 9px; letter-spacing: .2em; color: var(--dim); }
+#tape b { font-family: VT323, monospace; font-weight: 400; font-size: 24px; letter-spacing: .12em; color: #e8b25c; text-shadow: 0 0 6px rgba(232,178,92,.4); }
+/* the fall: the seconds you take, large, where you can't not see them */
+body.counting #objective { left: 50%; top: 18%; transform: translateX(-50%); max-width: none; font-family: VT323, monospace; font-size: 120px; color: #c8bba0; text-shadow: 0 0 18px #000; }
+/* short windows: the list of things must fit without hiding its end, and the
+   title bar must not sit on the shelf */
+@media (max-height: 800px) {
+  #things { max-height: calc(100vh - 150px); top: 50px; gap: 3px; }
+  #things button { padding: 3px 8px; font-size: 11px; }
+  #title { align-content: safe center; }
+}
