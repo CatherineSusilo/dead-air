@@ -303,43 +303,52 @@ const ACTIONS = {
     }
   },
 
+  // you stay on the stool: answering, listening and waiting all happen here,
+  // and walking back to the middle of the room is its own choice
   async piano(g) {
     const s = g.s;
     g.world.focus('piano');
-    const c = await g.modal('THE PIANO', [
-      s.answers < 6 ? `You have answered him ${s.answers} time${s.answers === 1 ? '' : 's'}.` : 'You have answered every phrase he gave you.',
-      ...(s.answers < 6 ? ['Mum used to say the first verse had six phrases.'] : []),
-    ], [
-      s.answers < 6 && { id: 'answer', label: 'Answer his phrase' },
-      { id: 'wait', label: 'Wait here for the second verse', title: 'This is the end of the night.' },
-      { id: 'back', label: 'Step back' },
-    ].filter(Boolean));
-    if (c === 'answer') {
-      const i = s.answers;
-      const r = await keysPanel(g, i, {
-        intro: i === 3 ? 'You have never heard the fourth. It is the beginning of the second verse. You listen, and find that your hands do.' : i === 0 ? 'He hums the first phrase.' : 'He goes on. The next phrase.',
-      });
-      if (r.answered) {
-        s.answers += 1;
-        g.agitate(-10);
-        g.advance(8);
-        await goneToHim(g);
+    for (;;) {
+      if (s.vanTriggered || s.calledVan) return;
+      // the clock's own beats (the second check, ten to three) belong to the room
+      if (s.clock >= hhmm(2, 50) || (s.clock >= hhmm(2) && !s.plays.check && !s.bin)) return;
+      const c = await g.modal('THE PIANO', [
+        s.answers < 6 ? `You have answered him ${s.answers} time${s.answers === 1 ? '' : 's'}.` : 'You have answered every phrase he gave you.',
+        ...(s.answers < 6 ? ['Mum used to say the first verse had six phrases.'] : []),
+      ], [
+        s.answers < 6 && { id: 'answer', label: 'Answer his phrase' },
+        { id: 'wait', label: 'Wait here for the second verse', title: 'This is the end of the night.' },
+        { id: 'back', label: 'Go back to the middle of the room' },
+      ].filter(Boolean));
+      if (c === 'answer') {
+        const i = s.answers;
+        const r = await keysPanel(g, i, {
+          intro: i === 3 ? 'You have never heard the fourth. It is the beginning of the second verse. You listen, and find that your hands do.' : i === 0 ? 'He hums the first phrase.' : 'He goes on. The next phrase.',
+        });
+        if (r.answered) {
+          s.answers += 1;
+          g.agitate(-10);
+          g.advance(8);
+          await goneToHim(g);
+        }
+        continue;
       }
-    }
-    if (c === 'wait') {
-      // the last scene ends the night: before it, say once what still is not in place
-      const missing = nearMisses(s).filter((k) => READY[k] && (k !== 'round' || !s.roundDone) && (k !== 'bin' || !s.bin) && (k !== 'aids' || !s.aids));
-      const key = missing.join();
-      if (missing.length && s.plays.warnedFor !== key) {
-        s.plays.warnedFor = key;
-        await g.narrate('Something in the house is not in place yet.', ...missing.map((k) => READY[k]));
-        const w = await g.choose([
-          { id: 'go', label: 'Wait for the second verse anyway', small: 'This is the end of the night.' },
-          { id: 'not', label: 'Not yet', small: 'There is still time.' },
-        ]);
-        if (w === 'not') return;
+      if (c === 'wait') {
+        // the last scene ends the night: before it, say once what still is not in place
+        const missing = nearMisses(s).filter((k) => READY[k] && (k !== 'round' || !s.roundDone) && (k !== 'bin' || !s.bin) && (k !== 'aids' || !s.aids));
+        const key = missing.join();
+        if (missing.length && s.plays.warnedFor !== key) {
+          s.plays.warnedFor = key;
+          await g.narrate('Something in the house is not in place yet.', ...missing.map((k) => READY[k]));
+          const w = await g.choose([
+            { id: 'go', label: 'Wait for the second verse anyway', small: 'This is the end of the night.' },
+            { id: 'not', label: 'Not yet', small: 'There is still time.' },
+          ]);
+          if (w === 'not') continue;
+        }
+        return lastScene(g);
       }
-      return lastScene(g);
+      return;   // back to the middle of the room
     }
   },
 

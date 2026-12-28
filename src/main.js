@@ -7,7 +7,7 @@ import { onCaption } from './audio/sfx.js';
 import { onLine } from './audio/voice.js';
 import { SHELF } from './story/shelf.js';
 import { createState, restore, hhmm } from './game/state.js';
-import { opening, tune, locate, record, play, found as foundTape } from './game/night.js';
+import { opening, tune, locate, record, play, found as foundTape, SCENES } from './game/night.js';
 import { fork, resumeRoom } from './game/free.js';
 import { runEnding, ENDINGS, found } from './game/endings.js';
 
@@ -180,6 +180,32 @@ $('#resume').onclick = async () => {
   reset(state);
   await fromFork();
 };
+
+// ---------- debug menu (localhost, or ?debug) ----------
+// jump to any scene; it plays on from there like the real night
+if (['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('debug')) {
+  const night = [['Opening', [opening, tune, locate, record, play, foundTape]], ['Tune the radio', [tune, locate, record, play, foundTape]], ['Locate', [locate, record, play, foundTape]], ['Record', [record, play, foundTape]], ['Shoebox tapes', [play, foundTape]]];
+  const memories = [['Funeral week', [SCENES.funeral, SCENES.fall, SCENES.door, foundTape]], ['Tuesday (the fall)', [SCENES.fall, SCENES.door, foundTape]], ['Listen at his door', [SCENES.door, foundTape]], ['Age fourteen', [SCENES.fourteen, SCENES.reframe, foundTape]], ['The reframe', [SCENES.reframe, foundTape]], ['Found tape', [foundTape]]];
+  const later = [['The fork', []], ...['van', 'duet', 'wrong'].map((id) => [`Ending: ${id}`, id])];
+  const jump = async (steps, label) => {
+    if (!(await wake())) return;
+    const state = Object.assign(createState(), { shelf: picked.size === 3 ? [...picked] : ['flatcap', 'mug', 'photo'], reframed: label === 'The fork' || typeof steps === 'string', erased: ['dana'], blame: 'rug', waited: 3 });
+    if (label === 'The fork' || typeof steps === 'string') Object.assign(state, { clock: hhmm(1), wear: 21 });
+    reset(state);
+    amb.whineLevel = 1;
+    ui.clock(label === 'The fork' || typeof steps === 'string' ? '1:00 AM' : '8:04 PM');
+    world.setEra('now', true);
+    if (typeof steps === 'string') {
+      const next = await runEnding(g, { id: steps });
+      if (next !== 'fork') { location.reload(); return; }
+    } else for (const beat of steps) await beat(g);
+    await fromFork();
+  };
+  const group = (title, rows) => el('section', {}, el('h3', { textContent: title }), ...rows.map(([label, steps]) => btn(label, () => jump(steps, label))));
+  const panel = el('div', { id: 'dbg', hidden: true }, group('The night', night), group('Memories', memories), group('After', later));
+  const toggle = btn('DEBUG', () => { panel.hidden = !panel.hidden; }, { id: 'dbg-btn' });
+  $('#title').append(toggle, panel);
+}
 
 // ---------- the loop ----------
 let last = performance.now();

@@ -193,7 +193,7 @@ export function playBox(g, { whole = false } = {}) {
     else boxNote(n, t, 0.12 * (1 - late * wound * 0.05), audio.song, -wound * 6 * late);
     t += dur;
   });
-  return Math.min(14, t);
+  return t;   // all of it: whoever waits on the box waits until the last tooth
 }
 
 export async function record(g) {
@@ -552,3 +552,6 @@ async function reframe(g) {
   g.s.reframed = true;
   g.time(1, 0);
 }
+
+// inner scenes, for the title screen's debug menu to jump straight into
+export const SCENES = { funeral: funeralWeek, fall: theFall, door: whiteboard, fourteen: ageFourteen, reframe };

@@ -83,6 +83,13 @@ export class Ambience {
     return dur;
   }
 
+  // a hum scheduled straight onto the monitor bus: light it for as long as it runs
+  lit(dur) {
+    this._humUntil = Math.max(this._humUntil, audio.now() + dur);
+    this.onHum?.(dur);
+    return dur;
+  }
+
   // he is talking for the next `sec` seconds: no humming over himself, and a
   // hum already going fades out from under the words
   speaking(sec) {

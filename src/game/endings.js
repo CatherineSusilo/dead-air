@@ -14,7 +14,16 @@ const seenVan = () => { try { return JSON.parse(localStorage.getItem('playback_f
 export const ENDINGS = {
   duet: { name: 'THE DUET', card: 'ANSWERED', note: 'The tape counter does not move. The whine stays gone.', hollow: 'The tape counter does not move. On the fridge the board still says it was something else.' },
   wrong: { name: 'WRONG NAME', card: 'ANSWER HIM', note: 'One note held a semitone flat, looping under the credits.' },
-  van: { name: 'VAN EARLY', card: null },
+  // the bad ending: the card says so, and what it says depends on where you were
+  van: {
+    name: 'VAN EARLY',
+    card: 'TOO LATE',
+    notes: {
+      humming: 'He left humming, because you answered him until the knock. It was not enough, and it was something.',
+      quietly: 'He left calmly, at the pace of other people. You heard all of it through a door.',
+      calling: 'You heard every word of it a moment late, through headphones. The tape has all of him but the last of him.',
+    },
+  },
 };
 
 const MISS = {
@@ -113,7 +122,7 @@ const SCENES = {
     await g.narrate('He begins to hum. You hum with him, and in the third phrase you are a semitone flat, and you do not fix it. You never fix it.');
     if (audio.ctx) {
       // the two of you, him through the door and you beside it, an octave apart
-      hum('dad', [0, 1, 2], { dest: audio.panned(-0.6, audio.voice), gain: 0.75, gap: 0.4 });
+      g.amb.lit(hum('dad', [0, 1, 2], { dest: g.amb.monitorBus, gain: 0.75, gap: 0.4 }));
       await g.sleep(hum('you', [0, 1, 2], { dest: audio.voice, gain: 0.6, gap: 0.4, flat: [2, 2] }) + 0.4);
     }
     await g.narrate('The kindness costs you your name, and you pay it without being asked.');
@@ -185,7 +194,7 @@ const SCENES = {
     if (style === 'humming') {
       g.world.view.doorOpen = true;
       await g.sound('shuffle', { pan: -0.5 }, 3);
-      if (audio.ctx) { g.ui.sound('he comes out slowly, and he is humming: the first phrase, from the hall', 5); await g.sleep(hum('dad', 0, { dest: audio.panned(-0.4, audio.room), gain: 0.8 })); }
+      if (audio.ctx) { g.ui.sound('he comes out slowly, and he is humming: the first phrase, small and tinny on the monitor', 5); await g.sleep(g.amb.lit(hum('dad', 0, { dest: g.amb.monitorBus, gain: 0.8 }))); }
       await g.narrate('Their steps slow to match his. Nobody hurries him. The hum goes with them out the front door and down the three steps.');
     } else if (style === 'calling') {
       await g.sound('pacing', { pan: -0.4 }, 4);
@@ -219,7 +228,7 @@ function remember(id) {
   try { localStorage.setItem(FOUND, JSON.stringify([...new Set([...found(), id])])); } catch { /* private window */ }
 }
 
-// play an ending and its closing card. resolves 'fork' or 'again'
+// play an ending and its closing card (the van's too). resolves 'fork' or 'again'
 export async function runEnding(g, { id, nearMiss }) {
   g.free = false;
   g.world.cancelPick(null);
@@ -229,9 +238,6 @@ export async function runEnding(g, { id, nearMiss }) {
   if (nearMiss?.length) await nearMissScene(g, nearMiss);
   await SCENES[id](g);
   remember(id);
-
-  // the van ending ends in sobs and black; there is no card to come back to
-  if (id === 'van') return 'again';
 
   // the last frame holds, full screen, and the picture breaks up over it:
   // torn slices of the same frame knocked sideways, colour-split bands,
@@ -252,7 +258,7 @@ export async function runEnding(g, { id, nearMiss }) {
   const words = add('div', { className: 'words' });
   add('h2', { textContent: e.name }, words);
   if (e.card) add('p', { className: 'card', textContent: e.card }, words);
-  const note = id === 'duet' && g.s.blame !== 'me' ? e.hollow : e.note;
+  const note = id === 'van' ? e.notes[g.s.vanStyle ?? (g.s.rec ? 'calling' : 'quietly')] : id === 'duet' && g.s.blame !== 'me' ? e.hollow : e.note;
   if (note) add('p', { className: 'note', textContent: note }, words);
   if (g.s.blame) add('p', { className: 'caption', textContent: `[ ${BLAME[g.s.blame].tail} ]` });
   const row = add('nav', { className: 'row', ariaLabel: 'After the night' });

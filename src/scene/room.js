@@ -135,17 +135,77 @@ export function buildRoom(scene) {
   piano.add(box(0.7, 0.06, 0.28, woodD, 0, 0.47, 0.75), box(0.05, 0.44, 0.05, woodD, -0.3, 0.22, 0.75), box(0.05, 0.44, 0.05, woodD, 0.3, 0.22, 0.75));
   thing('piano', 'The piano', piano, { spot: { pos: [0, 1.17, -2.03], look: [0, 0.7, -2.45] } });   // seated on the bench, close enough to bend your elbows
 
+  // a nursery parent unit: cream plastic with a chamfered top, a slatted
+  // speaker grille, a row of sound LEDs that climb green to amber to red, a
+  // power lamp, a volume wheel, belt clip and a telescopic aerial with a ball tip
   const monitor = group(-0.55, 1.272, -2.66);
-  const led = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.005), new THREE.MeshBasicMaterial({ color: 0x4fbf7a }));
-  led.position.set(0.05, 0.13, 0.058);
-  const bars = [];
-  for (let i = 0; i < 6; i++) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.07, 0.004), new THREE.MeshBasicMaterial({ color: i < 4 ? 0x4fbf7a : 0xe8b25c }));
-    b.position.set(0.015 + i * 0.013, 0.06, 0.058);
+  const plastic = M(0xd6ceb2), plasticD = M(0xa89f84), grille = M(0x4a443a);
+  const ledMat = (on) => new THREE.MeshBasicMaterial({ color: on });
+  const bars = [];   // the sound LEDs: lit by how much comes out of the speaker
+  const LED = [0x3fbf6a, 0x3fbf6a, 0x8fc85a, 0xe8b25c, 0xe8b25c, 0xd9533c];
+  for (let i = 0; i < LED.length; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.006), ledMat(LED[i]));
+    b.position.set(-0.047 + i * 0.019, 0.148, 0.062);
+    b.userData.color = new THREE.Color(LED[i]);
     bars.push(b);
   }
-  monitor.add(box(0.19, 0.17, 0.11, cream, 0, 0.085, 0), cyl(0.004, 0.004, 0.17, metal, 0.075, 0.25, 0), led, ...bars);
-  for (let i = 0; i < 5; i++) monitor.add(box(0.07, 0.007, 0.004, M(0x6b6759), -0.045, 0.045 + i * 0.022, 0.058));
+  const power = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.006), ledMat(0x8a2a20));
+  power.position.set(0.062, 0.148, 0.062);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 4), plasticD);
+  ball.position.set(0.075, 0.305, -0.03);
+  const wheel = cyl(0.016, 0.016, 0.014, plasticD, 0.04, 0.173, 0.01, 8);
+  wheel.rotation.z = Math.PI / 2;
+  // the glow the speaker throws when he is on it: a warm panel on the front
+  // and a small lamp in front of it, both driven from world.update
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.12), new THREE.MeshBasicMaterial({ color: 0xffb35c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.position.set(0, 0.075, 0.066);
+  const monLamp = new THREE.PointLight(0xffa850, 0, 1.6, 2);
+  monLamp.position.set(0, 0.11, 0.16);
+  // the stand-in body; the Meshy model replaces it once it loads, and the
+  // LEDs, glow and lamp stay on whichever is showing
+  const procBody = new THREE.Group();
+  procBody.add(
+    box(0.19, 0.12, 0.1, plastic, 0, 0.06, 0), box(0.17, 0.06, 0.1, plastic, 0, 0.15, 0), box(0.15, 0.02, 0.09, plastic, 0, 0.19, 0),
+    box(0.15, 0.036, 0.004, grille, 0, 0.13, 0.052), box(0.186, 0.012, 0.11, plasticD, 0, 0.006, 0),
+    box(0.03, 0.014, 0.03, plasticD, -0.07, 0, 0.03), box(0.03, 0.014, 0.03, plasticD, 0.07, 0, 0.03),
+    box(0.07, 0.09, 0.008, plasticD, 0, 0.09, -0.054),
+    cyl(0.005, 0.005, 0.1, plasticD, 0.075, 0.2, -0.03, 6), cyl(0.0035, 0.0035, 0.1, metal, 0.075, 0.25, -0.03, 6), ball, wheel,
+  );
+  for (let i = 0; i < 9; i++) procBody.add(box(0.12, 0.005, 0.004, grille, 0, 0.03 + i * 0.0085, 0.052));
+  procBody.add(box(0.03, 0.02, 0.003, M(0x8a8a78), -0.07, 0.15, 0.058));
+  monitor.add(procBody, power, halo, monLamp, ...bars);
+  monitor.userData.glow = { halo, lamp: monLamp, power };
+  new GLTFLoader().loadAsync('./models/furn/babymonitor.glb').then((gltf) => {
+    const model = gltf.scene;
+    model.traverse((c) => {
+      if (!c.isMesh) return;
+      const map = c.material.map ?? null;
+      if (map) { map.magFilter = THREE.NearestFilter; map.needsUpdate = true; }
+      c.material = psxify(new THREE.MeshLambertMaterial({ map, color: map ? 0xffffff : c.material.color }));
+    });
+    const bb = new THREE.Box3().setFromObject(model);
+    model.scale.setScalar(0.23 / Math.max(bb.getSize(new THREE.Vector3()).y, 0.01));
+    bb.setFromObject(model);
+    const c = bb.getCenter(new THREE.Vector3());
+    model.position.set(-c.x, -bb.min.y, -c.z);
+    const wrap = new THREE.Group();
+    wrap.add(model);
+    monitor.add(wrap);
+    procBody.visible = false;
+    // the lights move onto the model: the red lamp at the left of its face,
+    // the glow over the slatted grille, and the LED row goes
+    monitor.updateWorldMatrix(true, true);
+    const fit = new THREE.Box3().setFromObject(wrap).applyMatrix4(monitor.matrixWorld.clone().invert()), sz = fit.getSize(new THREE.Vector3());
+    const face = fit.max.z + 0.004;
+    for (const b of bars) b.visible = false;
+    power.geometry = new THREE.CircleGeometry(0.009, 8);
+    power.material.blending = THREE.AdditiveBlending;
+    power.position.set(fit.min.x + 0.17 * sz.x, 0.49 * sz.y, face);
+    halo.geometry = new THREE.PlaneGeometry(0.45 * sz.x, 0.36 * sz.y);
+    halo.position.set(fit.min.x + 0.66 * sz.x, 0.34 * sz.y, face);
+    monLamp.position.set(fit.min.x + 0.5 * sz.x, 0.45 * sz.y, face + 0.1);
+    monitor.userData.model = wrap;
+  }).catch((e) => console.warn('babymonitor', e.message));
   thing('monitor', 'The baby monitor', monitor, { hit: { size: [0.26, 0.26, 0.2] }, spot: { pos: [-0.35, 1.5, -1.6], look: [-0.55, 1.33, -2.66] } });
 
   // ---------- window, curtains, floor lamp ----------
@@ -438,7 +498,7 @@ export function buildRoom(scene) {
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 4, 8, Math.PI), M(0x1a1612, { flatShading: true }));
   handle.position.y = 0.19;
   handle.rotation.y = Math.PI / 2;
-  const kettle = group(-hx + 0.32, 0.93, 1.7, kbody, spout, handle, cyl(0.016, 0.016, 0.022, black, 0, 0.2, 0, 6));
+  const kettle = group(-2.6, 0.885, 1.79, kbody, spout, handle, cyl(0.016, 0.016, 0.022, black, 0, 0.2, 0, 6));
   root.add(kettle);
 
   // ---------- memory-only dressing ----------
@@ -618,7 +678,7 @@ export function buildRoom(scene) {
   })();
 
   return {
-    root, things, heroes, lights, sil, crt, led, bars, hall, hallBody, door, leaf, glass, glassMat, underLight, curtains: [cl, cr], draw, cloth, shade, sky,
+    root, things, heroes, lights, sil, crt, bars, hall, hallBody, door, leaf, glass, glassMat, underLight, curtains: [cl, cr], draw, cloth, shade, sky,
     dialLight, drawer, kdrawer, redLight, dust, boardTex, board, checklist, kettle, monitor, piano, pkeys, thing, furn, table,
     dress, dressEra, tv,
   };

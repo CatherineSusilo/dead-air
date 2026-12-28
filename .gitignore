@@ -11,3 +11,7 @@ previews/
 # Generated trailer renders (too large for git)
 dead-air-trailer*.mp4
 trailer-audio.webm
+
+# Claude's folders
+.agents/
+.claude/

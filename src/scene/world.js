@@ -609,10 +609,18 @@ export class World {
     const teeth = r.heroes.musicbox.userData.comb.children;
     const flat = present ? s.wound * 2 : 0;
     teeth.forEach((tooth, i) => { tooth.rotation.x = i >= teeth.length - flat ? Math.PI / 2 : 0; });
+    // the monitor lights with every sound it puts out: the LEDs climb with the
+    // level, a warm glow comes up on its face and a lamp throws it on the piano
+    const out = Math.max(m.hum, m.whine * 0.5, m.hiss * 0.6);
+    const glow = r.monitor.userData.glow;
+    const live = m.hum > 0.01;
     r.bars.forEach((b, i) => {
-      const level = i < 4 ? Math.max(m.hiss, m.hum * (0.6 + 0.4 * Math.sin(t * 9 + i))) : Math.max(m.hiss * 0.5, m.whine);
-      b.scale.y = Math.max(0.08, Math.min(1, level));
+      const level = Math.min(1, m.hum * (1.4 + 0.5 * Math.sin(t * 9 + i)) + m.hiss * 0.8 + m.whine * 0.4);
+      b.material.color.copy(b.userData.color).multiplyScalar(level * 6 > i + 0.5 ? 1 : 0.16);
     });
+    glow.halo.material.opacity += ((live ? 0.06 + 0.16 * m.hum : 0) - glow.halo.material.opacity) * (1 - Math.exp(-dt * (live ? 14 : 3)));
+    glow.lamp.intensity += ((live ? 0.25 + 0.7 * m.hum : out * 0.12) - glow.lamp.intensity) * (1 - Math.exp(-dt * (live ? 14 : 3)));
+    glow.power.material.color.setHex(live ? 0xff6a48 : 0x8a2a20);
 
     // the tape spill creeps toward his door
     const spillGoal = present && (v.recording || s.route === 'A') ? Math.min(1, (s.wear - 18) / 55) : present && s.wear > 45 ? (s.wear - 45) / 90 : 0;
