@@ -1,0 +1,1 @@
+Experiment, not used by the game. `lullaby_coherent.mp3` is dad's hum with one consistent timbre (single ElevenLabs take, loudness-matched, legato, shared room) over the same music-box backing as the shipped lullaby. Compare it with `public/audio/music/lullaby_stage1.mp3`. Rebuild with `node experiments/lullaby-coherent/build.mjs pool|build`.
