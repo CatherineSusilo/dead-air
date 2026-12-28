@@ -160,7 +160,7 @@ export class People {
     // no rig ships with a pointing clip: 'point' raises the right arm at
     // whatever they face, on top of the idle motion (see _point)
     p.aim = clip === 'point' ? new THREE.Vector3(face[0], face[1] - 0.15, face[2]) : null;
-    Object.assign(p, { pointT: 0, headRest: null, twitchAt: null });
+    Object.assign(p, { pointT: 0, headRest: null, twitchAt: null, stand: false });
     p.root.position.set(...pos);
     p.root.rotation.y = Math.atan2(face[0] - pos[0], face[2] - pos[2]);
     p.anchor = 'custom';
@@ -171,7 +171,37 @@ export class People {
     return true;
   }
 
-  hide(id) { const p = this.persons.get(id); if (p) { p.root.visible = false; p.rigged = null; p.grief = null; p.walk = null; p.userManaged = false; p.root.scale.setScalar(1); } }
+  // our own idle, for someone who should simply stand: no clip at all. the whole
+  // skeleton goes back to its bind pose, and the arms are eased straight down
+  // with the hands just off the hips. nothing moves unless a scene says so
+  // (rig() over it); the clip's bobbing and turning of the head is gone
+  stand(id) {
+    const p = this.persons.get(id);
+    if (!p) return;
+    p.mixer?.stopAllAction();
+    p.current = null;
+    p.root.traverse((n) => { if (n.isBone && n.userData.bindQ) n.quaternion.copy(n.userData.bindQ); });
+    p.stand = true;
+    p.standSnap = 2;
+  }
+
+  _stand(p, dt) {
+    const b = p.sb ??= Object.fromEntries(['LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand'].map((n) => [n, p.root.getObjectByName(n)]));
+    const k = p.standSnap-- > 0 ? 1 : Math.min(1, dt * 6);
+    for (const side of ['Left', 'Right']) {
+      if (p.rigged?.hands?.[side]) continue;   // a scene is carrying this hand somewhere
+      const arm = b[side + 'Arm'], fore = b[side + 'ForeArm'], hand = b[side + 'Hand'];
+      if (!arm || !fore) continue;
+      fore.quaternion.identity(); hand?.quaternion.identity();
+      p.root.updateWorldMatrix(true, true);
+      const a = arm.getWorldPosition(new THREE.Vector3());
+      const now = fore.getWorldPosition(new THREE.Vector3()).sub(a).normalize();
+      const off = a.clone().sub(p.root.position).setY(0).normalize().multiplyScalar(0.05);
+      this._aimArm(arm, fore, hand, now.lerp(off.add(new THREE.Vector3(0, -1, 0)).normalize(), k).normalize());
+    }
+  }
+
+  hide(id) { const p = this.persons.get(id); if (p) { p.root.visible = false; p.rigged = null; p.grief = null; p.walk = null; p.userManaged = false; p.stand = false; p.root.scale.setScalar(1); } }
 
   // walk to a floor point at an old man's pace, turning to go; resolves on
   // arrival, standing, facing `face` if given
@@ -185,32 +215,75 @@ export class People {
   }
   hideAll() { for (const id of this.persons.keys()) this.hide(id); }
 
-  // a smudge where the face should be, worn off like a played-out tape: a
-  // tiny hand-smeared texture blown up with hard pixels, pinned to the head
+  // a smudge where the face should be: a face remembered wrongly. it is drawn,
+  // then dragged sideways across itself until only a warm streak is left, eyes
+  // and mouth pulled into bands, soft at the edges and never quite still.
+  // pinned just in front of the head, so it turns with her and cannot be seen
+  // through the back of her hair
   blurFace(id, on = true) {
     const p = this.persons.get(id);
     if (!p) return;
     if (!p.smudge) {
       const head = p.root.getObjectByName('Head');
       if (!head) return;
-      const c = Object.assign(document.createElement('canvas'), { width: 9, height: 11 });
-      const g = c.getContext('2d');
-      for (let x = 0; x < 9; x++) {
-        for (let y = 0; y < 11; y++) {
-          const d = Math.hypot((x - 4) / 4.6, (y - 5) / 5.6);
-          if (d > 1) continue;
-          const k = 0.45 + 0.28 * Math.sin(x * 2.3 + y * 0.4) + Math.random() * 0.12;   // vertical runs
-          g.fillStyle = `rgba(${120 * k + 22 | 0},${86 * k + 14 | 0},${70 * k + 10 | 0},${d > 0.8 ? 0.75 : 1})`;
-          g.fillRect(x, y, 1, 1);
+      // a paint smudge: a thumb dragged through wet paint. an uneven opaque patch
+      // of skin and hair colour, a few dozen dragged strokes across it, trails and
+      // bristle marks running out past the edge, the whole thing pulled one way.
+      // nothing in it is a face, and nothing in it is quite not one
+      const W = 192, H = 128;
+      const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d');
+      const R = (a, b) => a + Math.random() * (b - a);
+      const SKIN = [[170, 112, 86], [148, 96, 74], [188, 130, 102], [118, 76, 62], [204, 150, 120]], HAIR = [[126, 78, 48], [96, 58, 38]], SHADE = [[62, 36, 34], [92, 52, 48]];
+      const col = (a, al) => `rgba(${a[0]},${a[1]},${a[2]},${al})`;
+      const blob = (cx, cy, rx, ry, jitter) => {
+        const ph = [R(0, 6), R(0, 6), R(0, 6)];
+        g.beginPath();
+        for (let i = 0; i <= 36; i++) {
+          const t = (i / 36) * Math.PI * 2, r = 1 + 0.16 * Math.sin(t * 3 + ph[0]) + 0.1 * Math.sin(t * 5 + ph[1]) + 0.06 * Math.sin(t * 9 + ph[2]) + R(-jitter, jitter);
+          g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(t) * rx * r, cy + Math.sin(t) * ry * r);
+        }
+        g.closePath();
+      };
+      g.fillStyle = col(SKIN[1], 1); blob(W / 2, H * 0.52, W * 0.27, H * 0.46, 0.02); g.fill();
+      g.fillStyle = col(HAIR[0], 0.95); blob(W / 2, H * 0.2, W * 0.25, H * 0.2, 0.03); g.fill();
+      const sweep = R(-0.5, -0.2);   // the direction it was dragged
+      g.lineCap = 'round';
+      for (let i = 0; i < 90; i++) {
+        const x = W / 2 + R(-0.26, 0.26) * W, y = H * 0.5 + R(-0.42, 0.42) * H, ang = sweep + R(-0.45, 0.45), len = R(24, 120), wid = R(5, 22);
+        const pal = Math.random() < 0.18 ? HAIR : Math.random() < 0.3 ? SHADE : SKIN;
+        g.strokeStyle = col(pal[Math.floor(Math.random() * pal.length)], R(0.35, 0.85));
+        g.lineWidth = wid;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.quadraticCurveTo(x + Math.cos(ang + 0.3) * len * 0.5, y + Math.sin(ang + 0.3) * len * 0.5, x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        g.stroke();
+        // bristle marks trailing off the end of the stroke
+        for (let j = 0; j < 4; j++) {
+          g.strokeStyle = col(pal[0], R(0.15, 0.4)); g.lineWidth = R(1, 3);
+          g.beginPath(); g.moveTo(x + Math.cos(ang) * len * 0.7, y + Math.sin(ang) * len * 0.7 + R(-wid, wid) * 0.4); g.lineTo(x + Math.cos(ang) * len * R(1.05, 1.5), y + Math.sin(ang) * len * R(1.05, 1.5) + R(-wid, wid) * 0.5); g.stroke();
         }
       }
+      // one dark drag through where the eyes were, and one pale one across the mouth
+      g.strokeStyle = col(SHADE[0], 0.55); g.lineWidth = H * 0.1; g.beginPath(); g.moveTo(W * 0.3, H * 0.42); g.quadraticCurveTo(W * 0.5, H * 0.38, W * 0.74, H * 0.47); g.stroke();
+      g.strokeStyle = col(SKIN[4], 0.5); g.lineWidth = H * 0.07; g.beginPath(); g.moveTo(W * 0.38, H * 0.7); g.quadraticCurveTo(W * 0.52, H * 0.74, W * 0.68, H * 0.68); g.stroke();
+      // the thumb: the whole patch pulled along the sweep, so everything in it is wet
+      const snap = Object.assign(document.createElement('canvas'), { width: W, height: H });
+      snap.getContext('2d').drawImage(c, 0, 0);
+      for (let i = 1; i <= 12; i++) { g.globalAlpha = 0.07; g.drawImage(snap, Math.cos(sweep) * i * 2.4, Math.sin(sweep) * i * 2.4); }
+      g.globalAlpha = 1;
+      // an uneven, ragged edge
+      g.globalCompositeOperation = 'destination-in';
+      g.filter = 'blur(2px)';
+      g.fillStyle = '#000'; blob(W / 2, H * 0.5, W * 0.44, H * 0.5, 0.05); g.fill();
+      g.filter = 'none';
+      g.globalCompositeOperation = 'source-over';
       const tex = new THREE.CanvasTexture(c);
-      tex.magFilter = tex.minFilter = THREE.NearestFilter;
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0x8a7464, transparent: true, depthTest: false }));
+      const hh = p.height * 0.13;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xd8b8a0, transparent: true, opacity: 1, depthWrite: false, depthTest: false }));
       sprite.renderOrder = 5;
-      sprite.scale.set(p.height * 0.1 + 0.07, (p.height * 0.1 + 0.07) * 1.2, 1);
+      sprite.scale.set(hh * 1.5, hh, 1);
       this.scene.add(sprite);
-      p.smudge = { sprite, head };
+      p.smudge = { sprite, head, front: p.root.getObjectByName('headfront') ?? head, top: p.root.getObjectByName('head_end') ?? head, base: [hh * 1.5, hh] };
     }
     p.smudge.on = on;
   }
@@ -313,6 +386,13 @@ export class People {
       const tilt = up.clone().multiplyScalar(Math.cos(r.lean)).addScaledVector(fwd, Math.sin(r.lean));
       aimTo(b.Spine02, b.neck, b.Spine02.getWorldPosition(V()).add(tilt));
       aimTo(b.neck, b.Head, b.neck.getWorldPosition(V()).add(up));
+      // a chest that breathes and a body that settles its weight: slow, small, never in step
+      const t = this._t + (p.phase ??= Math.random() * 20);
+      const wq = b.Spine02.getWorldQuaternion(new THREE.Quaternion())
+        .premultiply(new THREE.Quaternion().setFromAxisAngle(left, 0.012 * Math.sin(t * 1.7) + 0.006 * Math.sin(t * 0.43)))
+        .premultiply(new THREE.Quaternion().setFromAxisAngle(fwd, 0.01 * Math.sin(t * 0.37 + 1)));
+      b.Spine02.quaternion.copy(b.Spine02.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq));
+      p.root.updateWorldMatrix(true, true);
     }
     // he looks at things like a person: head upright, turned and nodded
     // within reach, the shoulders taking a share of a big turn. eased.
@@ -329,7 +409,14 @@ export class People {
         p.headAxes = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(u, f), u, f);
       }
       r.at.look ??= b.Head.getWorldPosition(V()).addScaledVector(fwd, 2);
-      r.at.look.lerp(r.look, Math.min(1, dt * 3));
+      // the eyes lead and the head follows with a little give: a spring, not a straight glide,
+      // and attention never sits perfectly still (about a degree of drift)
+      const tt = this._t + (p.phase ??= Math.random() * 20);
+      const aim = r.look.clone().add(new THREE.Vector3(Math.sin(tt * 0.61) * 0.035 + Math.sin(tt * 1.9) * 0.01, Math.sin(tt * 0.47 + 2) * 0.025, Math.sin(tt * 0.53 + 1) * 0.03));
+      r.lookV ??= V();
+      const h = Math.min(dt, 0.04), w0 = 6.5;
+      r.lookV.addScaledVector(aim.sub(r.at.look), w0 * w0 * h).multiplyScalar(Math.exp(-2 * 0.82 * w0 * h));
+      r.at.look.addScaledVector(r.lookV, h);
       const head = b.Head.getWorldPosition(V());
       const to = r.at.look.clone().sub(head);
       let yaw = Math.atan2(to.dot(left), to.dot(fwd));
@@ -376,7 +463,18 @@ export class People {
       }
       if (!goal?.isVector3 || !b[side + 'Hand']) { r.at[side] = null; continue; }
       r.at[side] ??= b[side + 'Hand'].getWorldPosition(V());
-      r.at[side].lerp(goal, Math.min(1, dt * (r.handSpeed ?? 5)));
+      // a hand travels in an arc, lifting on the way and settling with a touch of give, never a straight line at one speed
+      r.hv ??= {};
+      r.hv[side] ??= V();
+      const hh = Math.min(dt, 0.04), ww = (r.handSpeed ?? 5) * 1.25;
+      const left2 = goal.distanceTo(r.at[side]);
+      const hand = goal.clone();
+      hand.y += Math.min(0.09, left2 * 0.35);
+      const tm = this._t + (p.phase ??= Math.random() * 20);
+      hand.x += Math.sin(tm * 2.3 + (side === 'Left' ? 1 : 0)) * 0.0025;
+      hand.y += Math.sin(tm * 1.7 + 3) * 0.0025;
+      r.hv[side].addScaledVector(hand.sub(r.at[side]), ww * ww * hh).multiplyScalar(Math.exp(-2 * 0.8 * ww * hh));
+      r.at[side].addScaledVector(r.hv[side], hh);
       const out = left.clone().multiplyScalar(side === 'Left' ? 1 : -1);
       reach(b, side, r.at[side], out.add(new THREE.Vector3(0, -1, 0)), null);
     }
@@ -448,7 +546,7 @@ export class People {
     this._t = (this._t ?? 0) + dt;
     for (const [id, p] of this.persons) {
       if (p.aim) { if (p.root.visible) this._point(p, dt, view.still); }
-      else if (!p.body) p.mixer?.update(dt);   // a driven body (hands.js) holds its pose
+      else if (!p.body && !p.stand) p.mixer?.update(dt);   // a driven body (hands.js) holds its pose; so does one that simply stands   // a driven body (hands.js) holds its pose
       if (p.walk && p.root.visible) {
         const w = p.walk, d = w.to.clone().sub(p.root.position).setY(0), left = d.length();
         const yaw = Math.atan2(d.x, d.z);
@@ -462,11 +560,27 @@ export class People {
           w.done();
         }
       }
+      if (p.stand && p.root.visible && !p.grief) this._stand(p, dt);
       if (p.grief && p.root.visible) this._grieve(p, dt, view.still);
       else if (p.rigged && p.root.visible) this._rig(p, dt);
       if (p.smudge) {
         p.smudge.sprite.visible = p.smudge.on && p.root.visible;
-        if (p.smudge.sprite.visible) { p.smudge.head.getWorldPosition(p.smudge.sprite.position); p.smudge.sprite.position.y += p.height * 0.06; }
+        if (p.smudge.sprite.visible) {
+          const sm = p.smudge, k = p.root.scale.x;
+          // on the face, wherever the head is turned: the middle of the skull, then out along the line from the skull to the front of the head,
+          // and a little toward the viewer so it lies over the face. from behind her, it is not there at all
+          const c = sm.head.getWorldPosition(new THREE.Vector3()), f = sm.front.getWorldPosition(new THREE.Vector3()), t = sm.top.getWorldPosition(new THREE.Vector3());
+          const dir = f.clone().sub(c).setY(0).normalize();
+          sm.sprite.position.copy(c).addScaledVector(t.sub(c), 0.36).addScaledVector(dir, 0.085 * k);
+          if (view.camera) {
+            const toCam = view.camera.position.clone().sub(sm.sprite.position);
+            sm.sprite.visible = dir.dot(toCam.clone().setY(0).normalize()) > -0.4;   // side-on it is still over her face; only from behind is it gone
+            sm.sprite.position.addScaledVector(toCam.normalize(), 0.05);
+          }
+          // never quite still: it creeps and breathes
+          sm.sprite.material.rotation = 0.015 * Math.sin(this._t * 0.9 + 1);
+          sm.sprite.scale.set(sm.base[0] * k * (1 + 0.02 * Math.sin(this._t * 0.8)), sm.base[1] * k * (1 + 0.015 * Math.sin(this._t * 1.3 + 2)), 1);
+        }
       }
       if (p.sprite && p.root.visible) {
         if ((this._s ??= 0) < this._t - 0.12) { this._s = this._t; p.sprite.redraw(Math.sin(this._t * 0.9)); }

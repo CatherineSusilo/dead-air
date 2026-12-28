@@ -129,6 +129,8 @@ async function ageEight(g) {
     g.world.goTo(HIM);
     await talk('a8_yours');
     P?.place('mother', [-2.0, 0, 1.35], [-0.3, 1.0, -1.6], null);
+    P?.stand('mother');   // she just stands in the kitchen doorway: hands by her sides, head still
+    P?.blurFace('mother');   // you do not remember her face: it stays a blurred smear
     g.world.goTo({ pos: KEYS.pos, look: [-2.0, 1.2, 1.35] });
     P?.rig(dad, { look: V(-2.0, 1.4, 1.35) });   // he looks where she is too
     await g.say('a8_mum', { pan: -0.5 });
@@ -153,14 +155,34 @@ export async function musicBox(g, { memory = false } = {}) {
   if (memory) {
     const spot = { pos: [1.4, 0.98, -1.75], look: [2.7, 1.2, -1.05] };   // an eight-year-old's eye
     // she is the one talking: stood by the mantel, beside her box
-    const stage = () => g.world.people?.place('mother', [2.35, 0, -0.75], spot.pos, null);
+    // in front of the fireplace, not in it: its face is at x 2.53, and she is about 0.2 deep
+    const stage = () => { const P = g.world.people; P?.place('mother', [2.0, 0, -1.05], spot.pos, null); P?.stand('mother'); P?.blurFace('mother'); };
     await g.flashback('a8', { enter: 'a small key turning, metal on metal', back: 'the monitor hiss, then the whine, creeping back', cue: 'boxWind', spot, stage }, async () => {
-      playBox(g, { whole: true });   // in the memory the comb is whole
+      // she acts what she says: every look and reach follows the line it is on
+      const P = g.world.people, V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const box = g.world.r.heroes.musicbox.getWorldPosition(V(0, 0, 0));
+      const you = g.world.camera.position.clone();
+      const ear = () => P?.persons.get('mother')?.root.getObjectByName('Head')?.getWorldPosition(V(0, 0, 0)).add(V(0.1, 0.03, 0.12));
+      const mum = (opts) => P?.rig('mother', { lean: 0, ...opts });   // lean 0: the head and spine go back to rest every frame, so the head only ever goes where a line sends it
+      const boxLen = playBox(g, { whole: true });   // in the memory the comb is whole
+      const t0 = performance.now();
+      // "Twenty-five little teeth. One for every note.": she shows you the comb
+      mum({ look: box.clone().add(V(0, 0.08, 0)), hands: { Right: box.clone().add(V(0, 0.09, 0.05)) } });
+      // "Your dad picked them out himself, if you can believe it.": she turns to you, hand down
+      g.later(() => mum({ look: you, hands: { Right: null } }), 4.6);
+      // "He sat up one whole evening with a tuning fork.": a hand to her ear, holding it up
+      g.later(() => { const e = ear(); if (e) mum({ look: box.clone().add(V(0, 0.2, 0)), hands: { Right: e } }); }, 7.6);
       await g.say('box_teeth', { pan: 0.3 });
+      mum({ look: box.clone().add(V(0, 0.08, 0)), hands: { Right: null } });   // the tune stops halfway: you both look at the box
       await g.narrate('You count the notes as they come. The tune stops halfway.');
+      mum({ look: you });   // "Where's the rest?": she looks down at you
       await g.say('box_where');
+      mum({ look: V(box.x, 2.9, box.z - 0.1) });   // "She smiles at the ceiling, as if the rest were up there."
       await g.narrate('She smiles at the ceiling, as if the rest were up there.');
+      mum({ look: you });   // "That's your dad's. He keeps it.": back to you
       await g.say('box_keeps', { pan: 0.3 });
+      // the box plays out to its last note before the memory goes
+      await g.sleep(Math.max(0, boxLen + 0.6 - (performance.now() - t0) / 1000));
     });
   }
   // tonight's box, after the memory's: you hear what the winding cost
@@ -220,7 +242,7 @@ export async function record(g) {
   await g.narrate('Then it is not there.');
 
   g.stamp('Go back to the deck.');
-  await g.look([{ id: 'recorder', label: 'Take up the recorder', primary: true }]);
+  await g.look([{ id: 'recorder', label: 'Go to the recorder', primary: true }]);
   await g.narrate('The last blank micro-cassette in the house is inside the answering machine. If you want tape, something already on it has to go.');
   g.stamp('Which message do you tape over?', 22, 20);
   g.world.focus('machine');
@@ -240,13 +262,13 @@ export async function record(g) {
   await g.sound('clunk', {}, 0.5);
   g.wear(WEAR.record);
   g.world.view.recording = true;
-  // you take the recorder, still running, and stand at his door with it; he
-  // comes to the glass when he hears you
+  // the recorder stays where it is, on the sideboard, still running; you go
+  // and stand at his door, and he comes to the glass when he hears you
   g.world.focus('door');
   g.world.view.pose = 'stand';
   await g.sleep(1.4);
   await g.say('isthatyou', { pan: -0.3 });
-  await g.narrate('You look down at the recorder in your hands, its red light steady.');
+  await g.narrate('You leave the recorder running on the sideboard and go to his door. Behind you its red light holds, taking in the hall.');
   g.world.view.pose = 'away';
   await g.narrate('Beyond the frosted glass, the shape turns its back to you.');
   const ask = await g.choose([{ id: 'ask', label: 'Ask him your name' }, { id: 'hum', label: 'Let him hum' }]);
@@ -321,7 +343,6 @@ async function funeralWeek(g) {
     g.world.people?.grieve(dad11, 'face');
   };
   await g.flashback('a11', { enter: 'a hall after a funeral: low murmurs, a cough, a teacup on a saucer', back: 'the tape clicks off', cue: 'funeral', backCue: 'tapeStop', spot: STAND, stage }, async () => {
-    g.ui.sound('low voices through the kitchen wall: "Auntie", "the casserole", "Ruth"', 8);
     await g.sound('funeral', { pan: 0.7, caption: false }, 3);
     await g.narrate('The house is all dust sheets and boxes. Rain on the windows. He has dragged the sheet half off the sofa and sits there, smaller than the man at the piano, his face in his hands.');
     await g.say('a11_cant', { pan: -0.4 });
@@ -422,6 +443,7 @@ async function theFall(g) {
 }
 
 async function whiteboard(g) {
+  g.world.view.doorAjar = false;
   g.stamp('Listen at his door.', 0, 5);
   await g.look([{ id: 'door', label: 'Listen at his door', primary: true }]);
   g.world.view.pose = 'reach';
@@ -464,6 +486,9 @@ async function whiteboard(g) {
   g.s.blame = pick;
   g.world.r.boardTex.redraw({ me: 'ME', rug: 'RUG', tablet: 'TABLET', none: 'NO ONE' }[pick]);
   await g.sound('marker', { pan: -0.6 }, 0.6);
+  // a second after the board closes it answers back; nobody moves until it's gone
+  await g.sleep(1);
+  await (pick === 'me' ? g.ui.flashFault(6) : g.ui.flash('REALLY?', 2));
 }
 
 export async function found(g) {
@@ -479,6 +504,7 @@ export async function found(g) {
   await g.sound('clunk', {}, 0.5);
   g.wear(WEAR.firstPlay);
   await ageFourteen(g);
+  g.world.view.doorAjar = false;
   await reframe(g);
 }
 
@@ -539,7 +565,7 @@ async function reframe(g) {
   g.ui.sound('the whine ducks. The hum under it rises: five low notes, and silence, and five low notes again', len + 4);
   await g.sleep(len);
   await g.narrate('You decided it was interference at eight o\'clock, and kept deciding it.');
-  await g.ui.flash('LISTEN TO HIM.', 0.7);   // the same red on black as the blame
+  await g.ui.flash('LISTEN TO HIM.', 2);   // the same red on black as the blame
   await g.narrate('It is him. It has always been him. Humming the first phrase, and waiting for the answer, while you recorded the wait.');
   await g.say('second', { pan: -0.4 });
   g.amb.callPhrase(0);

@@ -216,6 +216,7 @@ function frame(now) {
   t += dt;
   g.update(dt);
   amb.update(dt, g.s);
+  amb.listen(world.camera);
   if (running) ui.meter(amb.meter);
   world.update(dt, t, g.s, amb);
   world.render();

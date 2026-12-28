@@ -189,6 +189,26 @@ export class UI {
     this.flashEl.classList.remove('on');
   }
 
+  // "IT'S YOUR FAULT" alone in the dark, then the same two words, smaller, all over the screen
+  async flashFault(seconds = 6) {
+    const el = this.flashEl, big = el.querySelector('span');
+    big.textContent = "IT'S YOUR FAULT";
+    el.classList.add('on');
+    const words = [];
+    await sleep(1.4);
+    const start = performance.now();
+    while ((performance.now() - start) / 1000 < 1.6) {
+      const w = document.createElement('i');
+      w.textContent = Math.random() < 0.5 ? 'YOUR' : 'FAULT';
+      w.style.cssText = `left:${Math.random() * 92}%;top:${Math.random() * 94}%;font-size:calc(${12 + Math.random() * 12}px * var(--scale))`;
+      el.append(w); words.push(w);
+      await sleep(0.04);
+    }
+    await sleep(Math.max(0, seconds - 3));
+    el.classList.remove('on');
+    words.forEach((w) => w.remove());
+  }
+
   async veil(on, caption = '', title = '') {
     this.veilEl.querySelector('p').textContent = caption;
     this.veilEl.querySelector('h4').textContent = title;

@@ -39,7 +39,7 @@ export async function fork(g) {
   await g.narrate('The room offers three places to stand: the deck, where the work was. The door, where he is. Or the phone.');
   const c = await g.choose([
     { id: 'deck', label: 'The Deck', small: 'Keep him on tape. It is not the same as answering him.' },
-    { id: 'door', label: 'The Door', small: 'Put the recorder down. Answer him while he can hear you.' },
+    { id: 'door', label: 'The Door', small: 'Leave the recorder be. Answer him while he can hear you.' },
     { id: 'phone', label: 'The Phone', small: 'The night line. Or the number on the fridge, if the night is done.' },
   ]);
   g.free = true;
@@ -49,7 +49,7 @@ export async function fork(g) {
   else {
     s.route = 'B';
     g.world.focus('piano');
-    await g.narrate('You put the recorder down on the lid of the piano. It is heavier to put down than to carry.', 'The whine has a direction now. The sideboard drawer.');
+    await g.narrate('You leave the recorder where it is, dark on the sideboard, and turn your back on it. It is harder to leave than it was to carry.', 'The whine has a direction now. The sideboard drawer.');
   }
   result ??= await room(g);
   g.free = false;

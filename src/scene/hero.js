@@ -40,12 +40,13 @@ function psxMaterials(model, decay = null) {
 
 // things that wear away while you use them (the record player as the record
 // plays): per hero, the uniforms its materials share
-const DECAYS = { recordplayer: { grid: 0.045, texels: 10 } };
+const DECAYS = { recordplayer: { grid: 0.045, texels: 10 }, machine: { grid: 0.045, texels: 10 } };
 
 export class Heroes {
   constructor(heroes) {
     this.heroes = heroes;
     this.level = -1;
+    this.erased = 0;
     this.era = 'now';
     this.models = {};
     this.decays = {};
@@ -145,6 +146,15 @@ export class Heroes {
   // 0 whole .. 1 worn to blocks
   decay(id, k) { const d = this.decays[id]; if (d) d.amount.value = Math.max(0, Math.min(1, k)); }
 
+  // the answering machine wears with each message erased from it: 4000 tris,
+  // then 600, 150, 100, and blockier each time
+  setErased(n) {
+    n = Math.max(0, Math.min(3, n));
+    if (n === this.erased) return;
+    this.erased = n;
+    this._apply();
+  }
+
   setWear(wear) {
     const level = songStage(wear) - 1;
     if (level !== this.level) { this.level = level; this._apply(); }
@@ -154,18 +164,20 @@ export class Heroes {
 
   _apply() {
     const level = Math.max(0, this.level);
+    this.decay('machine', [0, 0.3, 0.6, 0.9][this.erased]);
     const past = this.era !== 'now' && this.era !== 'black';
     for (const [id, parts] of Object.entries(this.parts)) {
       const m = this.models[id];
+      const lv = id === 'machine' ? [0, 2, 4, 5][this.erased] : level;
       if (m) {
         const era = past ? m.eras[this.era] : null;
         // memories are whole: a flashback never shows the present's damage
-        const pick = era ?? m.lods[past ? 0 : Math.min(level, m.lods.length - 1)] ?? m.lods[0];
+        const pick = era ?? m.lods[past ? 0 : Math.min(lv, m.lods.length - 1)] ?? m.lods[0];
         for (const x of [...m.lods, ...Object.values(m.eras)]) if (x) x.visible = x === pick;
         continue;
       }
       if (id.startsWith('photo') || id === 'rug') continue; // the photo smooths its faces instead
-      const keep = past ? parts.length : Math.max(1, Math.ceil(parts.length * (1 - level * 0.15)));
+      const keep = past ? parts.length : Math.max(1, Math.ceil(parts.length * (1 - lv * 0.15)));
       parts.forEach((p, i) => { p.visible = i < keep; });
     }
     if (this.heroes.photo.userData.photo) this.heroes.photo.userData.photo.redraw(past ? 0 : [0, 25, 40, 55, 70, 95][level]);

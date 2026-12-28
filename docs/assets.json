@@ -1,5 +1,5 @@
 {
-  "creditsSpent": 810,
+  "creditsSpent": 873,
   "entries": [
     {
       "file": null,
@@ -1476,6 +1476,107 @@
       "file": "public/models/cardigan_a8.jpg",
       "after": "colour map only, 256 px JPEG",
       "screenshot": "docs/proof/eras.jpg"
+    },
+    {
+      "date": "2026-12-28",
+      "step": "mother",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2bcd8-d129-71b9-a7c6-5015575cf2f7",
+      "file": null,
+      "prompt": "Full-body standing woman in her late thirties, 1980s, T-pose, shoulder-length wavy light-brown hair, cream floral summer blouse, dark knee-length skirt, smooth blank face, described from the family photo."
+    },
+    {
+      "date": "2026-12-28",
+      "step": "mother",
+      "tool": "meshy text-to-3d refine (texture)",
+      "model": "meshy-t2.5",
+      "credits": 10,
+      "taskId": "01a2bcd9-a21b-70d0-971d-034e10727f0e",
+      "file": null,
+      "prompt": "Hand-painted PS1-era texture, warm faded colours, light-brown wavy hair, cream floral blouse, dark teal skirt, blank face."
+    },
+    {
+      "date": "2026-12-28",
+      "step": "mother",
+      "tool": "meshy rigging",
+      "credits": 5,
+      "taskId": "01a2bcda-0e9e-71d1-8380-46fcfae991b7",
+      "file": null
+    },
+    {
+      "date": "2026-12-28",
+      "step": "mother",
+      "tool": "meshy animate (preset 0, Idle)",
+      "credits": 3,
+      "taskId": "01a2bcda-56b6-70b1-b1c7-fd5488340adc",
+      "file": "public/models/people/mother.glb"
+    },
+    {
+      "date": "2026-12-29",
+      "step": "machine",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2bd44-2c3a-716d-b13c-b60dc9573f42",
+      "file": null,
+      "prompt": "beige 1980s micro-cassette answering machine, smoked cassette window, speaker grille, five buttons, small red light, worn plastic, PS1-era texture"
+    },
+    {
+      "date": "2026-12-29",
+      "step": "machine",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2bd46-039a-7060-9d40-831edfc3168c",
+      "file": "public/models/machine_4000.glb"
+    },
+    {
+      "date": "2026-12-29",
+      "step": "machine",
+      "tool": "meshy remesh, triangle 1500",
+      "credits": 5,
+      "taskId": "01a2bd46-d453-7668-870b-063c0ffe679a",
+      "file": "public/models/machine_1500.glb",
+      "targetPolycount": 1500
+    },
+    {
+      "date": "2026-12-29",
+      "step": "machine",
+      "tool": "meshy remesh, triangle 600",
+      "credits": 5,
+      "taskId": "01a2bd46-d564-73c9-a1b0-2bf3becc4278",
+      "file": "public/models/machine_600.glb",
+      "targetPolycount": 600
+    },
+    {
+      "date": "2026-12-29",
+      "step": "machine",
+      "tool": "meshy remesh, triangle 300",
+      "credits": 5,
+      "taskId": "01a2bd46-d66e-778c-ac5d-a4016d02efc0",
+      "file": "public/models/machine_300.glb",
+      "targetPolycount": 300
+    },
+    {
+      "date": "2026-12-29",
+      "step": "machine",
+      "tool": "meshy remesh, triangle 150",
+      "credits": 5,
+      "taskId": "01a2bd46-d736-7767-8d04-0a4f5108f798",
+      "file": "public/models/machine_150.glb",
+      "targetPolycount": 150
+    },
+    {
+      "date": "2026-12-29",
+      "step": "machine",
+      "tool": "meshy remesh, triangle 100",
+      "credits": 5,
+      "taskId": "01a2bd46-d8ae-741b-93c3-975d4bd362e6",
+      "file": "public/models/machine_100.glb",
+      "targetPolycount": 100
     }
   ]
 }

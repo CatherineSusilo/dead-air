@@ -198,6 +198,8 @@ body.van #todo { display: none; }
 /* the blame flashes: a hard cut, red text, gone */
 #flash { position: fixed; inset: 0; z-index: 40; background: #000; display: none; align-items: center; justify-content: center; padding: 30px; }
 #flash.on { display: flex; }
+#flash i { position: absolute; font: normal 1em "Courier New", Courier, monospace; color: #a01313; letter-spacing: .25em; pointer-events: none; }
+#flash span { position: relative; z-index: 1; }
 #flash span { font-family: "Courier New", Courier, monospace; color: #a01313; letter-spacing: .3em; text-align: center; font-size: calc(26px * var(--scale)); text-transform: uppercase; }
 /* over black the van is heard, and its captions still show */
 body.van #veil.on ~ * { }

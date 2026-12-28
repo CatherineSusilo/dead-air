@@ -37,7 +37,7 @@ const TEXTS = [
 ];
 // what to build: phrase lists; [phrase, notes] stops partway (he gives up)
 const ITEMS = {
-  dad:   { p0: [[0]], p1: [[1]], p2: [[2]], p3: [[3]], p4: [[4]], p5: [[5]], run0x: [[0, 3]], run01: [[0], [1]], run012: [[0], [1], [2]], run01x: [[0], [1], [2, 2]] },
+  dad:   { p0: [[0]], p1: [[1]], p2: [[2]], p3: [[3]], p4: [[4]], p5: [[5]], run0x: [[0, 3]], run01: [[0], [1]], run012: [[0], [1], [2]], run01x: [[0], [1], [2, 2]], song: [[0], [1], [2], [3], [4], [5]] },
   dad40: { p0: [[0]], p1: [[1]], p2: [[2]] },
   you:   { p0: [[0]], p1: [[1]], p2: [[2]], p3: [[3]], p4: [[4]], p5: [[5]] },
 };
@@ -128,7 +128,7 @@ function build() {
           notes.push({ f: FREQ[n] * 2 ** (SINGERS[w].shift / 12), t, d: d * BEAT, last: i === list.length - 1, cut: upTo !== undefined && i === list.length - 1 });
           t += d * BEAT;
         });
-        if (k < phrases.length - 1) t += 0.9 + rand() * 0.5;
+        if (k < phrases.length - 1) t = item === 'song' ? PAD + Math.ceil((t - PAD) / (3 * BEAT) - 1e-6) * 3 * BEAT : t + 0.9 + rand() * 0.5;   // song: each phrase starts on a bar
       });
       const total = t + 0.6;
       const out = new Float32Array(Math.ceil(total * RATE));

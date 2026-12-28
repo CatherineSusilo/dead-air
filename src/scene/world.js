@@ -526,6 +526,7 @@ export class World {
 
     const wear = present ? s.wear : 0;
     this.heroes.setWear(s.wear);
+    this.heroes.setErased(s.erased.length);
     this.postfx.setWear(this.settings.gentle ? wear * 0.4 : wear);
 
     // lights follow the Care Round
@@ -618,9 +619,13 @@ export class World {
       const level = Math.min(1, m.hum * (1.4 + 0.5 * Math.sin(t * 9 + i)) + m.hiss * 0.8 + m.whine * 0.4);
       b.material.color.copy(b.userData.color).multiplyScalar(level * 6 > i + 0.5 ? 1 : 0.16);
     });
-    glow.halo.material.opacity += ((live ? 0.06 + 0.16 * m.hum : 0) - glow.halo.material.opacity) * (1 - Math.exp(-dt * (live ? 14 : 3)));
-    glow.lamp.intensity += ((live ? 0.25 + 0.7 * m.hum : out * 0.12) - glow.lamp.intensity) * (1 - Math.exp(-dt * (live ? 14 : 3)));
-    glow.power.material.color.setHex(live ? 0xff6a48 : 0x8a2a20);
+    // the wide panel glow stays faint: the red lamp is what announces him
+    glow.halo.material.opacity += ((live ? 0.004 + 0.012 * m.hum : 0) - glow.halo.material.opacity) * (1 - Math.exp(-dt * (live ? 14 : 3)));
+    // the lamp only tints the piano a little; it must not wash out the monitor's own face
+    glow.lamp.intensity += ((live ? 0.01 + 0.03 * m.hum : out * 0.01) - glow.lamp.intensity) * (1 - Math.exp(-dt * (live ? 14 : 3)));
+    // standby: a dull red. with him: the dot itself goes bright and its bloom pulses with the hum
+    glow.power.material.color.setHex(live ? 0xff0000 : 0x3a0c08);
+    if (glow.bloom) glow.bloom.material.opacity += ((live ? 0.3 + 0.25 * Math.min(1, m.hum * (1 + 0.4 * Math.sin(t * 11))) : 0) - glow.bloom.material.opacity) * (1 - Math.exp(-dt * (live ? 18 : 4)));
 
     // the tape spill creeps toward his door
     const spillGoal = present && (v.recording || s.route === 'A') ? Math.min(1, (s.wear - 18) / 55) : present && s.wear > 45 ? (s.wear - 45) / 90 : 0;
@@ -630,7 +635,7 @@ export class World {
     this.spill.geometry.setDrawRange(0, Math.floor(this.spill.geometry.index.count * this.spillAmount / 6) * 6);
 
     this._updateMarkers(t);
-    this.people.update(dt, { doorOpen: this._doorK > 0.4, still });
+    this.people.update(dt, { doorOpen: this._doorK > 0.4, still, camera: this.camera });
     this.postfx.setTime(still ? 0 : t);
   }
 

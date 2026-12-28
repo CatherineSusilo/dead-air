@@ -1535,5 +1535,17 @@
     "file": "sfx/troubleDraught.mp3",
     "sec": 4,
     "prompt": "cold draught whistling softly through a loose window frame, glass rattling lightly in its frame, night, quiet"
+  },
+  {
+    "date": "2026-12-28",
+    "tool": "elevenlabs tts eleven_v3 free hums, cut into syllables and laid on the tune with TD-PSOLA (scripts/gen-hum-pool.mjs)",
+    "file": "music/hum_dad_song.mp3",
+    "voice": "dad",
+    "from": "[[0],[1],[2],[3],[4],[5]]"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "dad ElevenLabs hum laid on every note of the tune (gen-hum-pool.mjs item song) + synthesized music box, piano, pad, bass on the same bars, wear ladder (scripts/gen-lullaby.mjs)",
+    "file": "music/lullaby_stage1-6, record_take, flashback_take, hum_dad_song"
   }
 ]

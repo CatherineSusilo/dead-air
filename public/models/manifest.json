@@ -47,8 +47,11 @@
    }
   },
   "mother": {
-   "sprite": "mother",
-   "height": 1.64
+   "file": "people/mother.glb",
+   "height": 1.64,
+   "clips": {
+    "idle": "Armature|Idle|baselayer"
+   }
   },
   "father50": {
    "file": "people/father_young.glb",
@@ -258,10 +261,11 @@
     "a14": "recordplayer_a14.jpg"
    },
    "signals": [
-    -0.051,
+    -0.026,
     0.035,
-    0.029
-   ]
+    0.04
+   ],
+   "signalScale": 0.97
   },
   "clock": {
    "lods": [
@@ -314,6 +318,17 @@
     0.006,
     0
    ]
+  },
+  "machine": {
+   "lods": [
+    "machine_4000.glb",
+    "machine_1500.glb",
+    "machine_600.glb",
+    "machine_300.glb",
+    "machine_150.glb",
+    "machine_100.glb"
+   ],
+   "rotY": -1.5708
   }
  },
  "furniture": {

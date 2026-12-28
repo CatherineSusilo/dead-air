@@ -10,12 +10,19 @@ import { WEAR, songStage } from './state.js';
 import { SHELF } from '../story/shelf.js';
 
 // ---------- T1: cue the needle until his lullaby comes clear ----------
+// The song starts only once the white marker has sat in the green for a moment,
+// and from the top. Small moves inside the green change nothing; leave the
+// green and it stops, and coming back starts it again. Whatever plays wears the
+// record player down, and the sound wears with it: the model's decay is the one
+// dial, and the static, the muffling and the wow all follow it, gradually, from
+// the first bar.
 export function tunePanel(g) {
   return new Promise((resolve) => {
-    const TARGET = 63;
+    const TARGET = 63, GREEN = 4.2, HOLD = 0.6, TICK = 150;   // GREEN is the drawn green band, in meter units
     const rp = g.world.r.heroes.recordplayer.userData;
-    let tune = 18, down = false, held = 0, crackle = null, out = null, timer = null, clear = false, lastMsg = 0;
-    let groove = null, take = null, ended = false;
+    const heroes = g.world.heroes;
+    let tune = 18, down = false, held = 0, crackle = null, out = null, timer = null, lastMsg = 0;
+    let take = null, song = null, ended = false, playedSec = 0;
     rp.meter.visible = true;
     // while the record is on, it is the music in the room: he doesn't hum over
     // it (the monitor's hum and any called phrase both wait for it to stop)
@@ -27,8 +34,41 @@ export function tunePanel(g) {
       lastMsg = performance.now();
       g.ui.caption('', t, 4);
     };
+    const inGreen = () => Math.abs(tune - TARGET) <= GREEN;
+    // 0 whole .. 1 worn to blocks: the model's own decay, shared with the sound
+    const sev = () => Math.min(1, (heroes.decays.recordplayer?.amount.value ?? 0) / 0.85);
+    const SEEK = 'Drag the record sideways, a little at a time, until the white marker sits in the green.';
     say('The needle is up. Forty seconds of him, cut at a booth on the pier.');
     g.ui.objective('Click the tonearm (the thin arm on the right) to drop the needle.');
+
+    function stopSong() {
+      if (!song) return;
+      const { src, wow } = song;
+      song = null;
+      try { src.onended = null; src.stop(); } catch { /* done */ }
+      try { wow.stop(); } catch { /* done */ }
+    }
+    function startSong() {
+      if (!audio.ctx || !take) { ended = true; return; }   // placeholder build: nothing to wait for
+      const c = audio.ctx, k = sev();
+      const src = c.createBufferSource();
+      src.buffer = take;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 9000 * 0.178 ** k;
+      const wow = c.createOscillator(), depth = c.createGain();
+      wow.frequency.value = 0.55;
+      depth.gain.value = 28 * k;
+      wow.connect(depth).connect(src.detune);
+      src.connect(lp).connect(out);
+      out.gain.cancelScheduledValues(c.currentTime);
+      out.gain.setTargetAtTime(0.6 - 0.28 * k, c.currentTime, 0.2);
+      song = { src, lp, wow, depth, d: take.duration };
+      src.onended = () => { if (song?.src === src) { song = null; ended = true; try { wow.stop(); } catch { /* done */ } if (down) say('The needle is still down on his voice. Take it off.'); } };
+      src.start();
+      wow.start();
+    }
+
     const needle = () => {
       if (down) {
         down = false;
@@ -36,9 +76,10 @@ export function tunePanel(g) {
         cue('tapeStop', { caption: false });
         crackle?.set(0.006, 0.1);
         out?.gain.setTargetAtTime(0, audio.now(), 0.15);
-        try { groove?.stop(); } catch { /* done */ }
-        groove = null;
-        if (clear) return finish();
+        stopSong();
+        held = 0;
+        if (ended) return finish();
+        g.ui.objective('Click the tonearm to drop the needle again.');
         say('The needle lifts. The song dies with it.');
       } else {
         down = true; held = 0;
@@ -47,104 +88,86 @@ export function tunePanel(g) {
         cue('needle');
         if (audio.ctx && !crackle) {
           out = audio.ctx.createGain();
-          out.gain.value = 0.15;
+          out.gain.value = 0;
           out.connect(audio.song);
           crackle = bed(audio.panned(0.5, audio.room), { type: 'highpass', freq: 2600, gain: 0.05 });
         }
         hold();
-        // his voice in the groove from the needle down, buried under the noise
-        // until the record is spun to speed
-        if (audio.ctx && audio.has('music', 'record_take')) {
-          audio.buffer(audio.file('music', 'record_take')).then((b) => {
-            if (!b || !down || clear) return;
-            take = b;
-            groove = audio.play(b, out, {});
-            groove.loop = true;
-          });
+        // his voice is in the groove, but it only plays once the record is spun
+        // true and held there: until then there is just the noise
+        if (audio.ctx && !take && audio.has('music', 'record_take')) {
+          audio.buffer(audio.file('music', 'record_take')).then((b) => { take = b; });
         }
-        g.ui.objective('Drag the record sideways, a little at a time, until the white marker sits in the green.');
-        say('The needle drops. Now spin the record — slow, a little at a time, the way he taught you.');
+        g.ui.objective(SEEK);
+        say('The needle drops. Now spin the record, slow, a little at a time, the way he taught you.');
       }
     };
     g.world.recordMode = (ev) => {
       if (ev.type === 'needle') return needle();
-      if (ev.type === 'spin' && down && !clear) {
+      if (ev.type === 'spin' && down) {
         // dragging right moves the white marker right, as the words say
         tune = Math.max(0, Math.min(100, tune + ev.dx * 0.09));
         rp.disc.rotation.y += ev.dx * 0.045;
       }
     };
+
     const tick = () => {
       if (!down) return;
+      const c = audio.ctx;
+      const green = inGreen();
+      // the player wears with what it plays; the sound reads the same dial
+      if (song) {
+        playedSec += TICK / 1000;
+        const worn = Math.min(0.85, (playedSec / song.d) ** 1.4 * 0.85);
+        heroes.decay('recordplayer', Math.max(heroes.decays.recordplayer?.amount.value ?? 0, worn));
+      }
+      const k = sev();
       const clarity = Math.max(0, 1 - Math.abs(tune - TARGET) / 22);
-      rp.meterTex.redraw(tune, TARGET, clarity);
-      crackle?.set(0.012 + (1 - clarity) * 0.075, 0.1);
-      if (!clear) {
-        out?.gain.setTargetAtTime(0.02 + 0.5 * clarity ** 3, audio.now(), 0.15);
-        // off speed, the voice drags low; at speed it is his
-        if (groove) groove.playbackRate.setTargetAtTime(0.55 + 0.45 * Math.min(1, tune / TARGET), audio.now(), 0.2);
-      }
-      held = clarity > 0.9 ? held + (FAST ? 1 : 0.15) : 0;
-      if (held > 1.6 && !clear) {
-        clear = true;
-        g.ui.objective('Listen to him. When it ends, click the tonearm to lift the needle.');
-        say('There. His voice, close — forty seconds of him, humming because she asked.');
-        playThrough();
-      } else if (clear && ended) {
-        say('The needle is still down on his voice. Take it off.', 4200);
-      } else if (!clear) {
-        say(clarity > 0.75 ? 'The song surfaces through the noise.' : clarity > 0.35 ? 'Something that is almost a tune.' : 'Rain on a tin roof two streets away.', 1500);
-      }
-    };
-    timer = setInterval(tick, 150);
-    // the forty seconds, from the top, all the way through. near the end the
-    // acetate is worn: the crackle climbs, the pitch wows, the voice thins
-    // into static like an old record. only once it has run out does the
-    // needle want lifting
-    function playThrough() {
-      if (!audio.ctx || !take) { ended = true; return; }
-      try { groove?.stop(); } catch { /* done */ }
-      const c = audio.ctx, t = c.currentTime, d = take.duration, worn = d * 0.72;
-      const src = c.createBufferSource();
-      src.buffer = take;
-      const lp = c.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(9000, t);
-      lp.frequency.setValueAtTime(9000, t + worn);
-      lp.frequency.exponentialRampToValueAtTime(1600, t + d);
-      const wow = c.createOscillator(), depth = c.createGain();
-      wow.frequency.value = 0.55;
-      depth.gain.setValueAtTime(0, t + worn);
-      depth.gain.linearRampToValueAtTime(28, t + d);
-      wow.connect(depth).connect(src.detune);
-      src.connect(lp).connect(out);
-      out.gain.cancelScheduledValues(t);
-      out.gain.setTargetAtTime(0.6, t, 0.2);
-      out.gain.setValueAtTime(0.6, t + worn);
-      out.gain.linearRampToValueAtTime(0.32, t + d);
-      src.start(t);
-      wow.start(t);
-      wow.stop(t + d);
-      groove = src;
-      // the static rises over the last stretch: hiss, then pops
-      const rise = setInterval(() => {
-        // and the player itself wears down with its record, slowly, all the way through
-        g.world.heroes.decay('recordplayer', Math.max(g.world.heroes.decays.recordplayer?.amount.value ?? 0, ((c.currentTime - t) / d) ** 1.4 * 0.85));
-        const k = Math.max(0, (c.currentTime - t - worn) / (d - worn));
-        crackle?.set(0.012 + k * 0.09, 0.3);
-        // a pop: a few milliseconds of noise, louder as the groove wears out
-        if (k > 0 && Math.random() < 0.2 + k * 0.6) {
-          const n = audio.noise(false), pg = c.createGain(), at = c.currentTime + Math.random() * 0.25;
-          pg.gain.setValueAtTime(0.05 + k * 0.2, at);
+      rp.meterTex.redraw(tune, TARGET, green ? 1 : Math.min(0.85, clarity));
+      crackle?.set(0.012 + 0.1 * k + (song ? 0 : (1 - clarity) * 0.06), 0.1);
+      if (song && c) {
+        song.lp.frequency.setTargetAtTime(9000 * 0.178 ** k, c.currentTime, 0.3);
+        song.depth.gain.setTargetAtTime(28 * k, c.currentTime, 0.3);
+        out.gain.setTargetAtTime(0.6 - 0.28 * k, c.currentTime, 0.3);
+        // a pop: a few milliseconds of noise; rare at first, then common
+        if (Math.random() < 0.04 + 0.8 * k * k) {
+          const n = audio.noise(false), pg = c.createGain(), at = c.currentTime + Math.random() * 0.12;
+          pg.gain.setValueAtTime(0.03 + k * 0.2, at);
           pg.gain.exponentialRampToValueAtTime(0.0001, at + 0.006 + Math.random() * 0.01);
           n.connect(pg).connect(audio.room);
           n.start(at, Math.random() * 2); n.stop(at + 0.03);
         }
-      }, 300);
-      src.onended = () => { clearInterval(rise); ended = true; groove = null; if (down) say('The needle is still down on his voice. Take it off.'); };
-    }
+      }
+      if (ended) { say('The needle is still down on his voice. Take it off.', 4200); return; }
+      if (song) {
+        if (!green) {
+          // out of the green: the groove slips and he is gone; back in, it starts again
+          stopSong();
+          held = 0;
+          out?.gain.setTargetAtTime(0, audio.now(), 0.1);
+          g.ui.objective(SEEK);
+          say('The groove slips and he is gone under the noise. Find the green again.');
+        }
+        return;
+      }
+      if (green) {
+        held += FAST ? HOLD : TICK / 1000;
+        say('Hold it there.', 2500);
+        if (held >= HOLD) {
+          startSong();
+          g.ui.objective('Keep it there. Listen to him. When it ends, click the tonearm to lift the needle.');
+          say('There. His voice, close: forty seconds of him, humming because she asked.');
+        }
+      } else {
+        held = 0;
+        say(clarity > 0.75 ? 'Close. The noise is thinning.' : clarity > 0.35 ? 'Something that is almost a tune.' : 'Rain on a tin roof two streets away.', 1500);
+      }
+    };
+    timer = setInterval(tick, TICK);
+
     function finish() {
       clearInterval(timer);
+      stopSong();
       if (audio.arrangement?.gain === out) audio.setArrangement(null, 1, 0);   // the record is off; he may hum again
       monitor?.setTargetAtTime(1, audio.now(), 0.5);
       g.world.recordMode = null;

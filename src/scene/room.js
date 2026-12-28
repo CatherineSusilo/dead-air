@@ -151,6 +151,16 @@ export function buildRoom(scene) {
   }
   const power = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.006), ledMat(0x8a2a20));
   power.position.set(0.062, 0.148, 0.062);
+  // the red lamp's bloom: a small soft disc right over the lamp, lit with him
+  const bloomTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,0,0,1)'); grad.addColorStop(0.4, 'rgba(220,0,0,.45)'); grad.addColorStop(1, 'rgba(180,0,0,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const bloom = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.05), new THREE.MeshBasicMaterial({ map: bloomTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  bloom.position.copy(power.position);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 4), plasticD);
   ball.position.set(0.075, 0.305, -0.03);
   const wheel = cyl(0.016, 0.016, 0.014, plasticD, 0.04, 0.173, 0.01, 8);
@@ -173,8 +183,8 @@ export function buildRoom(scene) {
   );
   for (let i = 0; i < 9; i++) procBody.add(box(0.12, 0.005, 0.004, grille, 0, 0.03 + i * 0.0085, 0.052));
   procBody.add(box(0.03, 0.02, 0.003, M(0x8a8a78), -0.07, 0.15, 0.058));
-  monitor.add(procBody, power, halo, monLamp, ...bars);
-  monitor.userData.glow = { halo, lamp: monLamp, power };
+  monitor.add(procBody, power, bloom, halo, monLamp, ...bars);
+  monitor.userData.glow = { halo, lamp: monLamp, power, bloom };
   new GLTFLoader().loadAsync('./models/furn/babymonitor.glb').then((gltf) => {
     const model = gltf.scene;
     model.traverse((c) => {
@@ -198,9 +208,13 @@ export function buildRoom(scene) {
     const fit = new THREE.Box3().setFromObject(wrap).applyMatrix4(monitor.matrixWorld.clone().invert()), sz = fit.getSize(new THREE.Vector3());
     const face = fit.max.z + 0.004;
     for (const b of bars) b.visible = false;
-    power.geometry = new THREE.CircleGeometry(0.009, 8);
-    power.material.blending = THREE.AdditiveBlending;
-    power.position.set(fit.min.x + 0.17 * sz.x, 0.49 * sz.y, face);
+    // the lamp is the red dot painted on the model's face (found by ray from the
+    // front): sit a solid disc right on it, just proud of the surface, so it is
+    // the dot that lights and not the plastic around it
+    power.geometry = new THREE.CircleGeometry(0.0095, 14);
+    power.material = new THREE.MeshBasicMaterial({ color: 0x3a0c08 });
+    power.position.set(fit.min.x + 0.157 * sz.x, 0.4865 * sz.y, fit.max.z - 0.11 * sz.z + 0.0035);
+    bloom.position.copy(power.position).add(new THREE.Vector3(0, 0, 0.003));
     halo.geometry = new THREE.PlaneGeometry(0.45 * sz.x, 0.36 * sz.y);
     halo.position.set(fit.min.x + 0.66 * sz.x, 0.34 * sz.y, face);
     monLamp.position.set(fit.min.x + 0.5 * sz.x, 0.45 * sz.y, face + 0.1);
@@ -356,6 +370,7 @@ export function buildRoom(scene) {
   })();
   const keys = [0, 1, 2, 3, 4].map((i) => box(0.022, 0.008, 0.03, M(0x3a3631), -0.071, 0.074, -0.125 + i * 0.05));
   machine.add(box(0.24, 0.07, 0.34, M(0xcbc2a8), 0, 0.035, 0), box(0.24, 0.012, 0.35, M(0x8f8770), 0, 0.004, 0), top, ...keys, redLight);
+  heroes.machine = machine;   // a Meshy model that loses polygons with every tape erased
   thing('machine', 'The answering machine', machine, { hit: { size: [0.3, 0.22, 0.4] }, spot: { pos: [1.7, 1.5, 1.65], look: [2.7, 0.82, 1.65] } });
 
   // ---------- phone table, tucked into the corner past the sideboard ----------

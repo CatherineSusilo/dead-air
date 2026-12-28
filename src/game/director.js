@@ -116,7 +116,7 @@ export class Director {
     // whatever he's saying, he isn't humming through it
     if (l?.who?.startsWith('dad')) this.amb.speaking(30);
     try {
-      const dur = await line(id, opts);
+      const dur = await line(id, { ...opts, monitor: l?.who?.startsWith('dad') && this.world.era === 'now' ? this.amb.monitorBus : null });
       if (l?.who?.startsWith('dad')) this.amb.speaking(dur + 1.5);
       if (him) this.world.glimpse(dur + 0.8);
       await sleep(dur + 0.25);
@@ -127,7 +127,7 @@ export class Director {
   // a message on the machine taped over: you hear it go, dragged slow and
   // breaking up under the erase whirr
   async erase(msg) {
-    const len = await eraseLine(MESSAGES[msg].line, 3.4);
+    const len = await eraseLine(MESSAGES[msg].line, 4.4, msg);
     cue('erase', { pan: 0.5, caption: false });
     this.ui.sound({ mum: 'her voice and her laugh, dragged slow, breaking up into the erase hiss', his: 'his old greeting sinking, warping, gone', dana: "Dana's message warping away under the erase head" }[msg], 4);
     await sleep(Math.max(len, 2));
