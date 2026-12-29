@@ -1603,5 +1603,12 @@
     "file": "sfx/morning.mp3",
     "sec": 20,
     "prompt": "quiet suburban street at nine in the morning, gentle birdsong, distant traffic hum, overcast"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/you_know.mp3",
+    "voice": "you",
+    "tts": "[sings softly, one low held note, unsteady and warm] ...know."
   }
 ]

@@ -1,5 +1,5 @@
 {
-  "creditsSpent": 1184,
+  "creditsSpent": 1199,
   "entries": [
     {
       "file": null,
@@ -1950,6 +1950,15 @@
       "taskId": "01a2c20e-2d55-72cf-b8e8-1bd3f805e55e",
       "date": "2026-12-29",
       "after": "PSX version shrub_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "tool": "meshy text-to-3d + refine, Smart Topology (rejected: incoherent shell, one seat; not used)",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 15,
+      "date": "2026-12-30",
+      "taskId": "01a2c26f-99c1-73bc-8c30-f26bc47982e8",
+      "prompt": "duet porch scene: open-door minibus with three rows of forward-facing seats"
     }
   ]
 }

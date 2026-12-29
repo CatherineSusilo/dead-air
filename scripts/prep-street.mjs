@@ -16,7 +16,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await MeshoptSimplifier.ready;
 
 for (const name of names) {
-  for (const [suffix, px, ratio] of [['hd', 1024, 1], ['psx', 128, 0.09]]) {
+  for (const [suffix, px, ratio] of [['hd', 1024, 1], ['psx', 128, name === 'van_open' ? 1 : 0.09]]) {
     const doc = await io.read(`${dir}/${name}.glb`);
     for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setEmissiveTexture(null).setEmissiveFactor([0, 0, 0]);
     for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) p.setAttribute('TANGENT', null);

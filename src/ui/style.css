@@ -288,8 +288,8 @@ body.counting #objective { left: 50%; top: 18%; transform: translateX(-50%); max
 #ending[data-ending="tape"] .still { filter: contrast(1.3) saturate(.2) brightness(.7); }
 
 /* the duet's clarity cut: a quick white flash as the picture clears */
-#clarity { position: fixed; inset: 0; z-index: 40; background: #fff; opacity: 0; pointer-events: none; transition: opacity .5s ease-out; }
-#clarity.on { opacity: .9; transition: opacity .07s; }
+#clarity { position: fixed; inset: 0; z-index: 40; background: #fff; opacity: 0; pointer-events: none; transition: opacity 1.6s ease-out; }
+#clarity.on { opacity: .9; transition: opacity .45s ease-in; }
 /* the best ending comes in softly: no tearing, the last frame stays whole */
 #ending[data-ending="duet"] { animation: duet-in 4s ease-out both; }
 #ending[data-ending="duet"] .slice, #ending[data-ending="duet"] .drop, #ending[data-ending="duet"] .grain { display: none; }

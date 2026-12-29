@@ -72,6 +72,7 @@ export const LINES = {
   verse2b: L('dad', "If you wake and can't find me, hum, and I will know.", { fx: 'wall', sung: true, tts: "[sings softly] If you wake and can't find me, hum, and I will know." }),
   sorry: L('you', "I'm sorry, Dad.", { tts: "[quietly] I'm sorry, Dad." }),
   singit: L('you', 'Sing it.', { tts: '[softly] Sing it.' }),
+  you_know: L('you', '...know.', { tts: "[sings softly, one low held note, unsteady and warm] ...know." }),
   finishit: L('you', 'Finish it.', { tts: '[steadily] Finish it.' }),
 
   // the name in the static: one faint syllable, played with `quiet` so no caption

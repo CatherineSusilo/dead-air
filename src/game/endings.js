@@ -173,14 +173,13 @@ const SCENES = {
     await g.sleep(4);
     await g.narrate('Then, through the door, not hummed but sung, in a voice unused for years and not forgotten:', s.wound > 0 ? 'He begins on the note the music box has lost.' : 'The music box, still whole, plays the first verse under him and waits for him to go on.');
     if (s.wound === 0) playBox(g);
-    await g.say('verse2a', { pan: -0.6 });
+    await heard(g, 'verse2a', 'monitor', { pan: -0.6 });   // he is on the monitor: your head turns to it, then back to the keys
     // what you chose to say is the phrase your hands find: an apology, an invitation, an ending
     await keysPanel(g, { sorry: 3, singit: 4, finishit: 5 }[c], { intro: 'Answer him on the piano. Your hands know the phrase.', canLeave: false });
-    await g.say('verse2b', { pan: -0.6 });
+    await heard(g, 'verse2b', 'monitor', { pan: -0.6 }, false);   // stay on the monitor once he has finished
+    g.world.glance('door');   // then turn to his door for the last choice
     await g.choose([{ id: 'voice', label: 'Answer him with your own voice', small: 'Not a hum. Not a recording.' }]);
-    g.ui.caption('You', 'know.', 3);
-    if (audio.ctx) hum('you', 5, { from: 3, dest: audio.voice, gain: 0.7 });   // the last note, with him
-    await g.sleep(3);
+    await g.say('you_know', { pan: 0.2 });   // the last note, with him: your own voice, not a hum
     await g.narrate('You say the last word with him. It is not much of a voice. It is enough.', 'Through the door the song ends, and neither of you stops it before it is done.');
     g.world.heroes.mend(keepsake(g));
     g.amb.callPhrase(0, { gain: 0.1 });
@@ -302,6 +301,16 @@ function remember(id) {
 }
 
 // play an ending and its closing card (the van's too). resolves 'fork' or 'again'
+// his line, while you stay where you are: half a second in, your head turns to where it comes from, and back after
+async function heard(g, id, where, opts, returns = true) {
+  const back = g.world.here();
+  const said = g.say(id, { ...opts, stay: true });
+  await g.sleep(0.5);
+  g.world.glance(where);
+  await said;
+  if (returns) g.world.goTo(back);
+}
+
 export async function runEnding(g, { id, nearMiss }) {
   g.free = false;
   g.world.cancelPick(null);

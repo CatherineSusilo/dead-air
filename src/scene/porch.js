@@ -79,6 +79,26 @@ export async function buildPorch(scene, people) {
   const loader = new GLTFLoader();
   const scenery = [];   // [{ psx, hd }] — everything that swaps with the clean cut
   const normalised = {};
+  // the model's seat just inside the door faces the rear: swing it half a turn about its own middle, so it faces the front
+  const SEATS = [{ x0: 0.97, x1: 2.05 }];
+  const turnSeats = (model, holder) => {
+    holder.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), n = new THREE.Vector3();
+    model.traverse((c) => {
+      if (!c.isMesh) return;
+      const pos = c.geometry.attributes.position, nor = c.geometry.attributes.normal;
+      const inv = c.matrixWorld.clone().invert();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(c.matrixWorld);
+        const g = SEATS.find((q) => v.x >= q.x0 && v.x <= q.x1);
+        if (!g || v.y < 0.55 || v.y > 2.0 || Math.abs(v.z) > 0.85) continue;
+        v.x = g.x0 + g.x1 - v.x; v.z = -v.z;
+        pos.setXYZ(i, ...v.applyMatrix4(inv).toArray());
+        if (nor) { n.fromBufferAttribute(nor, i); nor.setXYZ(i, -n.x, n.y, -n.z); }
+      }
+      pos.needsUpdate = true; if (nor) nor.needsUpdate = true;
+    });
+  };
   const load = async (name, kind) => {
     const gltf = await loader.loadAsync(`./models/porch/${name}_${kind}.glb`);
     const model = gltf.scene;
@@ -97,6 +117,7 @@ export async function buildPorch(scene, people) {
     model.position.set(-(bb2.min.x + bb2.max.x) / 2, -bb2.min.y, -(bb2.min.z + bb2.max.z) / 2);
     const holder = new THREE.Group();
     holder.add(model);
+    if (name === 'van_open') turnSeats(model, holder);
     return { holder, size: bb2.getSize(new THREE.Vector3()) };
   };
   const ready = {};
@@ -158,7 +179,6 @@ export async function buildPorch(scene, people) {
     jobs.push(spawn(types[(i + 2) % types.length], { x: x + 4, z: 17.7, ry: rnd(i + 7) * 6.28, s: 0.9 + rnd(i + 2) * 0.35 }));
   }
   // a parked car or two, ordinary
-  jobs.push(spawn('car', { x: -14, z: 9.9, ry: Math.PI / 2 }));
   jobs.push(spawn('car', { x: 15, z: 15.2, ry: -Math.PI / 2 }));
   await Promise.all(jobs);
 

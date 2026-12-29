@@ -273,6 +273,15 @@ export class World {
     this.goTo(spot, snap);
   }
 
+  // turn your head to a thing without moving your feet
+  glance(id) {
+    const t = this.r.things.get(id);
+    if (!t?.spot) return;
+    const look = [...t.spot.look];
+    if (id === 'door') look[0] = -ROOM.W / 2 - this.r.hallBody.scale.x;
+    this.goTo({ pos: this.goal.toArray(), look });
+  }
+
   // where you are and what you're looking at, as a spot to come back to
   here() {
     const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(this.goalPitch, this.goalYaw, 0, 'YXZ'));
