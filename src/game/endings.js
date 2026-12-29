@@ -1,18 +1,29 @@
-// The three endings — the duet (best), the wrong name (mid), the van (worst) —
-// and the near-miss scene that plays when the last scene tries to happen and
+// The four endings — the duet (best), the wrong name (mid), the take (the deck)
+// and the van (worst) — each decided by what you did, and the near-miss scene that plays when the last scene tries to happen and
 // does not.
 import * as THREE from 'three';
 import { keysPanel } from './panels.js';
 import { playBox } from './night.js';
 import { audio } from '../audio/engine.js';
-import { hum } from '../audio/song.js';
+import { hum, playArrangement } from '../audio/song.js';
 import { tone } from '../audio/synth.js';
 import { BLAME } from '../story/script.js';
+import { porchScene, porchDone } from './porchScene.js';
 // a night whose van you have already seen does not need its accusation at full length
 const seenVan = () => { try { return JSON.parse(localStorage.getItem('playback_found'))?.includes('van'); } catch { return false; } };
 
 export const ENDINGS = {
   duet: { name: 'THE DUET', card: 'ANSWERED', note: 'The tape counter does not move. The whine stays gone.', hollow: 'The tape counter does not move. On the fridge the board still says it was something else.' },
+  // the deck's ending: you kept him, and what kept him cost the room
+  tape: {
+    name: 'THE TAKE',
+    card: 'KEPT',
+    notes: {
+      tape: 'The tape has all of him. The room has less of everything else.',
+      splice: 'One perfect take, with no seam you can find. He is not in the next room.',
+      recLast: 'You pressed REC on the last phrase. The song stops where the red light begins.',
+    },
+  },
   wrong: { name: 'WRONG NAME', card: 'ANSWER HIM', note: 'One note held a semitone flat, looping under the credits.' },
   // the bad ending: the card says so, and what it says depends on where you were
   van: {
@@ -115,10 +126,22 @@ async function blameScene(g) {
   for (const n of nodes) n.removeFromParent();
 }
 
+// bittersweet: the screen goes black and the van is only heard, taking him
+async function vanLeaves(g, line) {
+  await g.ui.veil(true);
+  g.world.setEra('black');
+  g.amb.present = false;
+  await g.sound('porch', { pan: 0.4 }, 5);
+  await g.say('dana_door', { pan: -0.4 });
+  await g.narrate(line);
+  await g.sound('vanDoor', { pan: 0.5 }, 2.5);
+  await g.sound('engine', { pan: 0.5 }, 6);
+}
+
 const SCENES = {
   async wrong(g) {
     quiet(g);
-    g.world.focus('door');
+    g.world.focus('monitor');   // he is in the room with you; what you have of him is the monitor
     await g.narrate('He begins to hum. You hum with him, and in the third phrase you are a semitone flat, and you do not fix it. You never fix it.');
     if (audio.ctx) {
       // the two of you, him through the door and you beside it, an octave apart
@@ -127,7 +150,9 @@ const SCENES = {
     }
     await g.narrate('The kindness costs you your name, and you pay it without being asked.');
     if (audio.ctx) tone(audio.song, { freq: 146.8 * Math.pow(2, -1 / 12), type: 'triangle', dur: 20, gain: 0.05, attack: 2 });
-    g.ui.sound('one note held a semitone flat, looping under the credits', 8);
+    g.ui.sound('one note held a semitone flat, looping under the credits', 6);
+    await g.sleep(5);
+    await vanLeaves(g, 'He answers to a name that is not yours, and goes gently. Dana says his, once, in the voice she keeps for it.');
   },
 
   async duet(g) {
@@ -163,11 +188,43 @@ const SCENES = {
     await g.narrate({
       me: 'The whiteboard on the fridge says ME. It was the first honest thing you wrote all night, and he is singing to the person who wrote it.',
       rug: 'The whiteboard on the fridge says RUG. A rug did not stop answering him for ten years. He sings anyway.',
-      tablet: 'The whiteboard on the fridge says TABLET. A tablet did not hush him in a kitchen. He sings anyway.',
+      tablet: 'The whiteboard on the fridge says TABLET. A tablet never sat up with him in the night. He sings anyway.',
     }[s.blame] ?? 'He sings anyway.');
     await g.narrate('This is what the hum meant all night. Not "save me". Not "remember me". A man in the next room saying: I am here. Are you?', 'The tape counter does not move. The whine is gone.');
     await g.choose([{ id: 'hum', label: 'Hum them back' }]);
     if (audio.ctx) await g.sleep(hum('you', 0, { dest: audio.voice, gain: 0.6 }));
+    // morning: you walk him to the van. the best ending, and the one that lets him go
+    await porchScene(g);
+  },
+
+  // the deck's ending: no van, no accusation. the tape is perfect, and the
+  // house you spent to make it comes apart around you
+  async tape(g) {
+    const how = g.s.finale;
+    quiet(g);
+    g.world.focus('recorder');
+    g.world.view.recording = false;
+    await g.narrate({
+      tape: 'You let the tape run. The reels wind from one spool to the other until there is nothing on either but the sound of them turning.',
+      splice: 'You play the take you built. It is perfect: every phrase he ever hummed, joined so cleanly that you cannot find a seam.',
+      recLast: 'You press REC. Through the wall he hears the click, and stops mid-bar, the way he always stops.',
+    }[how]);
+    // the room comes apart slowly: the tape unspools a little more every few seconds
+    g.sound('reversed', { pan: -0.4 }, 0);
+    if (audio.ctx) playArrangement({ stage: 3 });
+    const from = g.s.wear;
+    for (let i = 1; i <= 6; i++) {
+      g.wear((100 - from) / 6);
+      if (i === 3) g.ui.sound('his voice on the tape, worn to a thread, and under it the machine counting', 5);
+      await g.sleep(4.5);
+    }
+    g.world.setBlur(6, 6);   // only when the room has nothing left to hold
+    if (audio.ctx) playArrangement({ stage: 6 });
+    await g.sleep(3);
+    await g.narrate('On the mantel the photograph has no faces. The television is only a grey square. Every word of him is on the tape, and the tape is the only place he still is.', 'You do not remember the last thing he said in the next room. You were listening to the machine.');
+    g.ui.sound('the monitor: hiss, and nothing humming', 4);
+    await g.sleep(3);
+    g.world.setBlur(0, 1);
   },
 
   // no closing card; after the blame the screen stays black and everything
@@ -220,9 +277,25 @@ const SCENES = {
 
 const keepsake = (g) => g.s.shelf.slice(0, 1).map((id) => (id === 'photo' ? 'photoShelf' : id));
 
+// what you did, in the order you did it: the card says why the night ended this way
+const FORK_WORD = { deck: 'You began at the deck', door: 'You began at his door', phone: 'You began at the phone' };
+const FINALE_WORD = {
+  piano: 'and ended at the piano with the red light dark',
+  recLast: 'and ended by pressing REC on the last phrase',
+  door: 'and ended by going in through his door',
+  tape: 'and ended by letting the tape run',
+  splice: 'and ended by playing the perfect take',
+  dawn: 'and ended on the floor outside his door',
+  van: 'and the van came',
+};
+export const trail = (s) => [
+  `${FORK_WORD[s.fork] ?? 'You began at the fork'} ${FINALE_WORD[s.finale] ?? 'and the night ran out'}.`,
+  `Answered him ${Math.min(s.answers, 6)} of 6 · hearing aids ${s.aids ? 'fitted' : 'left in the drawer'} · the room ${s.roundDone ? 'settled' : 'unsettled'} · the Bin tape ${{ tohim: 'played to him', alone: 'heard alone', thrown: 'thrown back' }[s.bin] ?? 'never played'}.`,
+].join(' ');
+
 export const FOUND = 'playback_found';
 export function found() {
-  try { return JSON.parse(localStorage.getItem(FOUND)) ?? []; } catch { return []; }
+  try { return (JSON.parse(localStorage.getItem(FOUND)) ?? []).filter((id) => ENDINGS[id]); } catch { return []; }
 }
 function remember(id) {
   try { localStorage.setItem(FOUND, JSON.stringify([...new Set([...found(), id])])); } catch { /* private window */ }
@@ -246,6 +319,7 @@ export async function runEnding(g, { id, nearMiss }) {
   const e = ENDINGS[id];
   g.world.render();
   const still = g.world.renderer.domElement.toDataURL('image/jpeg', 0.85);
+  if (id === 'duet') porchDone(g);
   const box = document.querySelector('#ending');
   const add = (tag, props, parent = box) => { const n = Object.assign(document.createElement(tag), props); parent.append(n); return n; };
   box.replaceChildren();
@@ -254,13 +328,14 @@ export async function runEnding(g, { id, nearMiss }) {
   for (let i = 1; i <= 5; i++) add('img', { className: `slice s${i}`, src: still, alt: '' });
   for (let i = 1; i <= 3; i++) add('i', { className: `drop d${i}` });
   add('i', { className: 'grain' });
-  add('p', { className: 'found', textContent: `ENDING ${found().length} OF 3 FOUND` });
+  add('p', { className: 'found', textContent: `ENDING ${found().length} OF 4 FOUND` });
   const words = add('div', { className: 'words' });
   add('h2', { textContent: e.name }, words);
   if (e.card) add('p', { className: 'card', textContent: e.card }, words);
-  const note = id === 'van' ? e.notes[g.s.vanStyle ?? (g.s.rec ? 'calling' : 'quietly')] : id === 'duet' && g.s.blame !== 'me' ? e.hollow : e.note;
+  const note = id === 'tape' ? e.notes[g.s.finale] : id === 'van' ? e.notes[g.s.vanStyle ?? (g.s.rec ? 'calling' : 'quietly')] : id === 'duet' && g.s.blame !== 'me' ? e.hollow : e.note;
   if (note) add('p', { className: 'note', textContent: note }, words);
-  if (g.s.blame) add('p', { className: 'caption', textContent: `[ ${BLAME[g.s.blame].tail} ]` });
+  add('p', { className: 'trail', textContent: trail(g.s) }, words);
+  if (g.s.blame && id === 'van') add('p', { className: 'caption', textContent: `[ ${BLAME[g.s.blame].tail} ]` });
   const row = add('nav', { className: 'row', ariaLabel: 'After the night' });
   return new Promise((res) => {
     const button = (label, value) => {

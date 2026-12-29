@@ -26,7 +26,7 @@ export async function opening(g) {
   g.world.focus('machine');   // the red light in view while the player is told to press it
   await g.look([{ id: 'machine', label: 'Press the red light on the answering machine', primary: true }]);
   g.time(20, 6);
-  await g.sound('tapeStop', {}, 0.6);
+  await g.sound('tapeStop', { caption: false }, 0.6);
   await g.say('dana_msg', { pan: 0.2 });
   g.ui.sound('under the hiss, something hums. Low, patient', 5);
   await g.narrate("Five times today. The machine holds three things: Dana's message, his old greeting, and Mum's — the one he never changed.");
@@ -44,7 +44,7 @@ export async function tune(g) {
 }
 
 export async function locate(g) {
-  g.stamp('Lift the needle and go to the piano.', 21, 10);
+  g.stamp('Go to the piano.', 21, 10);
   g.world.home();
   await g.look([{ id: 'piano', label: 'Sit at the piano', primary: true }]);
   const hum = g.amb.callPhrase(0);
@@ -450,6 +450,7 @@ async function whiteboard(g) {
   await g.sound('wallSlide', { pan: -0.8 }, 3.4);
   await g.narrate('You tap twice, the way you would knock on someone you did not want to wake.');
   // learning the knock: rushing or hitting too hard costs a little; stepping back is allowed
+  g.ui.objective('');
   let knock = await tapPanel(g);
   for (let tries = 0; knock && knock !== 'soft'; tries++) {
     g.agitate(knock === 'hard' ? 8 : tries ? 0 : 5);
@@ -488,7 +489,7 @@ async function whiteboard(g) {
   await g.sound('marker', { pan: -0.6 }, 0.6);
   // a second after the board closes it answers back; nobody moves until it's gone
   await g.sleep(1);
-  await (pick === 'me' ? g.ui.flashFault(6) : g.ui.flash('REALLY?', 2));
+  await (pick === 'me' ? g.ui.flashFault(6) : g.ui.flashGlitch('REALLY?', 2));
 }
 
 export async function found(g) {

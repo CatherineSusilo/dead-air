@@ -10,6 +10,7 @@ import { snapUniform, M } from './kit.js';
 import { hhmm } from '../game/state.js';
 import { SHELF } from '../story/shelf.js';
 import { makeTears } from '../ui/tears.js';
+import { buildPorch } from './porch.js';
 
 const HOME = { pos: [0, 1.5, 0.75], look: [0, 1.15, -2.6] };
 
@@ -20,6 +21,7 @@ const ERAS = {
   fall:  { eye: 1.05, sky: 0x040405, hemi: [0x555560, 0x201a12, 1.05], main: [0xffe2b8, 2.2],  lamp: 5, tv: 0.6, hall: 0.8, grade: { tint: [1.05, 0.98, 0.9], sat: 0.75, gain: 0.95 } },
   a14:   { eye: 1.4,  sky: 0x232b23, hemi: [0xd8f0dc, 0x4a5a48, 2.0], main: [0xdfffe6, 14], lamp: 0, tv: 0,   hall: 2.2, grade: { tint: [0.92, 1.1, 0.96], sat: 0.8, gain: 1.08 } },
   dawn:  { eye: 1.1,  sky: 0x33405a, hemi: [0x9fb4d8, 0x3a3228, 1.5], main: [0xffe2b8, 0],  lamp: 1, tv: 0,   hall: 0.2, grade: { tint: [0.96, 1, 1.12], sat: 0.7, gain: 1 } },
+  morning: { eye: 1.65, sky: 0xa6cdea, hemi: [0xe6f0ff, 0x8a9a68, 2.3], main: [0xfff0d8, 0], lamp: 0, tv: 0, hall: 0, grade: { tint: [0.97, 1.03, 1.01], sat: 0.85, gain: 1.08 } },
   black: { eye: 1.5,  sky: 0x000000, hemi: [0, 0, 0],                  main: [0, 0],         lamp: 0, tv: 0,   hall: 0,   grade: { tint: [0, 0, 0], sat: 0, gain: 0 } },
 };
 
@@ -388,13 +390,13 @@ export class World {
     L.main.color.set(e.main[0]);
     this.postfx.grade(e.grade);
     this.r.dust.visible = name === 'a11';
-    this.r.dressEra(name === 'dawn' ? 'now' : name);
+    this.r.dressEra(name === 'dawn' || name === 'morning' ? 'now' : name);
     // this week's things don't exist in the older memories
     const old = name === 'a8' || name === 'a11' || name === 'a14';
     for (const n of [this.r.board, this.r.checklist, this.r.heroes.pills, this.r.monitor]) n.visible = !old;
     this.r.kettle.visible = name !== 'a11';
     this.r.tv.visible = name !== 'a14';   // the kitchen at fourteen has no television in it
-    this.heroes.setEra(name === 'dawn' ? 'now' : name);
+    this.heroes.setEra(name === 'dawn' || name === 'morning' ? 'now' : name);
     if (snap) this.home(true);
   }
 
@@ -522,6 +524,7 @@ export class World {
       this.camera.position.y -= heave * 0.035;
     }
     this.camera.rotation.set(this.pitch + Math.sin(t * 0.7) * 0.0025 * sway - heave * 0.05, this.yaw + Math.sin(t * 0.43) * 0.003 * sway, Math.sin(this._walk * 0.5) * 0.005 * wk + heave * 0.012 * Math.sin(t * 2.1));
+    this.cine?.(dt, t);   // a scene that drives the camera itself (the porch)
     this.hands?.update(dt);
 
     const wear = present ? s.wear : 0;
@@ -651,6 +654,12 @@ export class World {
       };
       check();
     });
+  }
+
+  // the outdoor set for the duet's last scene, built once, on demand
+  async porch() {
+    await this.people.load();
+    return (this._porch ??= await buildPorch(this.scene, this.people));
   }
 
   // show his shape on the glass for `sec` seconds (a hum, a line) if it isn't there

@@ -225,7 +225,7 @@ export class Director {
     for (;;) {
       const id = await this.world.pick([...list, ...this.shelfThings()]);
       // nothing happens until you've walked over to it
-      if (!id?.startsWith?.('shelf:')) { await this.world.arrived(); return id; }
+      if (!id?.startsWith?.('shelf:')) { this.ui.objective(''); await this.world.arrived(); return id; }   // done: the instruction goes with it
       const item = SHELF.find((x) => `shelf:${x.id}` === id);
       if (!this.s.plays[id]) this.s.plays[id] = 1;
       await this.narrate(item.glimpse);

@@ -85,6 +85,8 @@ export const LINES = {
   dana_honest: L('dana', "That's honest. Okay. What do you need? I can talk you through the next hour. Or I can come now.", { fx: 'phone', tts: "[a soft, understanding exhale] That's honest. [pause] Okay. [warmly] What do you need? [pause] I can talk you through the next hour. [carefully] Or I can come now." }),
   dana_advice: L('dana', "Keep the lights low and the radio off. Sit near the door if he knows your voice. You don't have to say anything clever.", { fx: 'phone', tts: "[calm, unhurried] Keep the lights low, and the radio off. [pause] Sit near the door, if he knows your voice. [gently, with a small smile] You don't have to say anything clever." }),
   dana_come: L('dana', "Of course. We'll come now. Don't worry about packing.", { fx: 'phone', tts: "[softly, without any judgement] Of course. [pause] We'll come now. [reassuring, a little sad] Don't worry about packing." }),
+  dana_help: L('dana', "Easy now. Mind the step.", { tts: "[gently, practised, close] Easy now. [pause] Mind the step." }),
+  dana_thanks: L('dana', "Thank you for tonight. I hope you're doing fine. Make sure to visit him often!", { tts: "[warm, a little tired, quiet] Thank you for tonight. [pause] I hope you're doing fine. [pause, brighter, kind] Make sure to visit him often!" }),
   dana_door: L('dana', "Hello, love. It's Dana. We've come to keep you company.", { fx: 'wall', tts: "[quietly, kindly, close to a door] Hello, love. [pause] It's Dana. [gently] We've come to keep you company." }),
 };
 

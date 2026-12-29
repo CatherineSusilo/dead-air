@@ -338,8 +338,8 @@ export function buildRoom(scene) {
   // a beige 80s answering machine, its whole top painted small and blown up:
   // smoked window on the micro-cassette, speaker grille, the button row
   const machine = group(hx - 0.3, 0.777, 1.65);
-  const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 5), new THREE.MeshBasicMaterial({ color: 0xc2392b }));
-  redLight.position.set(-0.03, 0.077, 0.155);
+  const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), new THREE.MeshBasicMaterial({ color: 0xc2392b }));
+  redLight.position.set(-0.07, 0.092, 0.085);
   const top = (() => {
     const c = Object.assign(document.createElement('canvas'), { width: 102, height: 72 });
     const g = c.getContext('2d');
@@ -370,6 +370,7 @@ export function buildRoom(scene) {
   })();
   const keys = [0, 1, 2, 3, 4].map((i) => box(0.022, 0.008, 0.03, M(0x3a3631), -0.071, 0.074, -0.125 + i * 0.05));
   machine.add(box(0.24, 0.07, 0.34, M(0xcbc2a8), 0, 0.035, 0), box(0.24, 0.012, 0.35, M(0x8f8770), 0, 0.004, 0), top, ...keys, redLight);
+  machine.userData.signals = [redLight];   // the one part the model keeps: the blinking light
   heroes.machine = machine;   // a Meshy model that loses polygons with every tape erased
   thing('machine', 'The answering machine', machine, { hit: { size: [0.3, 0.22, 0.4] }, spot: { pos: [1.7, 1.5, 1.65], look: [2.7, 0.82, 1.65] } });
 

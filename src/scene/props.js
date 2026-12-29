@@ -133,7 +133,7 @@ export function buildHeroes() {
   arm.traverse((o) => { o.userData.rec = 'arm'; });
   const meterTex = drawnTex(96, 14, (g, w, h, tune = 0, target = 63, clarity = 0) => {
     g.fillStyle = '#0a0a08'; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(120,160,90,0.5)'; g.fillRect(w * target / 100 - 4, 2, 8, h - 4);
+    g.fillStyle = 'rgba(120,160,90,0.5)'; g.fillRect(w * (target - 6.5) / 100, 2, w * 13 / 100, h - 4);   // the green: 6.5 either side
     g.fillStyle = '#cfc9b4'; g.fillRect(Math.round(w * tune / 100) - 1, 0, 3, h);
     if (clarity > 0.9) { g.fillStyle = '#e8d06a'; g.fillRect(0, h - 2, w, 2); }
   });

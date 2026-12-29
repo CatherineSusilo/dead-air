@@ -98,7 +98,7 @@ const autosaved = () => {
 $('#resume').hidden = !saved();
 $('#continue').hidden = !autosaved();
 const ids = found();
-$('#found').textContent = ids.length ? `Found ${ids.length} of 3: ${ids.map((id) => ENDINGS[id]?.name).filter(Boolean).join(', ')}` : '';
+$('#found').textContent = ids.length ? `Found ${ids.length} of 4: ${ids.map((id) => ENDINGS[id]?.name).filter(Boolean).join(', ')}` : '';
 
 let running = false;
 async function wake() {
@@ -186,11 +186,11 @@ $('#resume').onclick = async () => {
 if (['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('debug')) {
   const night = [['Opening', [opening, tune, locate, record, play, foundTape]], ['Tune the radio', [tune, locate, record, play, foundTape]], ['Locate', [locate, record, play, foundTape]], ['Record', [record, play, foundTape]], ['Shoebox tapes', [play, foundTape]]];
   const memories = [['Funeral week', [SCENES.funeral, SCENES.fall, SCENES.door, foundTape]], ['Tuesday (the fall)', [SCENES.fall, SCENES.door, foundTape]], ['Listen at his door', [SCENES.door, foundTape]], ['Age fourteen', [SCENES.fourteen, SCENES.reframe, foundTape]], ['The reframe', [SCENES.reframe, foundTape]], ['Found tape', [foundTape]]];
-  const later = [['The fork', []], ...['van', 'duet', 'wrong'].map((id) => [`Ending: ${id}`, id])];
+  const later = [['The fork', []], ...['van', 'duet', 'wrong', 'tape'].map((id) => [`Ending: ${id}`, id])];
   const jump = async (steps, label) => {
     if (!(await wake())) return;
     const state = Object.assign(createState(), { shelf: picked.size === 3 ? [...picked] : ['flatcap', 'mug', 'photo'], reframed: label === 'The fork' || typeof steps === 'string', erased: ['dana'], blame: 'rug', waited: 3 });
-    if (label === 'The fork' || typeof steps === 'string') Object.assign(state, { clock: hhmm(1), wear: 21 });
+    if (label === 'The fork' || typeof steps === 'string') Object.assign(state, { clock: hhmm(1), wear: 21, fork: 'deck', finale: { van: 'van', duet: 'piano', wrong: 'door', tape: 'tape' }[steps] ?? null });
     reset(state);
     amb.whineLevel = 1;
     ui.clock(label === 'The fork' || typeof steps === 'string' ? '1:00 AM' : '8:04 PM');

@@ -43,6 +43,7 @@ export async function fork(g) {
     { id: 'phone', label: 'The Phone', small: 'The night line. Or the number on the fridge, if the night is done.' },
   ]);
   g.free = true;
+  s.fork = c;
   let result;
   if (c === 'deck') result = await deck(g);
   else if (c === 'phone') result = await phone(g);
@@ -82,6 +83,18 @@ const TROUBLES = [
 const orderOf = (s) => (s.plays.order ??= TROUBLES.map((t) => t.key).sort(() => Math.random() - 0.5));
 const troubleNow = (s) => { const k = orderOf(s).find((key) => !s.round[key]); return TROUBLES.find((t) => t.key === k); };
 
+// what is still open, as the room would put it: it follows the night, so it never goes stale
+function hubObjective(s) {
+  if (s.clock >= hhmm(2, 50)) return 'It is ten to three. What do you do?';
+  const open = [];
+  if (troubleNow(s)) open.push('something in the room is frightening him: listen, then click what is making the sound');
+  else if (!s.round.pills || !s.checklist) open.push('the pills and the form');
+  if (!s.aids) open.push('the whine in the monitor');
+  if (s.answers < 6) open.push(`answer him at the piano (${s.answers} of 6)`);
+  if (!s.bin) open.push('the tape from the kitchen drawer');
+  return open.length ? `Still open: ${open.join('; ')}.` : 'The house is settled. Sit at the piano and wait for the second verse, or go to his door.';
+}
+
 // ---------- the room, yours until three ----------
 async function room(g) {
   let ticker = null;
@@ -114,16 +127,13 @@ async function roomLoop(g) {
       );
     }
     g.world.home();
-    g.ui.objective(s.clock >= hhmm(2, 50) ? 'It is ten to three. What do you do?'
-      : troubleNow(s) ? 'Something in the room is frightening him. Listen, then click what is making the sound.'
-      : !s.roundDone ? 'The room is quiet. Finish the paperwork: the pills and the form.'
-      : 'The room is yours. Answer him at the piano, or go to his door.');
+    g.ui.objective(hubObjective(s));
     g.ui.todo(null);
     const items = [
       { id: 'piano', label: s.answers < 6 ? 'Sit at the piano' : 'Sit at the piano and wait', primary: true },
       { id: 'door', label: 'Go to his door', primary: true },
-      !s.aids && { id: 'drawer', label: 'The sideboard drawer, where the whine is' },
-      { id: 'recorder', label: s.bin ? 'The deck' : 'The deck, and the Bin tape' },
+      !s.aids && { id: 'drawer', label: 'The sideboard drawer' },
+      { id: 'recorder', label: 'The deck' },
       { id: 'monitor', label: 'Press CALL OUT on the monitor', minor: true },
       { id: 'musicbox', label: "Wind Mum's music box", minor: true },
       !s.round.curtains && { id: 'curtains', label: 'The curtains' },
@@ -181,7 +191,7 @@ const READY = {
   aids: 'He cannot hear you over the whine. Something in the sideboard drawer is still singing at the dark.',
   answers: 'You have not answered him enough. There are phrases he has hummed that you have not met.',
   bin: 'There is a tape in the kitchen drawer that he has never heard.',
-  round: 'The house is not settled: the room, the pills and the form.',
+  round: 'The house is not settled: a sound in the room, the pills or the form.',
 };
 
 const ACTIONS = {
@@ -449,18 +459,15 @@ async function openDoor(g, { greeting }) {
   if (greeting) {
     s.mumPlayed = true;
     await g.say('mum_msg', { pan: 0.2 });
-    if (s.answers < 3) {
-      await g.narrate('Too few answers given tonight. He hears her voice and does not believe anyone is there.');
-      return conclude(g, 'door', { tried: true });
-    }
   }
-  const ruth = s.answers >= 3 && (greeting || s.bin === 'tohim');
-  if (!ruth) {
+  // he has to know your voice from the piano before a door means anything
+  if (s.answers < 3) {
     g.world.view.doorOpen = true;
     await g.sound('creak', { pan: -0.6 });
-    await g.narrate('You open the door an inch. It is dark in there, and warm, and he does not know yet that it is you.');
+    await g.narrate(greeting ? 'He hears her voice and does not believe anyone is there.' : 'You open the door an inch. It is dark in there, and warm, and he does not know yet that it is you.', 'He has not heard you answer him tonight. A voice at the door, now, would be a stranger\'s. You close it, and go back to the piano.');
     g.world.view.doorOpen = false;
-    return conclude(g, 'door', { tried: s.answers >= 3 || greeting });
+    g.agitate(8);
+    return null;
   }
   await g.sound('shuffle', { pan: -0.8, caption: false }, 3);
   g.ui.sound('behind the door, quiet. Then a body getting up', 3);
@@ -469,19 +476,8 @@ async function openDoor(g, { greeting }) {
   g.world.view.pose = 'close';
   await g.narrate('You open the door. The lamp is behind him; all of him you can see is the way he is standing. It is relief.');
   await g.say('ruth', { pan: -0.5 });
-  await g.narrate('You could say your name. He has not said it all night, and will not say it now. You hold his hands. Her hands, he said.');
-  const c = await g.choose([
-    { id: 'here', label: '"...Here."' },
-    { id: 'me', label: 'Gently say it is you' },
-  ]);
-  if (c === 'here') {
-    s.answeredRuth = true;
-    await g.say('here');
-  } else {
-    await g.say('you_itsme');
-    await g.narrate('You say it gently. He takes his hands back, politely, to think about it.');
-    await g.narrate('He thinks about it for a long time. Then he asks, politely, where Ruth has gone, and the lamp behind him goes on being a lamp.');
-  }
+  await g.narrate('You hold his hands. Her hands, he says. You go in to him, and you let him be right.');
+  await g.say('here');
   return conclude(g, 'door');
 }
 

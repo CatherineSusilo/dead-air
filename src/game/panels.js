@@ -18,7 +18,7 @@ import { SHELF } from '../story/shelf.js';
 // the first bar.
 export function tunePanel(g) {
   return new Promise((resolve) => {
-    const TARGET = 63, GREEN = 4.2, HOLD = 0.6, TICK = 150;   // GREEN is the drawn green band, in meter units
+    const TARGET = 63, GREEN = 6.5, HOLD = 0.5, TICK = 150;   // GREEN is the drawn green band, in meter units
     const rp = g.world.r.heroes.recordplayer.userData;
     const heroes = g.world.heroes;
     let tune = 18, down = false, held = 0, crackle = null, out = null, timer = null, lastMsg = 0;
@@ -106,7 +106,7 @@ export function tunePanel(g) {
       if (ev.type === 'needle') return needle();
       if (ev.type === 'spin' && down) {
         // dragging right moves the white marker right, as the words say
-        tune = Math.max(0, Math.min(100, tune + ev.dx * 0.09));
+        tune = Math.max(0, Math.min(100, tune + ev.dx * 0.13));
         rp.disc.rotation.y += ev.dx * 0.045;
       }
     };
@@ -458,7 +458,11 @@ export async function pillPanel(g) {
     const done = btn('Close the lids', () => { keep('pills', true); p.close(); resolve(); }, { disabled: true });
     const status = el('p', { textContent: "Dana's sheet, in round writing: Evening, blue. Morning, white." });
     const fill = (kind, label) => {
-      const b = btn(label, () => { cue('lid'); b.disabled = true; need.delete(kind); done.disabled = need.size > 0; if (!need.size) done.focus(); });
+      const b = btn(label, () => {
+        cue('lid'); b.disabled = true; b.textContent = `${label} (filled)`; need.delete(kind); done.disabled = need.size > 0;
+        status.textContent = need.size ? 'One lid filled. One to go.' : 'Both lids filled. Close them.';
+        if (!need.size) done.focus();
+      });
       return b;
     };
     p.add(status, el('div', { className: 'row' }, fill('blue', 'Evening: the blue one'), fill('white', 'Morning: the white one'), done,

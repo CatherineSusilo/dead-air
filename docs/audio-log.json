@@ -1547,5 +1547,61 @@
     "date": "2026-12-29",
     "tool": "dad ElevenLabs hum laid on every note of the tune (gen-hum-pool.mjs item song) + synthesized music box, piano, pad, bass on the same bars, wear ladder (scripts/gen-lullaby.mjs)",
     "file": "music/lullaby_stage1-6, record_take, flashback_take, hum_dad_song"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_help.mp3",
+    "voice": "dana",
+    "tts": "[gently, practised, close] Easy now. [pause] Mind the step."
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs tts eleven_v3",
+    "file": "voice/dana_thanks.mp3",
+    "voice": "dana",
+    "tts": "[warm, a little tired, quiet] Thank you for tonight. [pause] I hope you're doing fine. [pause, brighter, kind] Make sure to visit him often!"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/vanOpen.mp3",
+    "sec": 2.5,
+    "prompt": "van sliding side door rolling open with a heavy rumble and latch clunk, daytime quiet street"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/vanShut.mp3",
+    "sec": 2,
+    "prompt": "van sliding side door shutting with a firm thud and latch click, daytime quiet street"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/vanStart.mp3",
+    "sec": 5,
+    "prompt": "small diesel van engine starting cold, turning over twice then idling, morning"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/vanAway.mp3",
+    "sec": 12,
+    "prompt": "small diesel van pulling away from the kerb and driving off down a quiet residential road, gear changes, fading into the distance"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/gravel.mp3",
+    "sec": 10,
+    "prompt": "two slow pairs of footsteps on a gritty concrete path, one shuffling, morning, birds far away"
+  },
+  {
+    "date": "2026-12-29",
+    "tool": "elevenlabs sound-generation",
+    "file": "sfx/morning.mp3",
+    "sec": 20,
+    "prompt": "quiet suburban street at nine in the morning, gentle birdsong, distant traffic hum, overcast"
   }
 ]

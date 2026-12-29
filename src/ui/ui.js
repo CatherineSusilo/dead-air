@@ -189,6 +189,33 @@ export class UI {
     this.flashEl.classList.remove('on');
   }
 
+  // black screen, red text torn by a wobbling displacement filter, RGB split, scanlines and flicker
+  async flashGlitch(text, seconds = 2) {
+    const el = this.flashEl, span = el.querySelector('span');
+    if (!document.getElementById('glitchSvg')) {
+      document.body.insertAdjacentHTML('beforeend', '<svg id="glitchSvg" width="0" height="0" style="position:absolute"><filter id="glitchF" x="-10%" y="-30%" width="120%" height="160%"><feTurbulence id="glitchT" type="fractalNoise" baseFrequency="0.002 0.35" numOctaves="1" seed="1"/><feDisplacementMap id="glitchD" in="SourceGraphic" scale="30" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
+    }
+    const T = document.getElementById('glitchT'), D = document.getElementById('glitchD');
+    span.textContent = text;
+    el.classList.add('on', 'glitch');
+    const end = performance.now() + seconds * 1000;
+    let seed = 1;
+    while (performance.now() < end) {
+      const spike = Math.random() < 0.18;
+      T.setAttribute('seed', ++seed % 90);
+      T.setAttribute('baseFrequency', `0.002 ${(0.05 + Math.random() * 0.5).toFixed(3)}`);
+      D.setAttribute('scale', spike ? 90 + Math.random() * 120 : 12 + Math.random() * 28);
+      const dx = (Math.random() - 0.5) * (spike ? 26 : 8);
+      span.style.transform = `translate(${dx}px,${(Math.random() - 0.5) * 6}px) scaleY(${spike ? 0.8 + Math.random() * 0.5 : 1})`;
+      span.style.textShadow = `${-4 - dx / 3}px 0 #00e5ff55, ${4 + dx / 3}px 0 #ff00aa88`;
+      span.style.opacity = Math.random() < 0.1 ? 0.15 : 0.85 + Math.random() * 0.15;
+      el.style.setProperty('--ny', `${Math.floor(Math.random() * 100)}%`);
+      await new Promise(r => setTimeout(r, spike ? 40 : 60 + Math.random() * 50));
+    }
+    el.classList.remove('on', 'glitch');
+    span.style.transform = span.style.textShadow = span.style.opacity = '';
+  }
+
   // "IT'S YOUR FAULT" alone in the dark, then the same two words, smaller, all over the screen
   async flashFault(seconds = 6) {
     const el = this.flashEl, big = el.querySelector('span');
@@ -196,15 +223,19 @@ export class UI {
     el.classList.add('on');
     const words = [];
     await sleep(1.4);
-    const start = performance.now();
-    while ((performance.now() - start) / 1000 < 1.6) {
-      const w = document.createElement('i');
-      w.textContent = Math.random() < 0.5 ? 'YOUR' : 'FAULT';
-      w.style.cssText = `left:${Math.random() * 92}%;top:${Math.random() * 94}%;font-size:calc(${12 + Math.random() * 12}px * var(--scale))`;
-      el.append(w); words.push(w);
-      await sleep(0.04);
+    const start = performance.now(), fill = Math.min(3.4, seconds - 2);
+    let t;
+    while ((t = (performance.now() - start) / 1000) < fill) {
+      // eight words a tick, growing as it goes, until red covers most of the screen
+      for (let k = 0; k < 8; k++) {
+        const w = document.createElement('i');
+        w.textContent = Math.random() < 0.5 ? 'YOUR' : 'FAULT';
+        w.style.cssText = `left:${Math.random() * 96 - 4}%;top:${Math.random() * 100 - 3}%;font-size:calc(${20 + t * 9 + Math.random() * 26}px * var(--scale))`;
+        el.append(w); words.push(w);
+      }
+      await sleep(0.025);
     }
-    await sleep(Math.max(0, seconds - 3));
+    await sleep(Math.max(0, seconds - 1.4 - fill));
     el.classList.remove('on');
     words.forEach((w) => w.remove());
   }

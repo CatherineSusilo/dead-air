@@ -1,5 +1,5 @@
 {
-  "creditsSpent": 873,
+  "creditsSpent": 1184,
   "entries": [
     {
       "file": null,
@@ -1577,6 +1577,379 @@
       "taskId": "01a2bd46-d8ae-741b-93c3-975d4bd362e6",
       "file": "public/models/machine_100.glb",
       "targetPolycount": 100
+    },
+    {
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "date": "2026-12-29",
+      "file": "public/models/porch/van_open_hd.glb",
+      "taskId": "01a2c1f7-23cd-73cf-ac83-c3c9c252f2da",
+      "prompt": "duet porch scene: van_open"
+    },
+    {
+      "file": "public/models/porch/van_open_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c1f8-1a38-775e-b4e1-863332776683",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/van_open_psx.glb",
+      "tool": "meshy remesh, triangle",
+      "credits": 5,
+      "taskId": "01a2c1fa-1617-7246-b555-ef55e5a31c6f",
+      "date": "2026-12-29"
+    },
+    {
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "date": "2026-12-29",
+      "file": "public/models/porch/van_shut_hd.glb",
+      "taskId": "01a2c1f7-2e1f-71e1-b5cd-2acf0f48f774",
+      "prompt": "duet porch scene: van_shut"
+    },
+    {
+      "file": "public/models/porch/van_shut_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c1f8-2933-7590-8c61-7e7ca524f7fd",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/van_shut_psx.glb",
+      "tool": "meshy remesh, triangle",
+      "credits": 5,
+      "taskId": "01a2c1fa-16db-7476-923f-300678d469e4",
+      "date": "2026-12-29"
+    },
+    {
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "date": "2026-12-29",
+      "file": "public/models/porch/dana_hd.glb",
+      "taskId": "01a2c1f7-3af8-7113-b5a3-26de8089ff3a",
+      "prompt": "duet porch scene: dana"
+    },
+    {
+      "file": "public/models/porch/dana_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c1f8-340f-7733-938e-421c82f0ea1b",
+      "date": "2026-12-29"
+    },
+    {
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "date": "2026-12-29",
+      "file": "public/models/porch/house_hd.glb",
+      "taskId": "01a2c1f7-4404-7095-9015-42ed9b2d3d25",
+      "prompt": "duet porch scene: house"
+    },
+    {
+      "file": "public/models/porch/house_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c1f8-3d45-7542-b03f-71e1fd727368",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/house_psx.glb",
+      "tool": "meshy remesh, triangle",
+      "credits": 5,
+      "taskId": "01a2c1fa-1802-7706-8276-d21f89064ffc",
+      "date": "2026-12-29"
+    },
+    {
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "date": "2026-12-29",
+      "file": "public/models/porch/tree_hd.glb",
+      "taskId": "01a2c1f7-5411-70f9-bd9e-3bb0aaa618bf",
+      "prompt": "duet porch scene: tree"
+    },
+    {
+      "file": "public/models/porch/tree_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c1f8-4740-7183-8ad5-fdd70fcad007",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/tree_psx.glb",
+      "tool": "meshy remesh, triangle",
+      "credits": 5,
+      "taskId": "01a2c1fa-1930-74ff-a507-fdd2863a1013",
+      "date": "2026-12-29"
+    },
+    {
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "date": "2026-12-29",
+      "file": "public/models/porch/lamp_hd.glb",
+      "taskId": "01a2c1f7-5da2-718d-a061-69483f07a793",
+      "prompt": "duet porch scene: lamp"
+    },
+    {
+      "file": "public/models/porch/lamp_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c1f8-4fa1-7095-b055-8c64c058aedb",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/lamp_psx.glb",
+      "tool": "meshy remesh, triangle",
+      "credits": 5,
+      "taskId": "01a2c1fa-1a76-71a6-8962-4050dd98568e",
+      "date": "2026-12-29"
+    },
+    {
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "date": "2026-12-29",
+      "file": "public/models/porch/fence_hd.glb",
+      "taskId": "01a2c1f7-685e-7620-9212-c3d096d1df9a",
+      "prompt": "duet porch scene: fence"
+    },
+    {
+      "file": "public/models/porch/fence_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c1f8-59a4-763a-b5a4-33b47801a46d",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/fence_psx.glb",
+      "tool": "meshy remesh, triangle",
+      "credits": 5,
+      "taskId": "01a2c1fa-1b6b-77de-be3d-005907a51190",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/dana.glb",
+      "tool": "meshy rig",
+      "credits": 5,
+      "taskId": "01a2c1f8-d0f3-7625-9810-80bf9db5e507",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/dana.glb",
+      "tool": "meshy animate (Idle, Stand and Chat)",
+      "credits": 6,
+      "taskId": "01a2c1f9-0b5b-70b7-bc39-5f50b822bab6",
+      "date": "2026-12-29"
+    },
+    {
+      "file": "public/models/porch/tree_plane_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-3358-71df-8fa8-ce7fca8cfe02",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: tree_plane"
+    },
+    {
+      "file": "public/models/porch/tree_plane_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-532f-76be-890b-0296dbfcb030",
+      "date": "2026-12-29",
+      "after": "PSX version tree_plane_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/tree_red_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-3e83-74f5-9cc3-8e562a3da3ac",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: tree_red"
+    },
+    {
+      "file": "public/models/porch/tree_red_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-63b6-70b1-bc39-e37b63ccca4e",
+      "date": "2026-12-29",
+      "after": "PSX version tree_red_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/tree_round_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-47d3-74a4-96f0-b40e6bb5f958",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: tree_round"
+    },
+    {
+      "file": "public/models/porch/tree_round_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-73bf-7132-b545-da356c059497",
+      "date": "2026-12-29",
+      "after": "PSX version tree_round_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/house_cream_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-569b-7777-b9a7-99a6621c46c5",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: house_cream"
+    },
+    {
+      "file": "public/models/porch/house_cream_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-81a7-715d-af0d-1b7425a2dafc",
+      "date": "2026-12-29",
+      "after": "PSX version house_cream_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/house_brown_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-5f50-760c-b3be-38c5f0c24275",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: house_brown"
+    },
+    {
+      "file": "public/models/porch/house_brown_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-90a4-77b4-a726-5634074ca163",
+      "date": "2026-12-29",
+      "after": "PSX version house_brown_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/house_white_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-68e4-747c-b650-3792f0b4bd65",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: house_white"
+    },
+    {
+      "file": "public/models/porch/house_white_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-98f6-711d-b4ce-ffe12a3c6028",
+      "date": "2026-12-29",
+      "after": "PSX version house_white_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/flowerbed_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-74ec-70c1-91c9-5d89a6aad477",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: flowerbed"
+    },
+    {
+      "file": "public/models/porch/flowerbed_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-a2e9-7542-aa9f-5c3fbacbd2da",
+      "date": "2026-12-29",
+      "after": "PSX version flowerbed_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/hedge_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-7d39-72b3-8231-34692a1bbc5f",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: hedge"
+    },
+    {
+      "file": "public/models/porch/hedge_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-b1b6-7387-98ad-e85633fa68a9",
+      "date": "2026-12-29",
+      "after": "PSX version hedge_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/picket_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-8751-7173-9898-1f63b45dcda6",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: picket"
+    },
+    {
+      "file": "public/models/porch/picket_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-be5c-77b4-bee5-90d7b57cb9ab",
+      "date": "2026-12-29",
+      "after": "PSX version picket_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/car_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-9b53-769b-aa6e-11f97f4be474",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: car"
+    },
+    {
+      "file": "public/models/porch/car_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20d-c78f-721a-ba1c-467c7d0bafa7",
+      "date": "2026-12-29",
+      "after": "PSX version car_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
+    },
+    {
+      "file": "public/models/porch/shrub_hd.glb",
+      "tool": "meshy text-to-3d (preview), Smart Topology",
+      "model": "meshy-t2.5",
+      "targetPolycount": 4000,
+      "credits": 5,
+      "taskId": "01a2c20c-a61c-71cc-89d0-98d0fdcf3f13",
+      "date": "2026-12-29",
+      "prompt": "duet street scenery: shrub"
+    },
+    {
+      "file": "public/models/porch/shrub_hd.glb",
+      "tool": "meshy text-to-3d refine (texture)",
+      "credits": 10,
+      "taskId": "01a2c20e-2d55-72cf-b8e8-1bd3f805e55e",
+      "date": "2026-12-29",
+      "after": "PSX version shrub_psx.glb simplified locally with meshoptimizer (scripts/prep-street.mjs)"
     }
   ]
 }

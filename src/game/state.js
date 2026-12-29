@@ -43,7 +43,7 @@ export function createState() {
     route: null,
     reframed: false,
     mumPlayed: false,
-    answeredRuth: false,
+    fork: null,          // 'deck' | 'door' | 'phone': where you stood at one
     advised: false,
     calledVan: false,
     vanStyle: null,      // 'humming' | 'quietly' | 'calling'
@@ -83,17 +83,20 @@ export function checkVan(s) {
   return false;
 }
 
-// three endings: answer him as yourself (duet), answer him as Ruth (wrong), or
-// the van comes — for everyone who kept the tape running, sat too far away,
-// let him spiral, or simply waited.
+// four endings, all decided by what you DO, never by what you say to him:
+// the van comes (you rang, or the night spiralled), you keep him on tape (the
+// deck: let it run, splice the perfect take, or press REC on the last phrase),
+// you are with him all night and wait at the piano (duet), or you go in
+// through his door, which he takes for her (wrong name).
 const GATES = {
   van: (s) => s.vanTriggered || s.calledVan,
+  tape: (s) => ['tape', 'splice', 'recLast'].includes(s.finale),
   duet: (s) => s.finale === 'piano' && s.answers >= 6 && !s.recAfterReframe && s.aids &&
     s.bin === 'tohim' && s.roundDone && s.checklist === 'honest' && s.wear < 50 && s.blame !== 'none',
-  wrong: (s) => s.answers >= 3 && s.answeredRuth && (s.mumPlayed || s.bin === 'tohim'),
+  wrong: (s) => s.finale === 'door' && s.answers >= 3,
 };
 
-export const ENDING_ORDER = ['van', 'duet', 'wrong'];
+export const ENDING_ORDER = ['van', 'tape', 'duet', 'wrong'];
 
 export function resolveEnding(s) {
   return ENDING_ORDER.find((id) => GATES[id]?.(s)) ?? 'van';

@@ -55,21 +55,23 @@ test('van outranks duet', () => {
   assert.equal(resolveEnding(duet({ vanTriggered: true })), 'van');
 });
 
-test('van catches everything that is not duet or wrong', () => {
-  assert.equal(resolveEnding(mk({ aids: true, answers: 4, finale: 'recLast', recAfterReframe: true })), 'van');
-  assert.equal(resolveEnding(mk({ aids: false, answers: 6, finale: 'recLast' })), 'van');
-  assert.equal(resolveEnding(mk({ rec: true, splice: 100, wear: 55, erased: ['mum', 'his'], finale: 'splice' })), 'van');
-  assert.equal(resolveEnding(mk({ rec: true, wear: 72, answers: 0, finale: 'tape' })), 'van');
-  assert.equal(resolveEnding(mk({ finale: 'dawn' })), 'van');
+test('the deck ends in the take, whatever else was done', () => {
+  assert.equal(resolveEnding(mk({ aids: true, answers: 4, finale: 'recLast', recAfterReframe: true })), 'tape');
+  assert.equal(resolveEnding(mk({ aids: false, answers: 6, finale: 'recLast' })), 'tape');
+  assert.equal(resolveEnding(mk({ rec: true, splice: 100, wear: 55, erased: ['mum', 'his'], finale: 'splice' })), 'tape');
+  assert.equal(resolveEnding(mk({ rec: true, wear: 72, answers: 0, finale: 'tape' })), 'tape');
+  assert.equal(resolveEnding(mk({ finale: 'tape', calledVan: true })), 'van');
 });
 
-test('wrong name: three answers, her greeting or the bin tape, and answering to Ruth', () => {
-  const base = { answers: 3, answeredRuth: true, finale: 'door' };
-  assert.equal(resolveEnding(mk({ ...base, mumPlayed: true })), 'wrong');
-  assert.equal(resolveEnding(mk({ ...base, bin: 'tohim' })), 'wrong');
-  assert.equal(resolveEnding(mk(base)), 'van');
-  assert.equal(resolveEnding(mk({ ...base, mumPlayed: true, answers: 2 })), 'van');
-  assert.equal(resolveEnding(mk({ ...base, mumPlayed: true, answeredRuth: false })), 'van');
+test('van catches the rest: the floor, or nothing finished', () => {
+  assert.equal(resolveEnding(mk({ finale: 'dawn' })), 'van');
+  assert.equal(resolveEnding(mk({ finale: 'piano', answers: 2 })), 'van');
+});
+
+test('wrong name: going in through the door after three answers, whatever you say', () => {
+  assert.equal(resolveEnding(mk({ answers: 3, finale: 'door' })), 'wrong');
+  assert.equal(resolveEnding(mk({ answers: 6, finale: 'door', mumPlayed: true })), 'wrong');
+  assert.equal(resolveEnding(mk({ answers: 2, finale: 'door' })), 'van');
 });
 
 test('near misses name the missing piece', () => {

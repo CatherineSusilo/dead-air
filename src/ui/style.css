@@ -198,7 +198,7 @@ body.van #todo { display: none; }
 /* the blame flashes: a hard cut, red text, gone */
 #flash { position: fixed; inset: 0; z-index: 40; background: #000; display: none; align-items: center; justify-content: center; padding: 30px; }
 #flash.on { display: flex; }
-#flash i { position: absolute; font: normal 1em "Courier New", Courier, monospace; color: #a01313; letter-spacing: .25em; pointer-events: none; }
+#flash i { position: absolute; font: bold 1em "Courier New", Courier, monospace; color: #c41818; line-height: 1; white-space: nowrap; letter-spacing: .25em; pointer-events: none; }
 #flash span { position: relative; z-index: 1; }
 #flash span { font-family: "Courier New", Courier, monospace; color: #a01313; letter-spacing: .3em; text-align: center; font-size: calc(26px * var(--scale)); text-transform: uppercase; }
 /* over black the van is heard, and its captions still show */
@@ -280,3 +280,18 @@ body.counting #objective { left: 50%; top: 18%; transform: translateX(-50%); max
 #dbg h3 { margin: 0 0 4px; font: 11px monospace; color: #9fd48a; text-transform: uppercase; letter-spacing: .1em; }
 #dbg button { padding: 3px 8px; text-align: left; background: #222; color: #e8e2cf; border: 1px solid #444; font: 12px monospace; cursor: pointer; }
 #dbg button:hover { color: #ff6a50; border-color: #ff6a50; }
+
+#flash.glitch span { font-size: calc(120px * var(--scale)); font-weight: 900; letter-spacing: .12em; filter: url(#glitchF); }
+#flash.glitch::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.4) 0 2px, transparent 2px 4px); }
+#flash.glitch::after { content: ''; position: absolute; left: 0; right: 0; top: var(--ny, 40%); height: 14%; z-index: 2; pointer-events: none; background: rgba(160,19,19,.14); mix-blend-mode: screen; }
+#ending .trail { margin-top: 6px; max-width: 560px; font-family: "Special Elite", "Courier New", monospace; font-size: calc(14px * var(--scale)); line-height: 1.4; color: #a99f88; text-shadow: 1px 1px 0 #000; }
+#ending[data-ending="tape"] .still { filter: contrast(1.3) saturate(.2) brightness(.7); }
+
+/* the duet's clarity cut: a quick white flash as the picture clears */
+#clarity { position: fixed; inset: 0; z-index: 40; background: #fff; opacity: 0; pointer-events: none; transition: opacity .5s ease-out; }
+#clarity.on { opacity: .9; transition: opacity .07s; }
+/* the best ending comes in softly: no tearing, the last frame stays whole */
+#ending[data-ending="duet"] { animation: duet-in 4s ease-out both; }
+#ending[data-ending="duet"] .slice, #ending[data-ending="duet"] .drop, #ending[data-ending="duet"] .grain { display: none; }
+#ending[data-ending="duet"] .still { filter: brightness(.55) saturate(.9); image-rendering: auto; }
+@keyframes duet-in { from { opacity: 0; } to { opacity: 1; } }
