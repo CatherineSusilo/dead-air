@@ -53,6 +53,20 @@ export async function buildPorch(scene, people) {
   flat(400, 1.5, 0, 7.6, noise('#a8a59d', 40), 0.04, [150, 1]);    // our pavement
   flat(400, 1.5, 0, 17.65, noise('#a8a59d', 40), 0.04, [150, 1]);  // theirs
   flat(1.6, 6.3, 0.4, 3.35, noise('#a09d95', 60), 0.06, [1, 4]);   // the path
+  // dappled shade under the street trees: soft dark blotches laid over the road and pavements
+  const dapple = (() => {
+    const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), g = c.getContext('2d');
+    for (let i = 0; i < 70; i++) {
+      const x = rnd(i) * 256, y = rnd(i + 50) * 256, r = 10 + rnd(i + 99) * 34;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(20,30,10,0.34)'); gr.addColorStop(1, 'rgba(20,30,10,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(24, 2.2);
+    return tx;
+  })();
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(400, 11), new THREE.MeshBasicMaterial({ map: dapple, transparent: true, depthWrite: false }));
+  shade.rotation.x = -Math.PI / 2; shade.position.set(0, 0.07, 12.4); root.add(shade);
   const kerbMat = new THREE.MeshLambertMaterial({ color: 0xb4b2ab });
   for (const z of [8.4, 16.9]) { const k = new THREE.Mesh(new THREE.BoxGeometry(400, 0.14, 0.2), kerbMat); k.position.set(0, 0.07, z); root.add(k); }
   // ---- light: a low, pale-gold morning sun
@@ -105,7 +119,7 @@ export async function buildPorch(scene, people) {
   // our own things, kept by name: the van moves, the door swaps
   const holders = {};
   for (const [name, put] of Object.entries({
-    house: (z) => [0, -z / 2 + 0.2], fence: () => [-2.2, 5.6], lamp: () => [11, 7.7], van_open: () => [0, 11], van_shut: () => [0, 11],
+    house: (z) => [0, -z / 2 + 0.2], lamp: () => [11, 7.7], van_open: () => [0, 11], van_shut: () => [0, 11],
   })) {
     const set = await need(name);
     if (!set) continue;
@@ -127,7 +141,7 @@ export async function buildPorch(scene, people) {
   [-6, 8, -17, 19, -28, 30].forEach((x, i) => jobs.push(spawn(houses[(i + 1) % 3], { x, z: 24, ry: Math.PI, front: true })));
   // hedges and pickets along both front boundaries, flowerbeds and shrubs by the doors
   for (let x = -34; x <= 34; x += 3.3) {
-    if (x > -5.2 && x < 2.4) continue;   // our own gate and path
+    if (x > -1.6 && x < 2.4) continue;   // our own path
     jobs.push(spawn(Math.abs(x) % 2 < 1 ? 'hedge' : 'picket', { x, z: 5.7, s: 0.7 }));
     jobs.push(spawn('hedge', { x: x + 0.4, z: 19.4, ry: Math.PI }));
   }

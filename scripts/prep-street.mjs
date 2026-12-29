@@ -9,6 +9,8 @@ import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
 const [dir, ...names] = process.argv.slice(2);
+// a repaint for models whose leaves came out too yellow or too loud: sharp's hue/saturation/brightness
+const GRADE = { tree_plane: { hue: 38, saturation: 1.15, brightness: 1.0 }, tree_red: { saturation: 0.65, brightness: 0.85 }, tree_round: { hue: 8 }, hedge: { brightness: 1.6, saturation: 1.2 } };
 const out = new URL('../public/models/porch/', import.meta.url).pathname;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await MeshoptSimplifier.ready;
@@ -20,7 +22,7 @@ for (const name of names) {
     for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) p.setAttribute('TANGENT', null);
     await doc.transform(prune(), dedup(), weld());
     if (ratio < 1) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.05, lockBorder: false }));
-    for (const t of doc.getRoot().listTextures()) t.setImage(await sharp(Buffer.from(t.getImage())).resize(px, px, { fit: 'inside' }).jpeg({ quality: 82 }).toBuffer()).setMimeType('image/jpeg');
+    for (const t of doc.getRoot().listTextures()) t.setImage(await sharp(Buffer.from(t.getImage())).resize(px, px, { fit: 'inside' }).modulate(GRADE[name] ?? {}).jpeg({ quality: 82 }).toBuffer()).setMimeType('image/jpeg');
     await doc.transform(prune());
     await io.write(`${out}${name}_${suffix}.glb`, doc);
     const tris = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((n, p) => n + (p.getIndices()?.getCount() ?? 0) / 3, 0);
