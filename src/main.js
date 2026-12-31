@@ -22,7 +22,6 @@ let g = new Director({ world, ui, amb });
 onCaption((text, sec) => ui.sound(text, sec));
 onLine((who, text, dur) => ui.caption(who, text, dur));
 amb.onHum = (dur) => world.glimpse(dur + 0.6);   // he shows on the glass while he hums
-amb.onDeadAir = () => ui.sound('three seconds of dead air: no fridge, no clock, no road, nothing', 4);
 
 // the title screen only credits what this build actually ships
 const manifest = audio.loadManifest();
@@ -121,7 +120,6 @@ function reset(state) {
   document.body.classList.remove('van');
   $('#ending').hidden = true;
   world.heroes.unmend();
-  amb._dead = state.wear >= 84;
   amb.monitorOn = true;
   world._clockExtra = 0;
   world.spillAmount = 0;

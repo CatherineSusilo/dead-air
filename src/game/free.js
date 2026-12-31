@@ -605,6 +605,8 @@ async function deck(g) {
     // further off the tune the longer it runs
     g.ui.objective('The tape runs.');
     let stage = songStage(s.wear);
+    g.muteDecay = true;
+    await g.sound('clunk', { caption: false }, 0.5);   // the play key goes down, then the music
     if (audio.ctx) playArrangement({ stage });
     while (s.wear < 72) {
       g.wear(4);
@@ -617,7 +619,7 @@ async function deck(g) {
       }
       g.ui.sound('the reels turn; something drops out of the room', 1.5);
       await g.sleep(1.3);
-      if (s.vanTriggered) return vanResult(g);
+      if (s.vanTriggered) { g.muteDecay = false; return vanResult(g); }
     }
     return conclude(g, 'tape', { tried: s.answers > 2 });
   }

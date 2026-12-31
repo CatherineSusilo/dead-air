@@ -137,7 +137,7 @@ export function playPhrase(i, { voice = 'hum', stage = 1, at = 0, gain, dest, lo
 
 // the recorded lullaby at a wear stage: dad's voice on tape when a file exists
 // (lullaby_stage1-6, or a named take like record_take), else synth stems
-export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 1, phrases = phraseOrder(stage), file = `lullaby_stage${stage}` } = {}) {
+export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 1, phrases = phraseOrder(stage), file = `lullaby_stage${stage}`, loop, wrap = false } = {}) {
   if (!audio.ctx) return 0;
   if (audio.has('music', file)) {
     const node = audio.ctx.createGain();
@@ -145,8 +145,28 @@ export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 
     node.connect(dest);
     audio.buffer(audio.file('music', file)).then((b) => {
       if (!b) return;
-      audio.play(b, node, {});
-      audio.setArrangement(node, level, audio.now() + b.duration);
+      // the stages are one take at worsening wear: a new stage picks up where the last one is, and they cross over,
+      // so the song carries on getting worse instead of starting again
+      const prev = audio.arrangement;
+      const live = prev?.gain && audio.arrangementActive();
+      const again = loop ?? (live && prev.loop);
+      const from = wrap || !live ? 0 : Math.min(audio.now() - prev.since, b.duration - 0.05);
+      if (live) {
+        prev.gain.gain.cancelScheduledValues(audio.now());
+        prev.gain.gain.setTargetAtTime(0, audio.now(), 0.35);
+        node.gain.value = 0;
+        node.gain.setTargetAtTime(level, audio.now(), 0.35);
+      }
+      audio.play(b, node, { offset: from });
+      audio.setArrangement(node, level, audio.now() + b.duration - from, audio.now() - from);
+      audio.arrangement.loop = !!again;
+      // a looping take comes round again over its own last second, so it never goes quiet
+      clearTimeout(audio._loopT);
+      if (again) {
+        audio._loopT = setTimeout(() => {
+          if (audio.arrangement?.gain === node) playArrangement({ stage, dest, level, file, loop: true, wrap: true });
+        }, Math.max(0, (b.duration - from - 1.2) * 1000));
+      }
     });
     return 20;
   }
@@ -167,4 +187,12 @@ export function playArrangement({ stage = 1, at = 0, dest = audio.song, level = 
   }
   audio.setArrangement(null, level, audio.now() + t - at);
   return t - at;
+}
+
+// let the running take sink away and stop it looping
+export function fadeArrangement(secs = 4) {
+  clearTimeout(audio._loopT);
+  const a = audio.arrangement;
+  if (a?.gain) a.gain.gain.setTargetAtTime(0, audio.now(), secs / 3);
+  audio.setArrangement(null, 1, 0);
 }

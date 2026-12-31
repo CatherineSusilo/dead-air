@@ -22,8 +22,6 @@ export class Ambience {
     this.radioOff = false;
     this.meter = { hum: 0, whine: 0, hiss: 0 };  // the visual twin
     this.onHum = null;
-    this.onDeadAir = null;
-    this._dead = false;
     this._humT = 6;
     this._tickT = 0;
     this._nameT = 20;
@@ -211,11 +209,6 @@ export class Ambience {
     }
 
     if (stage >= 6 && live) {
-      if (!this._dead) {
-        this._dead = true;
-        audio.deadAir(3);
-        this.onDeadAir?.();
-      }
       this._nameT -= dt;
       if (this._nameT <= 0) { this._nameT = 26; this.syllable(); }
     }

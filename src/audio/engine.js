@@ -133,14 +133,14 @@ class AudioEngine {
     return p;
   }
 
-  play(buf, dest, { rate = 1, gain = 1, when = 0 } = {}) {
+  play(buf, dest, { rate = 1, gain = 1, when = 0, offset = 0 } = {}) {
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = rate;
     const g = this.ctx.createGain();
     g.gain.value = gain;
     src.connect(g).connect(dest);
-    src.start(this.ctx.currentTime + when);
+    src.start(this.ctx.currentTime + when, offset);
     return src;
   }
 
@@ -150,7 +150,7 @@ class AudioEngine {
   // the recorded lullaby, tracked so nobody hums or talks over it. `gain` is
   // null for the synth fallback (already scheduled; it can be marked but not
   // ducked).
-  setArrangement(gain, level, until) { this.arrangement = { gain, level, until }; }
+  setArrangement(gain, level, until, since = 0) { this.arrangement = { gain, level, until, since }; }
   duckArrangement(factor) {
     const a = this.arrangement;
     if (a?.gain) a.gain.gain.setTargetAtTime(a.level * factor, this.now(), 0.25);

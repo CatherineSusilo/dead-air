@@ -50,7 +50,8 @@ export class Director {
     if (stage > this._seenStage) {
       this._seenStage = stage;
       const things = this.s.shelf.length ? this.s.shelf.map((id) => SHELF.find((x) => x.id === id).label.toLowerCase()) : ['recording'];
-      this.ui.sound(`the ${things[stage % things.length]} has lost some of its edges. So has his hum`, 5);
+      // the tape run and the take hold the eye on the recorder, so they do not name things you cannot see
+      if (!this.muteDecay) this.ui.sound(`the ${things[stage % things.length]} has lost some of its edges. So has his hum`, 5);
     }
   }
   agitate(n) { S.addAgitation(this.s, n); this._watch(); }

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { keysPanel } from './panels.js';
 import { playBox } from './night.js';
 import { audio } from '../audio/engine.js';
-import { hum, playArrangement } from '../audio/song.js';
+import { hum, playArrangement, fadeArrangement } from '../audio/song.js';
+import { songStage } from './state.js';
 import { tone } from '../audio/synth.js';
 import { BLAME } from '../story/script.js';
 import { porchScene, porchDone } from './porchScene.js';
@@ -210,19 +211,27 @@ const SCENES = {
     }[how]);
     // the room comes apart slowly: the tape unspools a little more every few seconds
     g.sound('reversed', { pan: -0.4 }, 0);
-    if (audio.ctx) playArrangement({ stage: 3 });
+    // one take that never stops and only gets worse: it carries on from the run (or starts if the tape had gone quiet),
+    // loops over its own end, and each stage crosses over at the same point in the song
+    g.muteDecay = true;
+    if (audio.ctx) {
+      // from the run it is already playing; otherwise the play key goes down first
+      if (!audio.arrangementActive()) await g.sound('clunk', { caption: false }, 0.5);
+      playArrangement({ stage: songStage(g.s.wear), loop: true });
+    }
     const from = g.s.wear;
     for (let i = 1; i <= 6; i++) {
+      const before = songStage(g.s.wear);
       g.wear((100 - from) / 6);
+      if (audio.ctx && songStage(g.s.wear) !== before) playArrangement({ stage: songStage(g.s.wear), loop: true });
       if (i === 3) g.ui.sound('his voice on the tape, worn to a thread, and under it the machine counting', 5);
       await g.sleep(4.5);
     }
     g.world.setBlur(6, 6);   // only when the room has nothing left to hold
-    if (audio.ctx) playArrangement({ stage: 6 });
     await g.sleep(3);
-    await g.narrate('On the mantel the photograph has no faces. The television is only a grey square. Every word of him is on the tape, and the tape is the only place he still is.', 'You do not remember the last thing he said in the next room. You were listening to the machine.');
-    g.ui.sound('the monitor: hiss, and nothing humming', 4);
+    await g.narrate('Every word of him is on the tape, and the tape is the only place he still is.', 'You do not remember the last thing he said in the next room. You were listening to the machine.');
     await g.sleep(3);
+    g.muteDecay = false;
     g.world.setBlur(0, 1);
   },
 
@@ -348,7 +357,7 @@ export async function runEnding(g, { id, nearMiss }) {
   const row = add('nav', { className: 'row', ariaLabel: 'After the night' });
   return new Promise((res) => {
     const button = (label, value) => {
-      const b = Object.assign(document.createElement('button'), { type: 'button', onclick: () => { box.hidden = true; res(value); } });
+      const b = Object.assign(document.createElement('button'), { type: 'button', onclick: () => { box.hidden = true; if (audio.ctx) fadeArrangement(1.2); res(value); } });
       b.append(Object.assign(document.createElement('span'), { className: 'k', textContent: '•', ariaHidden: 'true' }), label);
       b.dataset.id = value;
       row.append(b);
